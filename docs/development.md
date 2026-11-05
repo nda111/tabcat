@@ -82,7 +82,7 @@ The extension and the server are released apart from this one repository, each w
 
 | Part | Version in | Tag | Files (`python tools/release.py [extension\|server]`) |
 |---|---|---|---|
-| Extension | `manifest.json` | `extension-v<version>` (before 1.1.0: `v<version>`) | `extension-v<version>.zip` (a `tabcat/` folder, to install by hand), `extension-v<version>-store.zip` (for the Chrome Web Store only) |
+| Extension | `manifest.json` | `extension-v<version>` (before 1.1.0: `v<version>`) | `extension-v<version>.zip` (a `tabcat/` folder, to install by hand), `extension-v<version>-store.zip` (for the Chrome Web Store and Edge Add-ons only) |
 | Server | `server/pyproject.toml` and `server/tabcat_server/__init__.py` | `server-v<version>` | `tabcat_server-<version>-py3-none-any.whl`; the Docker image (`python tools/release.py docker --push`) |
 
 1. Bump the version (and, for a server release, point `SERVER_WHEEL` in `web/js/welcome.js` and the install line in
@@ -96,7 +96,7 @@ The extension and the server are released apart from this one repository, each w
    - checks the tag against the code's version and that the notes are there;
    - runs the server's API tests, `test_release` and `test_locales` (against the `pages` branch's dashboard);
    - **extension**: builds both zips, makes the GitHub release (the **latest**) with the zip to install by hand and the
-     notes, and keeps the store's zip as the run's artifact, to upload to the Chrome Web Store by hand;
+     notes, and keeps the store's zip as the run's artifact, to upload to the Chrome Web Store and Edge Add-ons by hand;
    - **server**: builds the wheel and the image, pushes the image to Docker Hub (`<version>` and `latest`, amd64 and
      arm64), makes the GitHub release (**not** the latest) with the wheel, and updates Docker Hub's overview from
      `server/DOCKERHUB.md`.
@@ -123,8 +123,9 @@ image name: the repository variable `DOCKERHUB_IMAGE`.) The workflow fills in th
 `python tools/release.py docker --push` (Docker with buildx; Docker Desktop has both platforms). Without `--push` it
 builds both, to check, and loads this computer's into Docker to try.
 
-The extension's store zip goes to the Chrome Web Store's Developer Dashboard (the manifest at the top, without the
-localhost pages).
-The listing's text and images are in `store/` (`listing.md`, and screenshots / promo tiles in `en/` and `ko/`).
+The extension's store zip goes to the Chrome Web Store's Developer Dashboard and to Edge's Partner Center (the
+manifest at the top, without the localhost pages). The listings' text and images are in `store/` (`listing.md` for
+the Chrome Web Store, `edge.md` for Edge Add-ons; screenshots and promo tiles in `en/` and `ko/`, Edge's logo in
+`edge/`).
 Installed from the store, the extension updates itself: its manifest has the store's `update_url`, so `content.js`
 tells the dashboard (`updatesItself` in `ready`), which then doesn't look for GitHub releases.

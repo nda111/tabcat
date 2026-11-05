@@ -19,7 +19,7 @@ tabcat/                      main branch: the extension (Chromium MV3)
     tests/test_api.py
   tests/                     browser tests (Playwright), run.py, harness.py
   tools/release.py           builds the release files
-  store/                     Chrome Web Store listing
+  store/                     Chrome Web Store and Edge Add-ons listings
   docs/
 ```
 
@@ -140,6 +140,7 @@ What the tests cover, by file:
 |---|---|
 | `tools/release.py` | `python tools/release.py [extension\|server] [--worktree] [--out DIR]`: builds `extension-v<v>.zip`, `extension-v<v>-store.zip` (manifest without the localhost origins) or the server wheel into `releases/`, from `HEAD` or the working tree. |
 | `store/listing.md`, `store/en/`, `store/ko/` | Chrome Web Store listing text, screenshots, promo tiles and the demo video. |
+| `store/edge.md`, `store/edge/` | Edge Add-ons listing: what differs from the Chrome Web Store's (properties, search terms, certification notes) and its 300×300 logo. |
 | `docs/development.md`, `docs/structure.md` | Developer docs. |
 | `README.md`, `CHANGELOG.md`, `LICENSE` | The project readme, the extension's changelog, the licence. |
 | `.gitattributes`, `.gitignore` | LF line endings; `web/`, `releases/` and caches ignored. |

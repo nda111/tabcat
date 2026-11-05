@@ -1,6 +1,7 @@
 # Chrome Web Store listing: tabcat
 
-Everything to paste into the Developer Dashboard (https://chrome.google.com/webstore/devconsole).
+Everything to paste into the Developer Dashboard (https://chrome.google.com/webstore/devconsole). Edge Add-ons takes
+the same package and most of this text: see [edge.md](edge.md).
 
 ## Submitting a new version
 
