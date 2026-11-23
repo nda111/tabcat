@@ -34,6 +34,12 @@
     <div class="ex-progress" id="ex-progress"><span></span></div>
     <p class="ex-note" id="ex-note" hidden></p>
     <section class="welcome-ways" id="ex-list"></section>
+    <form class="ex-add" id="ex-nets" novalidate>
+      <label for="ex-net" id="ex-nets-label"></label>
+      <div class="ex-add-row"><input type="text" id="ex-net" placeholder="163.180.12.0/24" autocomplete="off" spellcheck="false"><button type="submit" class="btn" id="ex-net-go"></button></div>
+      <p class="ex-add-msg" id="ex-nets-msg"></p>
+      <ul class="ex-nets" id="ex-net-list"></ul>
+    </form>
     <form class="ex-add" id="ex-add" novalidate>
       <label for="ex-address" id="ex-add-label"></label>
       <div class="ex-add-row"><input type="text" id="ex-address" placeholder="http://192.168.0.10:8090" autocomplete="off" spellcheck="false"><button type="submit" class="btn" id="ex-add-go"></button></div>

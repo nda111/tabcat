@@ -2,7 +2,10 @@
 // the page opens. A page can't list the local network, nor learn its own address, so it asks:
 //   - tabcat.local (a server says itself so on the network, see the server's mdns.py) and this computer (localhost),
 //   - the usual home and office networks: those whose router (.1) answers, every address on them, at tabcat's ports,
+//   - the networks added on the page (a campus's, say: kept in this browser), every address on them,
 //   - each server found, for the tailnet's others (it asks Tailscale on its computer: /api/explore/tailnet).
+// An https page may not ask an http address beyond the local network (mixed content): the extension, if it's here,
+// asks those instead (probeServers).
 // Each address is asked /api/hello, which a tabcat server answers to any page (its name and version only). The
 // browser may first ask the user to let this page reach the local network (Chrome's Local Network Access): the page
 // says why before it does. ?hosts=a:1,b:2 asks those only (a link to some, or the tests).
@@ -23,6 +26,31 @@ const pick = $('#doc-lang'), list = $('#ex-list');
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const fill = (s, v = {}) => s.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? '');
 const only = new URLSearchParams(location.search).get('hosts')?.split(',').map((h) => h.trim()).filter(Boolean) || null;
+
+// The networks added on the page: "163.180.12.0/24", "163.180.12" (the same), one address, or a name (with its port,
+// or tabcat's): each the addresses it holds (at most /22, some 1000)
+const NETS_KEY = 'tabcat:exploreNets';
+const toInt = (ip) => ip.split('.').reduce((n, x) => n * 256 + +x, 0);
+const toIp = (n) => [24, 16, 8, 0].map((b) => Math.floor(n / 2 ** b) % 256).join('.');
+const isIp = (s) => /^(\d{1,3})(\.\d{1,3}){3}$/.test(s) && s.split('.').every((x) => +x <= 255);
+function hostsOf(net) {
+  const raw = net.trim().replace(/^https?:\/\//, '').replace(/\/+$/, '');
+  if (/^(\d{1,3}\.){2}\d{1,3}$/.test(raw)) return hostsOf(`${raw}.0/24`);
+  const m = raw.match(/^([\d.]+)\/(\d{1,2})$/);
+  if (m) {
+    const bits = +m[2];
+    if (!isIp(m[1]) || bits > 32) return { bad: true };
+    if (bits < 22) return { big: true };
+    const size = 2 ** (32 - bits), start = Math.floor(toInt(m[1]) / size) * size;
+    const ends = bits <= 30 ? 1 : 0; // (the network's own address and its broadcast: no one's)
+    return { hosts: Array.from({ length: size - 2 * ends }, (_, i) => toIp(start + ends + i)) };
+  }
+  if (isIp(raw.split(':')[0]) || /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*(:\d{1,5})?$/i.test(raw)) return { hosts: [raw] };
+  return { bad: true };
+}
+let nets = [];
+try { nets = JSON.parse(localStorage.getItem(NETS_KEY) || '[]').filter((n) => typeof n === 'string' && hostsOf(n).hosts); } catch { /* none kept */ }
+const keepNets = () => { try { localStorage.setItem(NETS_KEY, JSON.stringify(nets)); } catch { /* storage unavailable */ } };
 
 const servers = new Map(); // name (or address) -> { name, version, where: [{ url, src }] }
 let run = 0, tried = 0, total = 0, busy = false, note = null, ext = null;
@@ -79,21 +107,41 @@ function found(info, url, src) {
   const s = servers.get(key) || { name: info.name || new URL(url).host, version: info.version || '', where: [] };
   if (!s.where.some((w) => w.url === url)) s.where.push({ url, src });
   // (the address to open first: its tailnet HTTPS one, then the local network's, tabcat.local, this computer's)
-  const rank = { tailnet: 0, lan: 1, added: 1, mdns: 2, here: 3 };
+  const rank = { tailnet: 0, lan: 1, net: 1, added: 1, mdns: 2, here: 3 };
   s.where.sort((a, b) => (a.url.startsWith('https:') ? -1 : 0) - (b.url.startsWith('https:') ? -1 : 0) || rank[a.src] - rank[b.src]);
   const fresh = !servers.has(key);
   servers.set(key, s);
   draw(fresh ? key : null);
 }
 
+// (an address the page can't ask itself: http beyond the local network, from an https page)
+const viaExtension = (base) => location.protocol === 'https:' && base.startsWith('http:') && !spaceOf(new URL(base).hostname);
+async function lookThrough(bases, mine, step) {
+  if (!ext?.features?.includes('probeServers')) return false;
+  for (let i = 0; i < bases.length && mine === run; i += 256) {
+    const part = bases.slice(i, i + 256);
+    const got = await B.call('probeServers', { bases: part }).catch(() => []);
+    if (mine !== run) return true;
+    for (let k = 0; k < part.length; k++) step();
+    for (const x of got || []) found(x, x.base, 'net');
+  }
+  return true;
+}
+
 async function look() {
   const mine = ++run;
   servers.clear(); tried = 0; total = 0; busy = true; note = null;
   draw();
+  ext ??= await B.connect(800);
+  if (mine !== run) return;
   const step = () => { tried++; status(); };
   const bases = (hosts) => hosts.flatMap((h) => (/:\d+$/.test(h) ? [h] : PORTS.map((p) => `${h}:${p}`))).map((h) => (/^https?:\/\//.test(h) ? h : `http://${h}`));
   const check = async (base) => { const got = await hello(base); if (mine !== run) return; step(); if (got) found(got, base, srcOf(new URL(base).hostname)); };
-  if (only) {
+  if (only && !nets.length) {
+    const all = bases(only);
+    total = all.length;
+    await together(all, check);
+  } else if (only) {
     const all = bases(only);
     total = all.length;
     await together(all, check);
@@ -116,6 +164,16 @@ async function look() {
     total += all.length;
     await together(all, check);
   }
+  if (mine !== run) return;
+  // the networks added here: those the page can't ask, through the extension (or tried here all the same, without it)
+  const added = bases([...new Set(nets.flatMap((n) => hostsOf(n).hosts || []))]);
+  const far = added.filter(viaExtension);
+  total += added.length;
+  status();
+  const asked = far.length && await lookThrough(far, mine, () => { tried++; status(); });
+  await together(asked ? added.filter((b) => !viaExtension(b)) : added, async (base) => {
+    const got = await hello(base); if (mine !== run) return; tried++; status(); if (got) found(got, base, 'net');
+  });
   if (mine !== run) return;
   // each server found: the tailnet's others, as it sees them
   await Promise.all([...servers.values()].map(async (s) => {
@@ -173,15 +231,38 @@ function words() {
     + `<p class="lead">${tx.lead.map((s) => `<span class="sentence">${esc(s)}</span>`).join(' ')}</p>`;
   $('#ex-search').placeholder = tx.search;
   $('#ex-again').textContent = tx.again;
+  $('#ex-nets-label').textContent = tx.nets;
+  $('#ex-net-go').textContent = tx.netsGo;
   $('#ex-add-label').textContent = tx.add;
   $('#ex-add-go').textContent = tx.addGo;
   const privacy = $('#privacy-link');
   privacy.textContent = tx.privacy;
   privacy.href = `./privacy?lang=${encodeURIComponent(pick.value)}`;
+  drawNets();
   draw();
+}
+function drawNets() {
+  $('#ex-net-list').innerHTML = nets.map((n, i) => `<li>${esc(n)}<button type="button" data-i="${i}" aria-label="${esc(t().netsRemove)}" title="${esc(t().netsRemove)}">${iconSvg('close', 11)}</button></li>`).join('');
 }
 
 // ---------- doing ----------
+$('#ex-nets').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const tx = t(), msg = $('#ex-nets-msg'), raw = $('#ex-net').value.trim();
+  const got = hostsOf(raw);
+  if (!raw || got.bad || got.big) { msg.textContent = got.big ? tx.netsBig : tx.netsBad; msg.className = 'ex-add-msg bad'; return; }
+  msg.textContent = fill(tx.netsHint, { n: got.hosts.length }); msg.className = 'ex-add-msg';
+  if (!nets.includes(raw)) nets.push(raw);
+  keepNets(); drawNets();
+  $('#ex-net').value = '';
+  look();
+});
+$('#ex-net-list').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-i]');
+  if (!b) return;
+  nets.splice(+b.dataset.i, 1);
+  keepNets(); drawNets();
+});
 $('#ex-search').addEventListener('input', () => draw());
 $('#ex-again').addEventListener('click', () => look());
 list.addEventListener('click', async (e) => {
@@ -215,5 +296,4 @@ pick.addEventListener('change', () => {
 });
 words();
 scrollFeel(document.documentElement, { inner: true });
-B.connect(800).then((info) => { ext = info; draw(); });
 look();
