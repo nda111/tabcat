@@ -1,0 +1,27 @@
+/* The explore page (explore.html): the welcome page's frame and cards; a search box and Look again, how the looking
+   goes (a line, a thin bar), then each tabcat server found as a card rising in. */
+.ex-bar { display: flex; gap: 8px; margin: 0 0 10px; }
+.ex-bar input { flex: 1; min-width: 0; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--panel); color: var(--text); font: inherit; }
+.ex-bar input:focus { outline: 2px solid color-mix(in srgb, var(--accent) 50%, transparent); outline-offset: 0; border-color: var(--accent); }
+.ex-bar .btn { flex: none; padding: 6px 14px; }
+.ex-status { display: flex; align-items: center; gap: 8px; margin: 0 2px 6px; color: var(--muted); font-size: 13px; min-height: 20px; }
+.ex-spin { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--accent-soft); border-top-color: var(--accent); animation: ex-spin .8s linear infinite; }
+.ex-status:not(.busy) .ex-spin { display: none; }
+@keyframes ex-spin { to { transform: rotate(360deg); } }
+.ex-progress { height: 3px; border-radius: 3px; background: var(--panel-2); overflow: hidden; margin: 0 0 16px; transition: opacity .4s; }
+.ex-progress span { display: block; height: 100%; width: 0; background: var(--accent); border-radius: inherit; transition: width .25s ease; }
+.ex-progress.done { opacity: 0; }
+.ex-note { margin: 0 0 14px; padding: 10px 14px; border-radius: 10px; background: var(--accent-soft); color: var(--text); font-size: 13px; }
+.ex-note.bad { background: color-mix(in srgb, #e5484d 14%, var(--panel)); }
+.ex-empty { color: var(--muted); text-align: center; padding: 18px 8px; margin: 0; }
+.ex-where { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; padding: 0; list-style: none; }
+.ex-where li { font: 12px/1.4 ui-monospace, Menlo, Consolas, monospace; padding: 2px 8px; border-radius: 6px; background: var(--panel-2); border: 1px solid var(--border); color: var(--muted); }
+.ex-where li:first-child { color: var(--text); }
+.ex-version { font-weight: 400; color: var(--muted); font-size: 12px; }
+.way[hidden] { display: none; }
+.ex-add { margin: 20px 2px 8px; }
+.ex-add label { display: block; font-size: 13px; color: var(--muted); margin: 0 0 6px; }
+.ex-add-row { display: flex; gap: 8px; }
+.ex-add-row input { flex: 1; min-width: 0; padding: 7px 12px; border-radius: 9px; border: 1px solid var(--border); background: var(--panel); color: var(--text); font: 13px ui-monospace, Menlo, Consolas, monospace; }
+.ex-add-msg { min-height: 18px; margin: 6px 0 0; font-size: 12.5px; color: var(--muted); }
+.ex-add-msg.bad { color: #d4373c; }

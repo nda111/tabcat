@@ -2523,7 +2523,7 @@ function symbolField(label, input, err, blankIcon = null) {
     timer = setTimeout(async () => {
       const mine = ++seq;
       try {
-        const found = [...letter, ...await searchEmoji(q)];
+        const found = [...letter, ...await searchEmoji(q, 80, getLang())];
         if (mine === seq) show(found, found.length ? '' : t('emoji.none'));
       } catch {
         if (mine === seq) show(letter, t('emoji.offline'));
