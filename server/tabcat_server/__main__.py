@@ -19,11 +19,12 @@ def main(argv=None):
     ap.add_argument('--dashboard', help="'auto' (from GitHub, the default) or a folder with the dashboard's files")
     ap.add_argument('--setup-from', help='who may make the first account: addresses or networks, comma-separated (default: this computer)')
     ap.add_argument('--admin-from', help='who may use the admin page (default: anywhere)')
+    ap.add_argument('--hello-from', help="who it says it's a tabcat server to, for finding it (default: anyone; '' no one)")
     ap.add_argument('--trusted-proxies', help="proxies whose X-Forwarded-For is believed (default: this computer)")
     ap.add_argument('--reload', action='store_true', help='start again when the server\'s code changes (while working on it)')
     a = ap.parse_args(argv)
     from . import config as C
-    cfg = C.load(a.data_dir, a.host, a.port, a.dashboard, a.setup_from, a.admin_from, a.trusted_proxies)
+    cfg = C.load(a.data_dir, a.host, a.port, a.dashboard, a.setup_from, a.admin_from, a.trusted_proxies, a.hello_from)
     # (started with no console, as pythonw is from Windows' Task Scheduler: nowhere to write, and the web server's logging
     # stops it before it starts; what it says goes to tabcat-server.log in the data folder instead)
     if sys.stdout is None or sys.stderr is None:
@@ -96,7 +97,7 @@ def main(argv=None):
     if a.reload:  # (working on the server: it starts again when its code changes)
 
         os.environ.update(TABCAT_DATA=str(cfg.data_dir), TABCAT_HOST=cfg.host, TABCAT_PORT=str(cfg.port), TABCAT_DASHBOARD=cfg.dashboard, TABCAT_SETUP_FROM=','.join(cfg.setup_from),
-                          TABCAT_ADMIN_FROM=','.join(cfg.admin_from), TABCAT_TRUSTED_PROXIES=','.join(cfg.trusted_proxies))
+                          TABCAT_ADMIN_FROM=','.join(cfg.admin_from), TABCAT_HELLO_FROM=','.join(cfg.hello_from), TABCAT_TRUSTED_PROXIES=','.join(cfg.trusted_proxies))
         uvicorn.run('tabcat_server.app:from_env', factory=True, reload=True, reload_dirs=[os.path.dirname(__file__)], **common)
     else:
         from . import mdns

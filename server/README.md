@@ -191,6 +191,7 @@ Set before it starts, on the command line, in the environment, or in `config.tom
 | Dashboard | `--dashboard` | `TABCAT_DASHBOARD` | `auto`: the latest from GitHub, as tabcat.ghyeok.com; or a folder with its files |
 | Who may make the first account (the admin) | `--setup-from` | `TABCAT_SETUP_FROM` | this computer only (`127.0.0.1/32,::1/128`) |
 | Who may use the admin page | `--admin-from` | `TABCAT_ADMIN_FROM` | anywhere (`0.0.0.0/0,::/0`) |
+| Who it says it's a tabcat server to (finding it: `/api/hello`, the tailnet's list) | `--hello-from` | `TABCAT_HELLO_FROM` | anyone (`0.0.0.0/0,::/0`); empty: no one |
 | Proxies whose `X-Forwarded-For` is believed | `--trusted-proxies` | `TABCAT_TRUSTED_PROXIES` | this computer only |
 
 The lists take addresses or networks, comma-separated (`192.168.0.0/16,10.1.2.3`). Behind a proxy on another
@@ -212,9 +213,13 @@ local network (allow it). Nothing leaves your network: the page asks the address
 - A server shows up only if it listens on the network (`--host 0.0.0.0`); one on 127.0.0.1 is for its own computer.
 - It says itself as `tabcat.local` on the network (mDNS), unless it listens on 127.0.0.1 only, or `TABCAT_NO_MDNS` is
   set. In Docker (bridge network) that doesn't reach the network; the address scan still finds it.
-- Each server answers `/api/hello` to any page: that it's tabcat, its computer's name and its version, nothing else.
-  Asked from the local network or the tailnet, `/api/explore/tailnet` lists the tailnet's tabcat servers (Tailscale on
-  its computer says which computers there are; each is asked at its HTTPS address and at ports 8090 and 8080).
+- Each server answers `/api/hello` to any page: that it's tabcat, its computer's name and its version, nothing else;
+  and `/api/explore/tailnet` lists the tailnet's tabcat servers (Tailscale on its computer says which computers there
+  are; each is asked at its HTTPS address and at ports 8090 and 8080). To keep both to some networks, a campus's
+  say, set `hello_from = "163.160.0.0/16, 163.180.0.0/16"`; asked from elsewhere, there's no such thing (404).
+- A network that isn't a usual home one (a campus's, say) is added on the page, and looked in from then on in that
+  browser (up to /22). Its addresses beyond the local network over http are asked by the extension for the page,
+  if it's installed: an https page may not ask them itself.
 
 ## Back it up and restore
 

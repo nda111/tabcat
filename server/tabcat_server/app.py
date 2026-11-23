@@ -453,18 +453,24 @@ def create_app(config) -> FastAPI:
     # ---------- the API: being found ----------
     # The dashboard's explore page (tabcat.ghyeok.com/explore, another site) looks for tabcat servers on the network: it
     # asks each address it tries /api/hello, which says what's there to anyone (that it's tabcat, the computer's name,
-    # the version: nothing of anyone's). A server asked from the local network or the tailnet also lists the tailnet's
-    # other tabcat servers (/api/explore/tailnet), which a page can't look for itself.
+    # the version: nothing of anyone's), and lists the tailnet's other tabcat servers (/api/explore/tailnet), which a
+    # page can't look for itself. Both only to the networks in hello_from (anyone, by default): to others, as if
+    # there were no such thing here (no telling them it's tabcat).
     FOUND = {'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Private-Network': 'true', 'Cache-Control': 'no-store'}
-    NEARBY = ['127.0.0.0/8', '::1/128', '10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16', '100.64.0.0/10', 'fd7a:115c:a1e0::/48', 'fc00::/7']
+
+    def may_find(request: Request):
+        if not allowed(request, config.hello_from):
+            raise HTTPException(404, 'no such API')
 
     @app.get('/api/hello')
-    def hello():
+    def hello(request: Request):
+        may_find(request)
         return JSONResponse({'tabcat': True, 'name': socket.gethostname()[:60], 'version': __version__}, headers=FOUND)
 
     @app.options('/api/hello')
     @app.options('/api/explore/tailnet')
-    def found_preflight():  # (the browser asking first, for a page elsewhere reaching the local network)
+    def found_preflight(request: Request):  # (the browser asking first, for a page elsewhere reaching the local network)
+        may_find(request)
         return Response(status_code=204, headers={**FOUND, 'Access-Control-Allow-Methods': 'GET', 'Access-Control-Max-Age': '600'})
 
     tailnet_seen = {'at': 0.0, 'servers': []}
@@ -498,8 +504,7 @@ def create_app(config) -> FastAPI:
 
     @app.get('/api/explore/tailnet')
     async def explore_tailnet(request: Request):
-        if not allowed(request, NEARBY):
-            raise HTTPException(403, 'only asked from the local network or the tailnet')
+        may_find(request)
         me = await asyncio.to_thread(tailscale.status, config.port)
         here = [{'url': me['url'] if me.get('serving') else f"http://{me['ips'][0]}:{config.port}", 'name': socket.gethostname()[:60],
                  'version': __version__, 'host': me.get('name') or ''}] if me.get('installed') and me.get('ips') else []
@@ -986,7 +991,7 @@ def create_app(config) -> FastAPI:
                           'present': dashboard.present(folder), 'version': dashboard.version(folder)},
             'users': db.one('select count(*) n from users')['n'],
             # (set as it starts: see config.py)
-            'setup_from': list(config.setup_from), 'admin_from': list(config.admin_from), 'trusted_proxies': list(config.trusted_proxies),
+            'setup_from': list(config.setup_from), 'admin_from': list(config.admin_from), 'hello_from': list(config.hello_from), 'trusted_proxies': list(config.trusted_proxies),
             'sessions': db.one('select count(*) n from sessions where expires_at > ?', time.time())['n'],
         }
 

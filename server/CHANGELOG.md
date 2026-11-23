@@ -12,7 +12,8 @@ What changed in each release of tabcat server (tagged `server-v<version>`; the e
   failed ("Couldn't sign out there").
 - **Found on the network**: the dashboard's new explore page (tabcat.ghyeok.com/explore) lists the tabcat servers
   nearby. The server says itself as `tabcat.local` (mDNS; new dependency: zeroconf), answers `/api/hello` (that it's
-  tabcat, its name and version) to any page, and lists the tailnet's other tabcat servers to the local network.
+  tabcat, its name and version) and lists the tailnet's other tabcat servers, to anyone or only the networks in the
+  new `hello_from` setting.
 - A dashboard whose sign-in ended (it ran out, or was signed out elsewhere) goes to the sign-in page, which says so.
 
 - Started with no console (pythonw, as from Windows' Task Scheduler), the server runs, writing what it says to

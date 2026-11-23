@@ -777,6 +777,27 @@ const handlers = {
   serverStatus: () => { gateMenus(); return serverGate(); },
   // (the explore page: a server found, its Connect opens the connect window with its address in; only an http(s)
   // address, and the user goes on from there)
+  // (the explore page: tabcat servers asked for at addresses a page can't reach itself: http ones beyond the local
+  // network, from an https page (mixed content). Only their /api/hello, which a tabcat server answers to anyone: what
+  // answers as tabcat, its name and version. So many at most each time)
+  probeServers: async ({ bases }) => {
+    const list = [...new Set((Array.isArray(bases) ? bases : []).slice(0, 512).map((b) => {
+      try { const u = new URL(String(b)); return /^https?:$/.test(u.protocol) ? u.origin : null; } catch { return null; }
+    }).filter(Boolean))];
+    const found = [];
+    let i = 0;
+    await Promise.all(Array.from({ length: Math.min(48, list.length) }, async () => {
+      while (i < list.length) {
+        const base = list[i++];
+        try {
+          const r = await fetch(`${base}/api/hello`, { credentials: 'omit', cache: 'no-store', signal: AbortSignal.timeout(1500) });
+          const got = r.ok ? await r.json() : null;
+          if (got?.tabcat) found.push({ base, name: String(got.name || '').slice(0, 60), version: String(got.version || '').slice(0, 20) });
+        } catch { /* nothing there */ }
+      }
+    }));
+    return found;
+  },
   openConnect: async ({ address }) => {
     let origin = '';
     try { const u = new URL(String(address || '')); if (/^https?:$/.test(u.protocol)) origin = u.origin; } catch { /* none */ }

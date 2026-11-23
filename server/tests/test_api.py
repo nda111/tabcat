@@ -663,10 +663,19 @@ check(r.status_code == 200 and r.json()['tabcat'] and r.json()['version'] and r.
 pf = remote.options('/api/hello', headers={'Origin': 'https://tabcat.ghyeok.com', 'Access-Control-Request-Method': 'GET', 'Access-Control-Request-Private-Network': 'true'})
 check(pf.status_code == 204 and pf.headers.get('access-control-allow-private-network') == 'true', 'asked first (a public page reaching the local network): allowed')
 check(set(r.json()) == {'tabcat', 'name', 'version'}, 'and nothing else said')
-check(remote.get('/api/explore/tailnet').status_code == 403, "the tailnet's servers: not to an address from the internet")
-lan = TestClient(bapp, follow_redirects=False, client=('192.168.0.23', 1))
-t = lan.get('/api/explore/tailnet')
-check(t.status_code == 200 and t.json() == {'servers': []} and t.headers.get('access-control-allow-origin') == '*', f'from the local network: listed (none, with no Tailscale) ({t.json()})')
+t = remote.get('/api/explore/tailnet')
+check(t.status_code == 200 and t.json() == {'servers': []} and t.headers.get('access-control-allow-origin') == '*', f"the tailnet's servers: listed (none, with no Tailscale) ({t.json()})")
+# hello_from: kept to some networks (a campus's public ones, say); to others, no such thing here
+import pathlib
+camp = tempfile.mkdtemp(); pathlib.Path(camp, 'config.toml').write_text('hello_from = "163.160.0.0/16, 163.180.0.0/16"\n')
+capp = create_app(C.load(camp, dashboard=WEB))
+inside, outside = TestClient(capp, client=('163.180.12.34', 1)), TestClient(capp, client=('203.0.113.9', 1))
+check(inside.get('/api/hello').status_code == 200 and inside.get('/api/explore/tailnet').status_code == 200, 'hello_from set: answered within those networks')
+check(outside.get('/api/hello').status_code == 404 and outside.get('/api/explore/tailnet').status_code == 404
+      and outside.options('/api/hello').status_code == 404, f'and to others, as if there were none ({outside.get("/api/hello").json()})')
+nobody = tempfile.mkdtemp(); pathlib.Path(nobody, 'config.toml').write_text('hello_from = ""\n')
+check(TestClient(create_app(C.load(nobody, dashboard=WEB)), client=('127.0.0.1', 1)).get('/api/hello').status_code == 404, 'empty: to no one')
+check(C.load(camp).hello_from == ('163.160.0.0/16', '163.180.0.0/16') and C.load(tempfile.mkdtemp()).hello_from == ('0.0.0.0/0', '::/0'), 'read from config.toml; anyone by default')
 from tabcat_server import mdns
 check(mdns.lan_addresses('127.0.0.1') == [] and mdns.announce('0.0.0.0', 1) is None, 'mDNS: nothing said for a server on 127.0.0.1, nor in tests')
 check(all(not a.startswith(('127.', '169.254.', '100.')) for a in mdns.lan_addresses('0.0.0.0')), f"the addresses said: the local network's only ({mdns.lan_addresses('0.0.0.0')})")

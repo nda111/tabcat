@@ -25,6 +25,9 @@ class Config:
     # networks (CIDR). By default the first account only from this computer, the admin page from anywhere.
     setup_from: tuple = ('127.0.0.1/32', '::1/128')
     admin_from: tuple = ('0.0.0.0/0', '::/0')
+    # who it says it's a tabcat server to (/api/hello, for the dashboard's explore page, and the tailnet's list of them:
+    # /api/explore/tailnet): anyone by default; a campus's networks, say, to keep it to them; empty: no one
+    hello_from: tuple = ('0.0.0.0/0', '::/0')
     # proxies in front of it whose X-Forwarded-For is believed (Caddy, nginx, Tailscale's serve on this
     # computer); from anyone else, the header counts for nothing
     trusted_proxies: tuple = ('127.0.0.1', '::1')
@@ -46,7 +49,7 @@ def _list(v):
     return tuple(x.strip() for x in (v.split(',') if isinstance(v, str) else v) if str(x).strip())
 
 
-def load(data_dir=None, host=None, port=None, dashboard=None, setup_from=None, admin_from=None, trusted_proxies=None) -> Config:
+def load(data_dir=None, host=None, port=None, dashboard=None, setup_from=None, admin_from=None, trusted_proxies=None, hello_from=None) -> Config:
     data = Path(data_dir or os.environ.get('TABCAT_DATA') or default_data_dir()).expanduser().resolve()
     file = {}
     if (data / 'config.toml').exists():
@@ -60,6 +63,7 @@ def load(data_dir=None, host=None, port=None, dashboard=None, setup_from=None, a
         dashboard=str(pick(dashboard, 'TABCAT_DASHBOARD', 'dashboard', 'auto')),
         setup_from=_list(pick(setup_from, 'TABCAT_SETUP_FROM', 'setup_from', Config.setup_from)),
         admin_from=_list(pick(admin_from, 'TABCAT_ADMIN_FROM', 'admin_from', Config.admin_from)),
+        hello_from=_list(pick(hello_from, 'TABCAT_HELLO_FROM', 'hello_from', Config.hello_from)),
         trusted_proxies=_list(pick(trusted_proxies, 'TABCAT_TRUSTED_PROXIES', 'trusted_proxies', Config.trusted_proxies)),
         database=str(os.environ.get('TABCAT_DATABASE') or file.get('database', '')),
     )

@@ -16,7 +16,7 @@ Dashboard (live once deployed, no extension update needed):
 - Holding a dragged card over a category's tab or a workspace for a second opens it, to drop it exactly where you want.
 - A card dropped at the board's left edge takes the first column, pushing the others right.
 - Adding a link: the name fills in from the site's address ("Overleaf"), until you type your own.
-- **Find servers**: tabcat.ghyeok.com/explore lists the tabcat servers on your network and tailnet, searchable, as it opens.
+- **Find servers**: tabcat.ghyeok.com/explore lists the tabcat servers on your network and tailnet, searchable, as it opens. Add your own networks (a campus's) to look in; the extension asks the addresses the page can't.
 - Emoji search in your language too ("고양이" finds 🐱), whatever the dashboard's language for Korean, Japanese and Chinese letters.
 - Flags in the symbol picker: search "flag" (or "국기"); on Windows, where flags show as two letters, they're drawn from a font of their own.
 - On a server, a dashboard whose sign-in ran out (after a laptop's sleep, say) goes to the sign-in page and says so.

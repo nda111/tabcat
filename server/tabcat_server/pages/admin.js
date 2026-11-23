@@ -371,7 +371,7 @@ $('#backup-now').addEventListener('click', async () => {
 
 // ---------- the server ----------
 const ANYWHERE = ['0.0.0.0/0', '::/0'];
-const addresses = (list) => list.every((x) => ANYWHERE.includes(x)) ? t('anywhere') : h('code', {}, list.join(', '));
+const addresses = (list) => !list.length ? t('noOne') : list.every((x) => ANYWHERE.includes(x)) ? t('anywhere') : h('code', {}, list.join(', '));
 async function info() {
   const i = await api('admin/info');
   const d = i.dashboard;
@@ -401,7 +401,7 @@ async function info() {
   const dl = (el, rows) => el.replaceChildren(...rows.flatMap(([k, v]) => [h('dt', {}, t(k)), h('dd', {}, v)]));
   dl($('#info'), rows);
   dl($('#sessions'), [['activeSessions', t('sessionsCount', { n: i.sessions })]]);
-  dl($('#startup'), [['setupFrom', addresses(i.setup_from)], ['adminFrom', addresses(i.admin_from)], ['trustedProxies', addresses(i.trusted_proxies)]]);
+  dl($('#startup'), [['setupFrom', addresses(i.setup_from)], ['adminFrom', addresses(i.admin_from)], ['helloFrom', addresses(i.hello_from)], ['trustedProxies', addresses(i.trusted_proxies)]]);
   $('#update').hidden = d.source !== 'github';
 }
 // ---------- updating the server ----------
