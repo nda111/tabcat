@@ -98,6 +98,21 @@ export function normalizeUrl(u) {
   return u;
 }
 
+// A site's name from its address: the main part of its domain, each word capitalised ("www.overleaf.com" ->
+// "Overleaf", "paper-copilot.org" -> "Paper Copilot"); its subdomains and ending left out ("co.uk", "ac.kr": two
+// parts). None (an address with no domain, an IP): ''.
+const SECOND_LEVEL = /^(co|com|ac|go|or|ne|re|org|net|edu|gov|gv|mil|nic|sch|ltd|plc)$/;
+export function siteName(u) {
+  let host;
+  try { host = new URL(normalizeUrl(u)).hostname; } catch { return ''; }
+  if (!host || /^[\d.]+$|:/.test(host)) return '';
+  const parts = host.split('.');
+  if (parts.length < 2) return '';
+  let i = parts.length - 2;
+  if (i > 0 && SECOND_LEVEL.test(parts[i]) && parts[i + 1].length === 2) i--;
+  return parts[i].split(/[-_]+/).filter(Boolean).map((w) => w[0].toUpperCase() + w.slice(1)).join(' ');
+}
+
 const BLANK_ICON = 'data:image/svg+xml,' + encodeURIComponent(
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5" fill="none" stroke="#999" stroke-width="1.3"/></svg>');
 

@@ -113,16 +113,25 @@ html.boot-now.booting #boot { animation: none; opacity: 1; } /* (the spinner was
   100% { stroke-dasharray: 150 289; stroke-dashoffset: -288; }
 }
 @keyframes boot-bob { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-2px) scale(1.04); } }
+/* Flags (🇰🇷): Windows draws none, two letters in their place; there (see app.js flagFont) a font of them comes in
+   for those characters alone (unicode-range: loaded only when one is shown), ahead of the rest */
+@font-face {
+  font-family: "Country Flags"; font-display: swap;
+  src: url(https://cdn.jsdelivr.net/npm/country-flag-emoji-polyfill@0.1.8/dist/TwemojiCountryFlags.woff2) format("woff2");
+  unicode-range: U+1F1E6-1F1FF, U+1F3F4, U+E0062-E0063, U+E0065, U+E0067, U+E006C, U+E006E, U+E0073-E0074, U+E0077, U+E007F;
+}
+:root { --flags: Archivo; }
+:root.flag-font { --flags: "Country Flags", Archivo; }
 body {
   display: flex; background: var(--bg); color: var(--text);
-  font: calc(13px * var(--fs, 1))/1.45 Archivo, "Pretendard Adjusted", system-ui, -apple-system, "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  font: calc(13px * var(--fs, 1))/1.45 var(--flags), "Pretendard Adjusted", system-ui, -apple-system, "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
   overflow: hidden;
 }
 /* Japanese and Chinese: Pretendard carries Hanja but no kana or simplified forms, so mixing it with the
    fallback would set one sentence in two fonts; those languages use the system CJK font instead (Noto Sans,
    from Google Fonts, only where there is none: its files load only when a page uses it) */
-:root:lang(ja) body { font-family: Archivo, "Hiragino Sans", "Yu Gothic UI", Meiryo, "Noto Sans JP", sans-serif; }
-:root:lang(zh) body { font-family: Archivo, "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans SC", sans-serif; }
+:root:lang(ja) body { font-family: var(--flags), "Hiragino Sans", "Yu Gothic UI", Meiryo, "Noto Sans JP", sans-serif; }
+:root:lang(zh) body { font-family: var(--flags), "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans SC", sans-serif; }
 :root:lang(ko) body { word-break: keep-all; } /* break Korean between words, not inside them */
 button, input, select, textarea { font: inherit; color: inherit; }
 /* type scale: Archivo (Latin) + Pretendard (Korean); 400 for text, 600 for names and headings, 400 italic for hints */
@@ -539,6 +548,10 @@ img.fav.fav-blank {
 /* ---------- drag & drop ---------- */
 .dragging { opacity: .4; }
 /* (no !important, which would block the fade in setInto: the ids outrank the rows' own hover / active backgrounds) */
+/* held over while dragging: it fills from the left as it's held, then opens (see springOver) */
+:is(#ws-list .ws-item, #cat-bar .cat-tab).spring { background-image: linear-gradient(90deg, var(--accent-soft) 50%, transparent 50%); background-size: 200% 100%; background-repeat: no-repeat; animation: spring-fill 1s linear forwards; }
+@keyframes spring-fill { from { background-position: 100% 0; } to { background-position: 0 0; } }
+#drag-park { position: fixed; left: -10000px; top: 0; width: 1px; height: 1px; overflow: hidden; }
 :is(#board, #ws-list, #cat-bar, #windows) .drop-into { outline: 2px solid var(--accent); outline-offset: -2px; background: var(--accent-soft); }
 #drop-line {
   position: fixed; left: 0; top: 0; width: 0; height: 0; background: var(--accent); pointer-events: none; z-index: 50; border-radius: 2px;

@@ -16,7 +16,12 @@ function db() {
 
 const pick = (e) => ({ unicode: e.unicode, name: e.annotation || e.name || '' });
 
+// "flag", "국기"...: every flag (the flags' group), as no one word finds them all
+const FLAGS = /^(flags?|국기|깃발|旗|国旗|旗帜|banderas?|flaggen?|drapeaux?|bandeiras?)$/i;
+const FLAG_GROUP = 9;
+
 export async function searchEmoji(query, limit = 80) {
+  if (FLAGS.test(query.trim())) return (await (await db()).getEmojiByGroup(FLAG_GROUP)).filter((e) => e.unicode).map(pick);
   const found = await (await db()).getEmojiBySearchQuery(query);
   return found.filter((e) => e.unicode).slice(0, limit).map(pick);
 }

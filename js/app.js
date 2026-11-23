@@ -466,7 +466,8 @@ function select(wsId, catId) {
 
 function render() {
   if (!state) return;
-  if (drag || document.activeElement?.classList.contains('note-edit')) { pendingRender = true; return; }
+  // (held during a drag, but for one that opened another category or workspace on its way: see springOver)
+  if ((drag && !drag.sprung) || document.activeElement?.classList.contains('note-edit')) { pendingRender = true; return; }
   pendingRender = false;
   const before = snapshotLayout();
   const wsChanged = before.ws && before.ws !== currentWs()?.id;
@@ -621,6 +622,19 @@ function animateMoves(before, wsChanged = false) {
     if (el.matches('.add-group') || popping(el)) continue; // (the New group card is only measured)
     const d = deltas.get(el);
     if (wsChanged && el.matches('.cat-tab')) continue; // the whole bar eases in instead
+    const back = !d && arrivingFrom(el.dataset.id);
+    if (back) {
+      // back from another category or workspace (see travel): out of its tab, or the workspace, into its place
+      const r = el.getBoundingClientRect();
+      const k = Math.max(.12, Math.min(back.width / r.width, back.height / r.height, 1));
+      const dx = back.left + back.width / 2 - (r.left + r.width / 2), dy = back.top + back.height / 2 - (r.top + r.height / 2);
+      play(played, el, [
+        { transform: `translate(${dx}px, ${dy}px) scale(${k})`, opacity: 0 },
+        { transform: `translate(${dx * .4}px, ${dy * .4}px) scale(${(1 + k) / 2})`, opacity: .9, offset: .4 },
+        { transform: 'none', opacity: 1 },
+      ], { duration: 520, easing: 'cubic-bezier(.5, 0, .3, 1)' }, true);
+      continue;
+    }
     if (!d && before.rects.size && el.matches('.ws-item, .cat-tab')) {
       // a new workspace / category: springs into the list (the board may have switched to it)
       play(played, el, [{ opacity: 0, transform: 'scale(.85)' }, { opacity: 1, transform: 'none' }], { duration: 360, easing: SPRING }, true);
@@ -2672,6 +2686,15 @@ function openEditor(type, data = {}, title, onPreview = null) {
   editorSync = data.id ? { id: data.id, inputs, base: Object.fromEntries(Object.entries(inputs).map(([k, el]) => [k, el.value])) } : null;
   if (type === 'link') {
     inputs.url.placeholder = 'https://…';
+    // the name follows the address as it's typed: the site's name (see siteName), until typed in by hand; changed
+    // or cleared there, it's yours (cleared: following again)
+    let auto = inputs.name.value && inputs.name.value === T.siteName(inputs.url.value) ? inputs.name.value : null;
+    inputs.url.addEventListener('input', () => {
+      if (inputs.name.value.trim() && inputs.name.value !== auto) return;
+      auto = T.siteName(inputs.url.value);
+      inputs.name.value = auto;
+    });
+    inputs.name.addEventListener('input', () => { if (!inputs.name.value) auto = ''; });
     inputs.url.addEventListener('blur', () => {
       if (!inputs.name.value.trim() && inputs.url.value.trim()) inputs.name.value = T.normalizeUrl(inputs.url.value);
     });
@@ -3393,7 +3416,7 @@ function columnLineHeight(cols, top, boardRect) {
   return Math.max(40, Math.min(bottom, boardRect.bottom - 12) - top);
 }
 
-// A group dragged into the gap between two columns goes in between, as a column of its own: the columns
+// A group dragged into the gap between two columns (or before the first) goes in between, as a column of its own: the columns
 // on the side with an empty column shift one step towards it (the nearer side if both have one; the
 // right if tied); with no empty column on either side a column is added (up to MAX_COLUMNS).
 function columnGapTarget(e, d) {
@@ -3401,12 +3424,19 @@ function columnGapTarget(e, d) {
   const board = $('#board');
   if (!board.dataset.parent) return null;
   const cols = [...board.querySelectorAll('.columns > .col')];
+  const br = board.getBoundingClientRect();
+  // (before the first column, at the board's left edge: a column there, the others shifting right)
+  const first = cols[0]?.getBoundingClientRect();
+  if (first && first.left >= br.left - 1 && e.clientX <= first.left + 8 && e.clientX >= br.left && e.clientY >= first.top) {
+    const plan = insertPlan(0, d.ids || [d.id]);
+    if (!plan) return null;
+    return { action: 'insertColumn', plan, line: { x: Math.max(br.left + 2, first.left - 7), y: first.top, w: 3, h: columnLineHeight([cols[0]], first.top, br) } };
+  }
   for (let i = 0; i < cols.length - 1; i++) {
     const a = cols[i].getBoundingClientRect(), b = cols[i + 1].getBoundingClientRect();
     if (e.clientX < a.right - 8 || e.clientX > b.left + 8 || e.clientY < a.top) continue;
     const plan = insertPlan(i + 1, d.ids || [d.id]);
     if (!plan) return null;
-    const br = board.getBoundingClientRect();
     return { action: 'insertColumn', plan, line: { x: (a.right + b.left) / 2 - 1.5, y: a.top, w: 3, h: columnLineHeight([cols[i], cols[i + 1]], a.top, br) } };
   }
   return null;
@@ -3784,7 +3814,39 @@ async function mergeGroups(fromId, intoId) {
   }
 }
 
+// Held a moment over a category's tab or a workspace in the sidebar while dragging: it opens (the tab or the workspace
+// filling as it's held), for the drop to go where it should there. What's dragged, if it was on the board, is kept
+// aside meanwhile (out of sight, still in the page: the browser carries on with the drag only while it's there).
+const SPRING_MS = 1000;
+let spring = null; // { el, timer }
+function springOver(t) {
+  const el = drag?.kind === 'node' || drag?.kind === 'tab' || drag?.kind === 'window' || drag?.kind === 'remote'
+    ? (t?.el?.matches?.('#cat-bar .cat-tab, #ws-list .ws-item') ? t.el : null) : null;
+  if (spring?.el === el) return;
+  if (spring) { clearTimeout(spring.timer); spring.el.classList.remove('spring'); spring = null; }
+  if (!el) return;
+  const isCat = el.matches('.cat-tab');
+  const wsId = isCat ? currentWs()?.id : el.dataset.id, catId = isCat ? el.dataset.id : null;
+  if (isCat ? currentCat()?.id === catId : currentWs()?.id === wsId) return;
+  el.classList.add('spring');
+  spring = { el, timer: setTimeout(() => {
+    el.classList.remove('spring');
+    spring = null;
+    if (!drag) return;
+    const src = drag.src;
+    if (src?.isConnected && src.closest('#board, #cat-bar, #ws-list')) {
+      const park = $('#drag-park') || document.body.appendChild(h('div', { id: 'drag-park', 'aria-hidden': 'true' }));
+      park.append(src);
+    }
+    drag.sprung = true;
+    clearIndicator();
+    select(wsId, catId);
+  }, SPRING_MS) };
+}
+
 function endDrag() {
+  springOver(null);
+  $('#drag-park')?.replaceChildren();
   document.querySelectorAll('.dragging').forEach((el) => el.classList.remove('dragging'));
   clearIndicator();
   drag = null;
@@ -3850,11 +3912,15 @@ function dragFor(e) {
   return e.dataTransfer.types.includes('text/uri-list') ? { kind: 'external' } : null;
 }
 
+// (what's dragged, kept: see springOver)
+document.addEventListener('dragstart', (e) => { if (drag) drag.src = e.target instanceof Element ? e.target.closest('[draggable="true"]') : null; });
+
 document.addEventListener('dragover', (e) => {
   const d = dragFor(e);
   if (!d) return;
   const t = resolveDrop(e, d);
   showIndicator(t);
+  springOver(t);
   if (t) {
     e.preventDefault();
     e.dataTransfer.dropEffect = (d.kind === 'node' && t.action !== 'open') || t.action === 'moveTabs' || t.action === 'orderDevices' ? 'move' : 'copy';
@@ -5064,10 +5130,81 @@ const nextState = () => new Promise((r) => stateWaiters.push(r));
 let stateChain = Promise.resolve(), stateHeld = 0;
 const takeState = (s) => {
   const relabelled = state && !ownChange() && !document.hidden ? relabel(state, s) : null;
+  if (state && !document.hidden) travel(state, s);
   pinShown(); state = s; stateSeq++; render(); stateWaiters.splice(0).forEach((r) => r());
   relabelled?.();
   followEditor();
 };
+// Moved to another category or workspace (dropped on its tab or in the sidebar, from a menu, an undo, another
+// browser): what leaves the board (a card, a link, a category's tab) flies into where it went, the category's tab or
+// the workspace in the sidebar, which bumps as it lands; what comes back (undone, say) flies out of where it was,
+// into its place (see arriving, in animateMoves).
+const arriving = new Map(); // id -> { from: the rect it flies out of, at }
+function travel(a, b) {
+  const boardCat = $('#board').dataset.parent, ws = currentWs()?.id;
+  const whereIn = (st, id) => {
+    const r = T.locate(st, id);
+    if (!r) return null;
+    const up = [...r.ancestors, r.node];
+    return { cat: up.find((n) => n.type === 'category')?.id, ws: up.find((n) => n.type === 'workspace')?.id };
+  };
+  // (where something on show stands for that category or workspace: its tab here, else the workspace in the sidebar)
+  const sign = (w) => (w.ws === ws && w.cat ? $(`#cat-bar [data-id="${CSS.escape(w.cat)}"]`) : null) || $(`#ws-list [data-id="${CSS.escape(w.ws)}"]`);
+  const away = (el, w) => el.matches('.cat-tab') ? w.ws !== ws : w.cat !== boardCat;
+  const outermost = (el, set) => { for (let p = el.parentElement?.closest('[data-id]'); p; p = p.parentElement?.closest('[data-id]')) if (set.has(p)) return false; return true; };
+  // leaving: flown off as a copy, from where it is to where it went
+  const going = new Map();
+  for (const el of document.querySelectorAll('#board [data-id], #cat-bar .cat-tab[data-id]')) {
+    if (el.dataset.leaving || !el.getClientRects().length) continue;
+    const was = whereIn(a, el.dataset.id), now = was && whereIn(b, el.dataset.id);
+    if (now && (was.cat !== now.cat || was.ws !== now.ws) && away(el, now)) going.set(el, now);
+  }
+  const outer = new Set(going.keys());
+  for (const [el, now] of going) {
+    if (!outermost(el, outer)) continue;
+    const to = sign(now);
+    const r = el.getBoundingClientRect(), t = to?.getBoundingClientRect();
+    const copy = el.cloneNode(true);
+    copy.removeAttribute('data-id');
+    for (const x of copy.querySelectorAll('[data-id]')) x.removeAttribute('data-id');
+    Object.assign(copy.style, { position: 'fixed', left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px`, margin: '0',
+      zIndex: '1000', pointerEvents: 'none', transformOrigin: 'center', boxSizing: 'border-box' });
+    copy.classList.add('traveling');
+    document.body.append(copy);
+    el.style.visibility = 'hidden'; // (it goes with the next drawing)
+    const k = t ? Math.max(.12, Math.min(t.width / r.width, t.height / r.height, 1)) : .6;
+    const dx = t ? t.left + t.width / 2 - (r.left + r.width / 2) : 0, dy = t ? t.top + t.height / 2 - (r.top + r.height / 2) : 0;
+    copy.animate([
+      { transform: 'none', opacity: 1 },
+      { transform: `translate(${dx * .6}px, ${dy * .6}px) scale(${(1 + k) / 2})`, opacity: .9, offset: .6 },
+      { transform: `translate(${dx}px, ${dy}px) scale(${k})`, opacity: 0 },
+    ], { duration: 520, easing: 'cubic-bezier(.5, 0, .3, 1)' }).finished.catch(() => {}).then(() => {
+      copy.remove();
+      to?.animate([{ transform: 'none' }, { transform: 'scale(1.12)' }, { transform: 'none' }], { duration: 320, easing: SPRING });
+    });
+  }
+  // coming: from where it was (a tab, a workspace, as they are now), noted for the drawing that brings it in
+  const coming = [], ids = new Set();
+  T.walk(b.workspaces, (n, up) => {
+    if (up.some((x) => ids.has(x.id))) return; // (the outermost: what's in it comes with it)
+    const was = whereIn(a, n.id);
+    if (!was) return;
+    const now = whereIn(b, n.id);
+    const here = n.type === 'category' ? now.ws === ws && was.ws !== ws : now.cat === boardCat && was.cat !== boardCat;
+    if (here && (was.cat !== now.cat || was.ws !== now.ws)) { coming.push([n.id, was]); ids.add(n.id); }
+  });
+  const t0 = performance.now();
+  for (const [id, was] of coming) {
+    const from = sign(was);
+    if (from) arriving.set(id, { from: from.getBoundingClientRect(), at: t0 });
+  }
+}
+function arrivingFrom(id) {
+  const a = arriving.get(id);
+  if (a) arriving.delete(id);
+  return a && performance.now() - a.at < 2000 ? a.from : null; // (drawn later than that: as anything new)
+}
+
 // Renamed, or a new symbol, elsewhere (another browser, through sync; another dashboard): the old name and symbol
 // fade out where they were as the new ones fade in. Called before the new state's drawn, with it: what's to fade,
 // pictured as it is now; the returned function, after, fades it.
@@ -5219,6 +5356,22 @@ const olderThan = (a, b) => {
   return false;
 };
 
+// Flags drawn as flags here? (Windows draws two letters for one: a font of them comes in then, see app.css)
+function flagFont() {
+  try {
+    const c = document.createElement('canvas');
+    c.width = c.height = 24;
+    const g = c.getContext('2d', { willReadFrequently: true });
+    g.font = '20px sans-serif';
+    g.textBaseline = 'top';
+    g.fillText('\u{1F1F0}\u{1F1F7}', 0, 0);
+    const px = g.getImageData(0, 0, 24, 24).data;
+    for (let i = 0; i < px.length; i += 4) if (px[i + 3] && (px[i] !== px[i + 1] || px[i + 1] !== px[i + 2])) return; // (in colour: a flag)
+    document.documentElement.classList.add('flag-font');
+  } catch { /* no canvas: as it is */ }
+}
+flagFont();
+
 async function init() {
   hydrateIcons();
   // (About's privacy link says where it is: this server's page, on someone's own tabcat server, not tabcat.ghyeok.com's)
@@ -5355,7 +5508,7 @@ async function listenForChanges() {
   setTimeout(refreshRemote); // (the other browsers' tabs, to begin with)
   liveSync = liveStream((kind) => {
     // (this sign-in ended, signed out of from another device: the server's sign-in, at once)
-    if (kind === 'gone') return leaveFor(() => location.reload());
+    if (kind === 'gone') return signingOut ? undefined : leaveFor(() => location.assign('/login?expired=1'));
     // (a shared workspace changed too, or who's in it: the extension takes that the same way)
     if (kind === 'head' || kind === 'shares' || kind === 'open') { if (B.info) B.call('syncNow').catch(() => {}); }
     // (one of the account's browsers changed its tabs: the open tabs panel's part for it, as it now is)
@@ -5370,11 +5523,25 @@ async function listenForChanges() {
     if (kind === 'shares' || kind === 'open') { clearTimeout(sharesTimer); sharesTimer = setTimeout(refreshShares, 250); }
   });
 }
+// Woken from a sleep (a laptop's lid opened), back online, or back to this tab: the sign-in may have run out
+// meanwhile with nothing said (the stream dropped in the sleep, the page still showing the board as if signed in):
+// asked; ended, the sign-in page, saying so
+let awakeAt = Date.now();
+async function checkSignedIn() {
+  if (!liveSync || signingOut) return; // (the server's dashboard only)
+  const r = await fetch('/api/me', { credentials: 'same-origin', cache: 'no-store' }).catch(() => null);
+  if (r?.status === 401) leaveFor(() => location.assign('/login?expired=1'));
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkSignedIn(); });
+window.addEventListener('online', checkSignedIn);
+setInterval(() => { const now = Date.now(); if (now - awakeAt > 60000) checkSignedIn(); awakeAt = now; }, 15000); // (a gap: it slept)
 // (not held while in the back/forward cache: listening again on coming back)
 window.addEventListener('pagehide', (e) => { if (e.persisted) liveSync?.stop(); });
 window.addEventListener('pageshow', (e) => { if (e.persisted && liveSync) { liveSync.start(); showAccount(); } });
 // (signed out, the server shows its sign-in in the dashboard's place)
+let signingOut = false; // (signed out here: not said to have ended, see 'gone' and checkSignedIn)
 $('#account-signout').addEventListener('click', async () => {
+  signingOut = true;
   // (another account signed in here takes over, if there is one: the dashboard opens again as it)
   const r = await fetch('/api/logout', { method: 'POST', credentials: 'same-origin' }).then((x) => x.json(), () => null);
   if (r?.next) { $('#account').close(); return reloadAs(); }
