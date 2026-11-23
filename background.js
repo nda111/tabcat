@@ -908,6 +908,17 @@ chrome.runtime.onMessage.addListener((msg, sender, respond) => {
   if (sender.id !== chrome.runtime.id) return false;
   // (connecting to a server: only from the extension's own pages, never a dashboard through the bridge)
   const own = sender.url?.startsWith(chrome.runtime.getURL(''));
+  // (a page on this computer, not allowed: its "Ask again", clicked, opens the window asking again)
+  if (msg.cmd === 'askAllow' && !own && sender.tab) {
+    (async () => {
+      const origin = new URL(sender.url || sender.tab.url).origin;
+      if (!isLocal(origin) || await originAllowed(origin)) return false;
+      await chrome.storage.session.set({ [DECLINED_KEY]: [...(await declined())].filter((o) => o !== origin) });
+      await askToAllow(origin);
+      return true;
+    })().then((result) => respond({ result }), () => respond({ result: false }));
+    return true;
+  }
   const job = own && SERVER_CMDS[msg.cmd] ? SERVER_CMDS[msg.cmd](msg.args || {}) : handle(msg, sender.tab);
   job.then((result) => respond({ result }), (e) => respond({ error: e.message }));
   return true;
@@ -1078,15 +1089,25 @@ async function originAllowed(origin) {
   return ((await chrome.storage.local.get(ALLOWED_KEY))[ALLOWED_KEY] || []).includes(origin);
 }
 const asking = new Map(); // origin -> the window asking
+// Asked once: the window closed without allowing, it isn't asked again until the browser starts again, unless the
+// page's own "Ask again" is clicked (askAllow), rather than at each page loaded, or each time it links up anew
+const DECLINED_KEY = 'tabcat:declinedOrigins';
+const declined = async () => new Set((await chrome.storage.session.get(DECLINED_KEY))[DECLINED_KEY] || []);
 async function askToAllow(origin) {
   if (asking.has(origin)) { chrome.windows.update(asking.get(origin), { focused: true }).catch(() => {}); return; }
+  if ((await declined()).has(origin)) return;
   asking.set(origin, null);
   const { theme, accent } = await S.loadSettings();
   const q = new URLSearchParams({ origin, theme, accent, hue: S.ACCENT_HUES[accent] ?? '' });
   const w = await chrome.windows.create({ url: `allow.html?${q}`, type: 'popup', width: 440, height: 260, focused: true }).catch(() => null);
   if (!w) { asking.delete(origin); return; }
   asking.set(origin, w.id);
-  const gone = (id) => { if (id !== w.id) return; asking.delete(origin); chrome.windows.onRemoved.removeListener(gone); };
+  const gone = async (id) => {
+    if (id !== w.id) return;
+    asking.delete(origin);
+    chrome.windows.onRemoved.removeListener(gone);
+    if (!(await originAllowed(origin))) await chrome.storage.session.set({ [DECLINED_KEY]: [...(await declined()), origin] });
+  };
   chrome.windows.onRemoved.addListener(gone);
 }
 async function allowOrigin({ origin }) {
@@ -1539,7 +1560,8 @@ handlers.syncStatus = async () => {
 const ports = new Set();
 
 chrome.runtime.onConnect.addListener(async (port) => {
-  if (port.name !== 'tabcat-bridge' || !port.sender?.tab) return;
+  // ('tabcat-bridge-again': a page linking up anew, the service worker having slept: not asked again for it)
+  if (!['tabcat-bridge', 'tabcat-bridge-again'].includes(port.name) || !port.sender?.tab) return;
   // (a page on this computer not allowed yet: nothing for it (no answers, nothing sent its way); the user asked)
   const origin = new URL(port.sender.url || port.sender.tab.url).origin;
   const allowed = originAllowed(origin);
@@ -1563,7 +1585,10 @@ chrome.runtime.onConnect.addListener(async (port) => {
       port.postMessage({ reply: msg.id, error: e.message });
     }
   });
-  if (!(await allowed)) { askToAllow(origin); return; }
+  // (asked for the dashboard itself only, as it first links up: not for the pages beside it (the explore page, the
+  // welcome page), which do without)
+  const page = new URL(port.sender.url || port.sender.tab.url).pathname;
+  if (!(await allowed)) { if (port.name === 'tabcat-bridge' && /^\/(index\.html)?$/.test(page)) askToAllow(origin); return; }
   ports.add(port);
   syncSoon(0); // (a dashboard opening: up to date with the server)
   sendTabsSoon(0, true); // (signed in again, maybe: told at once, a browser hidden from the list is shown again then)

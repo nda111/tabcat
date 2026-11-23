@@ -34,6 +34,18 @@ with sync_playwright() as p:
     check(shown == 'Let this page use tabcat?' and not page.is_visible('#no-ext ol') and not page.locator('.ws-item').count() and not page.is_visible('#confirm'),
           f'the page says why: allow it in the window tabcat opened (not an empty board, nor the tour) ({shown!r})')
     check(not other_errors, f'and no errors on it ({other_errors[:2]})')
+    # closed without allowing: not asked again as its pages load (the dashboard again, the explore page beside it)
+    ask.close()
+    asking = lambda: [pg for pg in ctx.pages if 'allow.html' in pg.url]
+    page.reload(); page.wait_for_timeout(2500)
+    side = ctx.new_page(); side.goto(f'http://localhost:{OTHER}/explore.html?hosts=127.0.0.1:9'); side.wait_for_timeout(2500); side.close()
+    check(not asking(), f'closed without allowing: not asked again as its pages load ({[pg.url for pg in asking()]})')
+    check(until(lambda: page.is_visible('#no-ext-ask')), 'the page offers to ask again')
+    page.click('#no-ext-ask')
+    ask = until(lambda: page.wait_for_timeout(100) or next(iter(asking()), None), timeout=10)
+    check(ask, 'Ask again, clicked: the window asks again')
+    page.evaluate("postMessage({ source: 'tabcat-page', cmd: 'askAllow' }, location.origin)"); page.wait_for_timeout(800)
+    check(len(asking()) == 1, 'the page asking by itself (no click): nothing more')
     ask.click('#go')
     check(until(lambda: page.locator('.ws-item').count() > 0, timeout=15), 'allowed: loaded again, linked up')
     allowed = sw.evaluate("chrome.storage.local.get('tabcat:allowedOrigins').then(r => r['tabcat:allowedOrigins'])")

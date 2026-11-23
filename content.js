@@ -42,10 +42,12 @@
     toPage({ event: 'ready', data: { extensionId: chrome.runtime.id, version: manifest.version, features: FEATURES, updatesItself: !!manifest.update_url, favicons: direct ? 'direct' : 'ask', server } });
   }
 
+  let linked = false; // (linked up before: linking up anew, the page isn't asked about again, see background.js)
   function connect() {
     if (!alive()) return null;
     try {
-      port = chrome.runtime.connect({ name: 'tabcat-bridge' });
+      port = chrome.runtime.connect({ name: linked ? 'tabcat-bridge-again' : 'tabcat-bridge' });
+      linked = true;
     } catch {
       port = null;
       return null;
@@ -76,6 +78,8 @@
     }
     // (the server's own pages, hearing the account changed elsewhere: the extension looks at once, rather than at its
     // next look a minute on, when no dashboard is open to tell it. Nothing comes back; no link opened)
+    // (a page on this computer the user didn't allow: its "Ask again", clicked (not a page asking by itself))
+    if (e.data.cmd === 'askAllow') { if (alive() && navigator.userActivation?.isActive) chrome.runtime.sendMessage({ cmd: 'askAllow' }).catch(() => {}); return; }
     if (e.data.cmd === 'sync') { if (alive()) chrome.runtime.sendMessage({ cmd: 'syncNow' }).catch(() => {}); return; }
     if (!greeted) return; // page must say hello first
     if (!port && !connect()) { toPage({ reply: e.data.id, error: 'tabcat extension is not available (reload the page)' }); return; }
