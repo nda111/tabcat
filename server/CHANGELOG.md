@@ -4,6 +4,14 @@ What changed in each release of tabcat server (tagged `server-v<version>`; the e
 
 ## Unreleased
 
+- **Automatic backups**: every 24 hours by default, the last 14 kept (both set on the admin page), into `backups/`
+  beside the database. The admin page lists them, makes one now, and downloads, deletes or
+  restores any (a backup of how it was is made first; browsers take the restored data as they sync).
+- The same browser no longer shows up twice in your other browsers' list after its data was lost (it came back under
+  a new id on the same sign-in): the old entry is merged into it, name and place kept. Signing out that duplicate
+  failed ("Couldn't sign out there").
+- A dashboard whose sign-in ended (it ran out, or was signed out elsewhere) goes to the sign-in page, which says so.
+
 - Started with no console (pythonw, as from Windows' Task Scheduler), the server runs, writing what it says to
   `tabcat-server.log` in the data folder; it stopped before starting.
 

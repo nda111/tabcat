@@ -25,9 +25,11 @@ async function tintActionIcon() {
   await chrome.action.setIcon({ imageData }).catch(() => {});
 }
 
-chrome.runtime.onInstalled.addListener(async () => {
+chrome.runtime.onInstalled.addListener(async ({ reason }) => {
   await init(); // sets the language first, so the seeded names are in it
-  // seed initial data
+  // seed initial data: on installing only (data not there on an update or a browser's update, read wrong after a
+  // crash say, is never written over with the defaults; synced, it comes back from the server: see syncTxn)
+  if (reason !== 'install') return;
   const r = await chrome.storage.local.get(S.KEY);
   if (!r[S.KEY]) await S.save(S.defaultState());
 });
@@ -757,7 +759,9 @@ const handlers = {
       tabIds = w.tabs.map((t) => t.id);
     } else {
       // open next to the dashboard tab, in the requested (or dashboard's) window
-      const target = windowId ?? senderTab?.windowId;
+      // (an installed app's dashboard window has no tab strip: the browser window last in use)
+      const own = senderTab && (await chrome.windows.get(senderTab.windowId).catch(() => null))?.type === 'normal';
+      const target = windowId ?? (own ? senderTab.windowId : (await chrome.windows.getLastFocused({ windowTypes: ['normal'] }).catch(() => null))?.id);
       tabIds = [];
       for (let i = 0; i < all.length; i++) {
         tabIds.push((await chrome.tabs.create({ url: all[i], windowId: target, active: !!active && i === 0, ...(Number.isInteger(index) && index >= 0 ? { index: index + i } : {}) })).id);
@@ -1092,20 +1096,28 @@ function syncTxn(space, fn, pre = null) {
         sync.shares ||= {};
         if (pre && (await pre(sync, now)) !== false) write[SYNC_KEY] = sync;
         const { personal, parts } = Y.split(now, sync.shadow, sync.shares);
-        const ops = Y.diff(sync.shadow, personal);
-        if (ops.length) {
-          sync.pending.push({ id: `${await deviceId()}.${++sync.n}`, body: Y.body(ops) });
-          write[SYNC_KEY] = sync;
+        // every workspace synced gone at once, none of them in Recently deleted: not deleted here but lost (the
+        // browser's data read empty after a crash, the defaults in its place); never sent as deleting them all:
+        // what's shown goes back to what was synced (below)
+        if (Y.lost(sync.shadow, personal, now.trash)) {
+          console.warn('tabcat: the data here lost (every synced workspace gone, none deleted): put back as synced');
+          joined = Y.join(sync.shadow, shadows(sync));
+        } else {
+          const ops = Y.diff(sync.shadow, personal);
+          if (ops.length) {
+            sync.pending.push({ id: `${await deviceId()}.${++sync.n}`, body: Y.body(ops) });
+            write[SYNC_KEY] = sync;
+          }
+          sync.shadow = personal;
+          for (const [sid, sh] of Object.entries(sync.shares)) {
+            const sops = Y.diff(sh.shadow, parts[sid]);
+            if (!sops.length || sh.role === 'viewer') continue; // (a viewer's: not kept, shown as it was below)
+            sh.pending.push({ id: `${await deviceId()}.${++sync.n}`, body: Y.body(sops) });
+            sh.shadow = parts[sid];
+            write[SYNC_KEY] = sync;
+          }
+          joined = Y.join(sync.shadow, shadows(sync));
         }
-        sync.shadow = personal;
-        for (const [sid, sh] of Object.entries(sync.shares)) {
-          const sops = Y.diff(sh.shadow, parts[sid]);
-          if (!sops.length || sh.role === 'viewer') continue; // (a viewer's: not kept, shown as it was below)
-          sh.pending.push({ id: `${await deviceId()}.${++sync.n}`, body: Y.body(sops) });
-          sh.shadow = parts[sid];
-          write[SYNC_KEY] = sync;
-        }
-        joined = Y.join(sync.shadow, shadows(sync));
       }
       const res = fn ? await fn(sync, now, settings) : null;
       if (res?.sync) write[SYNC_KEY] = res.sync;
@@ -1478,7 +1490,10 @@ chrome.runtime.onConnect.addListener(async (port) => {
       if (server && from !== server) throw new Error(`tabcat is connected to ${server}`);
       // (the server's dashboard: the signed-in account's data, looked at once as it links up)
       if (server) await (port.account ||= ensureAccount());
-      const result = await handle(msg, port.sender.tab);
+      // (the dashboard's tab as it is now: the port keeps it as it was when it linked up, in the window it was in
+      // then; moved since to the window you're in (see dashboardHere), what it opens goes there, not back there)
+      const tab = await chrome.tabs.get(port.sender.tab.id).catch(() => port.sender.tab);
+      const result = await handle(msg, tab);
       port.postMessage({ reply: msg.id, result });
     } catch (e) {
       port.postMessage({ reply: msg.id, error: e.message });

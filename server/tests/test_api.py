@@ -407,7 +407,8 @@ check(r.headers.get('content-encoding') == 'gzip', 'answers worth it come back g
 # each browser's open tabs, for the account's others
 win = {'focused': True, 'tabs': [{'url': 'https://a.example/', 'title': 'A', 'icon': 'javascript:alert(1)', 'group': 3}, {'url': 'https://b.example/', 'title': 'B' * 999}, {'title': 'no url'}], 'groups': [{'id': 3, 'title': 'G', 'color': 'blue'}]}
 check(sa.put('/api/sync/tabs', json={'device': 'pc1', 'name': 'Chrome on Windows', 'windows': [win, {'tabs': []}]}).status_code == 200, "a browser's open tabs: taken")
-sa.put('/api/sync/tabs', json={'device': 'pc2', 'name': 'Edge on macOS', 'windows': []})
+sa2 = TestClient(app, follow_redirects=False, client=('192.0.2.92', 1)); sa2.post('/api/login', json=J(username='ann', password='annpass99'))  # (ann's other browser: its own sign-in)
+sa2.put('/api/sync/tabs', json={'device': 'pc2', 'name': 'Edge on macOS', 'windows': []})
 got = sa.get('/api/sync/tabs').json()['devices']
 pc1 = next(d for d in got if d['device'] == 'pc1')
 check([d['device'] for d in got] == ['pc1', 'pc2'] and pc1['name'] == 'Chrome on Windows', f"each browser of the account, as they came (not reshuffled by which spoke last) ({[d['device'] for d in got]})")
@@ -430,20 +431,28 @@ check(sa.post('/api/sync/ops', json={'device': 'd1'}).status_code == 200, 'no ch
 sa.put('/api/sync/tabs/pc2/name', json={'name': '  Work   laptop  '})
 pc2 = next(d for d in sa.get('/api/sync/tabs').json()['devices'] if d['device'] == 'pc2')
 check(pc2['name'] == 'Work laptop' and pc2['own'] == 'Edge on macOS', f"a browser named: that name, its own kept beside ({pc2['name']!r})")
-sa.put('/api/sync/tabs', json={'device': 'pc2', 'name': 'Edge on macOS', 'windows': []})
+sa2.put('/api/sync/tabs', json={'device': 'pc2', 'name': 'Edge on macOS', 'windows': []})
 check(next(d for d in sa.get('/api/sync/tabs').json()['devices'] if d['device'] == 'pc2')['name'] == 'Work laptop', 'and kept as it goes on sending')
 sa.put('/api/sync/tabs/pc2/hidden', json={'hidden': True})
 dv = {d['device']: d for d in sa.get('/api/sync/tabs').json()['devices']}
 check(dv['pc2']['hidden'] and not dv['pc1']['hidden'], 'a browser hidden: still listed, marked hidden (for the list of them to show it again)')
-sa.put('/api/sync/tabs', json={'device': 'pc2', 'name': 'Edge on macOS', 'windows': [win]})
+sa2.put('/api/sync/tabs', json={'device': 'pc2', 'name': 'Edge on macOS', 'windows': [win]})
 dv = {d['device']: d for d in sa.get('/api/sync/tabs').json()['devices']}
 check(dv['pc2']['hidden'] and len(dv['pc2']['windows']) == 1, 'it goes on sending: kept up to date, still hidden')
 sa.put('/api/sync/tabs/pc2/hidden', json={'hidden': False})
 check(not {d['device']: d for d in sa.get('/api/sync/tabs').json()['devices']}['pc2']['hidden'], 'shown again by hand')
 sa.put('/api/sync/tabs/pc2/hidden', json={'hidden': True})
-time.sleep(.01); sa.post('/api/login', json=J(username='ann', password='annpass99'))
-sa.put('/api/sync/tabs', json={'device': 'pc2', 'name': 'Edge on macOS', 'windows': [win]})
+time.sleep(.01); sa2.post('/api/login', json=J(username='ann', password='annpass99'))
+sa2.put('/api/sync/tabs', json={'device': 'pc2', 'name': 'Edge on macOS', 'windows': [win]})
 check(not {d['device']: d for d in sa.get('/api/sync/tabs').json()['devices']}['pc2']['hidden'], 'hidden, then signed in again there: shown again by itself')
+# the same browser under a new id (its data lost, as after a crash: the same sign-in): the one it was goes, its
+# name, place and hidden or not carried over (not left over as another browser that can't be signed out there)
+sa.put('/api/sync/tabs/pc1/name', json={'name': 'Desk'})
+sa.put('/api/sync/tabs', json={'device': 'pc1new', 'name': 'Chrome on Windows', 'windows': [win]})
+got = [(d['device'], d['name']) for d in sa.get('/api/sync/tabs').json()['devices']]
+check([d for d, _ in got].count('pc1') == 0 and ('pc1new', 'Desk') in got, f'the same sign-in under a new id: one browser, named as before ({got})')
+order = [d for d, _ in got]
+check(order.index('pc1new') > order.index('pc2'), f'in its place in the list ({order})')
 # a browser signed out, or signed in to another account: its tabs no longer the account's to see
 sx = TestClient(app, follow_redirects=False, client=('192.0.2.93', 1)); sx.post('/api/login', json=J(username='ann', password='annpass99'))
 sx.put('/api/sync/tabs', json={'device': 'pcx', 'name': 'Firefox', 'windows': [win]})
@@ -617,5 +626,34 @@ for _ in range(60):
     except Exception: time.sleep(.25)
 quiet.terminate(); quiet.wait(10)
 check(answered and answered.get('tabcat') and os.path.exists(os.path.join(quiet_dir, 'tabcat-server.log')), f'started with no console: it answers, its words in tabcat-server.log ({answered})')
+
+# backups: one made on starting (every 24 hours by default), in backups/ beside the database; made by hand, listed,
+# downloaded, put back (a copy of how it was first), deleted; only the last backup_keep automatic ones kept
+bapp = create_app(C.load(tempfile.mkdtemp(), dashboard=WEB))  # (a server of its own: put back, its data goes back)
+c = TestClient(bapp, follow_redirects=False, client=('127.0.0.1', 50002)); c.post('/api/setup', json=J(username='boss', password='correct horse'))
+remote = TestClient(bapp, follow_redirects=False, client=('203.0.113.9', 50000))
+c.post('/api/admin/users', json=J(username='plain', password='plainpass9'))
+sp = TestClient(bapp, follow_redirects=False, client=('192.0.2.99', 1)); sp.post('/api/login', json=J(username='plain', password='plainpass9'))
+bk = c.get('/api/admin/backups').json()
+check([b['kind'] for b in bk['backups']] == ['auto'] and bk['folder'].endswith('backups'), f"a backup made on starting, beside the database ({bk})")
+check(remote.get('/api/admin/backups').status_code in (401, 403) and sp.get('/api/admin/backups').status_code == 403, 'backups: admins only')
+c.put('/api/me/name', json={'name': 'Before'})
+made = c.post('/api/admin/backups').json()
+check(made['name'].endswith('-manual.db') and made['backups'][0]['name'] == made['name'], f"made by hand: listed first ({made['name']})")
+r = c.get(f"/api/admin/backups/{made['name']}")
+check(r.status_code == 200 and r.content[:15] == b'SQLite format 3', 'downloaded: the database file')
+check(all(c.get(f'/api/admin/backups/{x}').status_code == 404 for x in ('..%2Ftabcat.db', 'tabcat.db', 'tabcat-20260101-000000-auto.db')), 'only a backup of the list: nothing else of the folder or beyond')
+c.put('/api/me/name', json={'name': 'After'})
+rs = c.post(f"/api/admin/backups/{made['name']}/restore")
+check(rs.status_code == 200 and rs.json()['before'].endswith('-before.db'), f'put back: a copy of how it was kept first ({rs.json().get("before")})')
+check(c.get('/api/me').json()['name'] == 'Before', 'and the data as it was then')
+check(c.post('/api/admin/backups/nope.db/restore').status_code == 404, 'a backup not there: refused')
+c.put('/api/admin/settings', json={'backup_keep': 1})
+for _ in range(2): c.post('/api/admin/backups')
+check(c.put('/api/admin/settings', json={'backup_hours': 999}).status_code == 400 and c.get('/api/admin/settings').json()['backup_hours'] == 24, 'how often: 0 to 168 hours')
+gone = c.delete(f"/api/admin/backups/{made['name']}").json()
+check(made['name'] not in [b['name'] for b in gone['backups']], 'deleted: gone from the list')
+kinds = [e['kind'] for e in c.get('/api/admin/events').json()['events']]
+check({'backup_made', 'backup_restored', 'backup_deleted'} <= set(kinds), 'each in the security record')
 print('all passed' if not failed else f'{len(failed)} failed')
 sys.exit(1 if failed else 0)

@@ -27,6 +27,12 @@ with sync_playwright() as p:
     w = sw.evaluate(TABS)
     check(w[2] == ['pin:DASH*', 'b1'] and dashes(w) == 1, f'from another window: the dashboard moves over {w}')
     check(d.evaluate('window.__mark === 1'), 'moved, not reloaded')
+    # what it opens, moved: in the window it's in now (the one you're in), not the one it was in when it linked up
+    d.evaluate("new Promise(res => { const id = 'x' + Math.random(); addEventListener('message', (e) => { if (e.data?.reply === id) res(e.data); }); postMessage({ source: 'tabcat-page', id, cmd: 'openUrls', args: { urls: ['%sopened'], active: true } }, location.origin); })" % PAGE)
+    time.sleep(1)
+    w = sw.evaluate(TABS)
+    check(any(t.startswith('opened') for t in w[2]) and not any(t.startswith('opened') for t in w[1]), f'a link opened there, moved: in its window now, not the one before {w}')
+    sw.evaluate("chrome.tabs.query({}).then(ts => chrome.tabs.remove(ts.filter(t => (t.url || t.pendingUrl).endsWith('opened')).map(t => t.id)))"); time.sleep(.3)
     # a new tab goes there: the dashboard comes to its window, the new tab closes
     fresh = ctx.new_page()  # (about:blank: a new tab)
     win = sw.evaluate("chrome.tabs.query({}).then(ts=>ts.filter(t=>t.url==='about:blank').map(t=>t.windowId))")[-1]

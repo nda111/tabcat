@@ -130,7 +130,8 @@ create index if not exists events_at on events(at);
 create index if not exists events_user on events(user_id, at);
 '''
 
-DEFAULTS = {'signup': 'closed', 'session_days': '30', 'login_tries': '5', 'login_lock_minutes': '10', 'dashboard_auto': '1', 'log_days': '90'}  # signup: closed | invite | open
+DEFAULTS = {'signup': 'closed', 'session_days': '30', 'login_tries': '5', 'login_lock_minutes': '10', 'dashboard_auto': '1', 'log_days': '90',
+            'backup_hours': '24', 'backup_keep': '14'}  # (backups: one every backup_hours (0: none), the last backup_keep kept)  # signup: closed | invite | open
 
 
 class TooNew(RuntimeError):
@@ -273,6 +274,27 @@ class DB:
             target = sqlite3.connect(dest)
             self.conn.backup(target)
             target.close()
+
+    # Put back from a copy (a backup): its version checked first (a newer server's isn't taken, nor a file that isn't
+    # tabcat's), then copied in whole over what's here, and brought up to this version
+    def restore_from(self, src):
+        check = sqlite3.connect(f'file:{src}?mode=ro', uri=True)
+        try:
+            have = check.execute('pragma user_version').fetchone()[0]
+            tables = {r[0] for r in check.execute("select name from sqlite_master where type = 'table'")}
+        finally:
+            check.close()
+        if have > SCHEMA_VERSION:
+            raise TooNew(f'{src} is from a newer tabcat-server (database version {have})')
+        if not {'users', 'sync_ops'} <= tables:
+            raise ValueError(f'{src} is not a tabcat-server database')
+        with self.lock:
+            source = sqlite3.connect(src)
+            try:
+                source.backup(self.conn)
+            finally:
+                source.close()
+            self.migrate()
 
     # Move to another file: copied there whole, then used from there; the old file goes
     def move_to(self, dest):

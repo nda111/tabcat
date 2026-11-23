@@ -34,7 +34,8 @@ SYNC_KEEP_OPS = 5000             # (changes kept past the latest copy, for brows
 API_PER_MINUTE = 240          # (per address)
 NO_STORE = {'Cache-Control': 'no-store'}
 # the admin page's number settings and their ranges (session_days 0: not staying signed in)
-NUMBERS = {'session_days': (0, 365), 'login_tries': (3, 50), 'login_lock_minutes': (1, 1440), 'log_days': (7, 365)}
+NUMBERS = {'session_days': (0, 365), 'login_tries': (3, 50), 'login_lock_minutes': (1, 1440), 'log_days': (7, 365),
+           'backup_hours': (0, 168), 'backup_keep': (1, 100)}
 
 
 def create_app(config) -> FastAPI:
@@ -49,6 +50,46 @@ def create_app(config) -> FastAPI:
         db.run('delete from mail where deleted is not null and deleted < ?', time.time() - MAIL_KEEP_DAYS * 86400)
         db.run('delete from device_tabs where at < ?', time.time() - DEVICE_TABS_DAYS * 86400)
 
+    # Backups: a copy of the database now and then (backup_hours, the admin page's; 0: none), in a folder beside it
+    # (backups/), the last backup_keep of them kept; one made by hand, or before putting one back, kept until deleted.
+    # Listed on the admin page, to download, delete, or put back.
+    BACKUP_NAME = re.compile(r'^tabcat-\d{8}-\d{6}(?:-\d+)?-(auto|manual|before)\.db$')
+    backups_dir = lambda: Path(db.path).parent / 'backups'
+
+    def backups() -> list:
+        folder = backups_dir()
+        out = []
+        for f in folder.glob('tabcat-*.db') if folder.is_dir() else []:
+            m = BACKUP_NAME.match(f.name)
+            if m:
+                st = f.stat()
+                out.append({'name': f.name, 'kind': m.group(1), 'bytes': st.st_size, 'at': st.st_mtime})
+        return sorted(out, key=lambda b: (b['at'], b['name']), reverse=True)
+
+    def make_backup(kind: str) -> str:
+        folder = backups_dir()
+        folder.mkdir(parents=True, exist_ok=True)
+        stamp = time.strftime('%Y%m%d-%H%M%S')
+        name, n = f'tabcat-{stamp}-{kind}.db', 1
+        while (folder / name).exists():
+            n += 1
+            name = f'tabcat-{stamp}-{n}-{kind}.db'
+        part = folder / f'{name}.part'  # (whole, or not there: never listed half written)
+        db.backup_to(part)
+        part.replace(folder / name)
+        keep = int(db.setting('backup_keep') or 14)
+        for b in [b for b in backups() if b['kind'] == 'auto'][keep:]:
+            (folder / b['name']).unlink(missing_ok=True)
+        return name
+
+    def backup_due():
+        hours = float(db.setting('backup_hours') or 0)
+        if hours <= 0:
+            return
+        last = next((b['at'] for b in backups() if b['kind'] == 'auto'), 0)
+        if time.time() - last >= hours * 3600 - 60:  # (a minute's leeway: the hourly look a little early)
+            make_backup('auto')
+
     def tidy_hourly():
         while True:
             time.sleep(3600)
@@ -56,7 +97,15 @@ def create_app(config) -> FastAPI:
                 tidy()
             except Exception as e:  # (never the end of it: next hour again)
                 print(f'tabcat-server: could not tidy up: {e}')
+            try:
+                backup_due()
+            except Exception as e:
+                print(f'tabcat-server: could not back up: {e}')
     tidy()
+    try:
+        backup_due()
+    except Exception as e:
+        print(f'tabcat-server: could not back up: {e}')
     threading.Thread(target=tidy_hourly, daemon=True).start()
     if not os.environ.get('TABCAT_NO_UPDATES'):  # (tests: no looking things up on GitHub)
         updates.keep_up(db, config, dashboard)
@@ -120,7 +169,8 @@ def create_app(config) -> FastAPI:
         'signin': ('login_ok', 'login_fail', 'login_locked', 'login_refused', 'twofa_fail', 'recovery_used', 'logout', 'logout_others', 'session_ended', 'rate_limited'),
         'account': ('signup', 'password_changed', 'password_wrong', 'account_deleted', 'twofa_on', 'twofa_off', 'recovery_new'),
         'admin': ('setup', 'user_added', 'role_changed', 'suspended', 'unsuspended', 'twofa_reset', 'password_reset', 'user_deleted', 'settings_changed',
-                  'logout_all', 'invite_created', 'invite_deleted', 'db_moved', 'server_updated', 'tailscale_serve'),
+                  'logout_all', 'invite_created', 'invite_deleted', 'db_moved', 'server_updated', 'tailscale_serve',
+                  'backup_made', 'backup_deleted', 'backup_restored'),
     }
     EVENT_BAD = ('login_fail', 'login_refused', 'twofa_fail', 'password_wrong')
     EVENT_WARN = ('login_locked', 'rate_limited')
@@ -1227,6 +1277,18 @@ def create_app(config) -> FastAPI:
                   forgotten = case when device_tabs.forgotten is not null and device_tabs.forgotten < ? then null else device_tabs.forgotten end""",
                u['id'], device, str(data.get('name', ''))[:60], time.time(), json.dumps({'windows': clean_tabs(data.get('windows'))}, separators=(',', ':')),
                auth.token_hash(request.cookies.get(auth.COOKIE, ''))[:16], u['session_created'] or 0)
+        # (the same browser under an id of its own made again (its data lost, as after a crash): one sign-in is one
+        # browser, so the one it was is this one: its name, its place in the list and hidden or not carried over, it
+        # goes (not left over as another browser, whose sign-in, this one's own, couldn't be ended from the list))
+        session = auth.token_hash(request.cookies.get(auth.COOKIE, ''))[:16]
+        old = db.q('select device, label, position, forgotten from device_tabs where user_id = ? and session = ? and device != ? order by at desc',
+                   u['id'], session, device)
+        if old:
+            o = old[0]
+            db.run('''update device_tabs set label = case when coalesce(label, '') = '' then ? else label end, position = coalesce(position, ?),
+                      forgotten = coalesce(forgotten, ?) where user_id = ? and device = ?''', o['label'] or '', o['position'], o['forgotten'], u['id'], device)
+            for r in old:
+                db.run('delete from device_tabs where user_id = ? and device = ?', u['id'], r['device'])
         # (the same browser, signed in to another account before: no longer shown to that one, its tabs gone; kept
         # there with the name given it in that account, for when it comes back)
         # (only this very browser's: one of its own sign-ins, or one ended since; a browser's id alone, which others in
@@ -1832,6 +1894,54 @@ def create_app(config) -> FastAPI:
         db.backup_to(tmp)
         # (the copy gone once sent: no copies of everyone's data left lying in the temporary folder)
         return FileResponse(tmp, filename=tmp.name, media_type='application/octet-stream', background=BackgroundTask(shutil.rmtree, tmp.parent, ignore_errors=True))
+
+    # The backups (see make_backup): listed, made now, downloaded, deleted, put back. Putting one back keeps a copy
+    # of the database as it was first ('before'), then the account's browsers take the data as it is now
+    def backup_file(name: str) -> Path:
+        f = backups_dir() / name
+        if not BACKUP_NAME.match(name) or not f.is_file():
+            raise HTTPException(404, 'no such backup')
+        return f
+
+    @app.get('/api/admin/backups')
+    def list_backups(request: Request):
+        need_admin(request)
+        return {'backups': backups(), 'folder': str(backups_dir())}
+
+    @app.post('/api/admin/backups')
+    def new_backup(request: Request):
+        me_ = need_admin(request)
+        name = make_backup('manual')
+        log('backup_made', request, actor=me_, detail=name)
+        return {'name': name, **list_backups(request)}
+
+    @app.get('/api/admin/backups/{name}')
+    def get_backup(name: str, request: Request):
+        need_admin(request)
+        return FileResponse(backup_file(name), filename=name, media_type='application/octet-stream')
+
+    @app.delete('/api/admin/backups/{name}')
+    def delete_backup(name: str, request: Request):
+        me_ = need_admin(request)
+        backup_file(name).unlink(missing_ok=True)
+        log('backup_deleted', request, actor=me_, detail=name)
+        return list_backups(request)
+
+    @app.post('/api/admin/backups/{name}/restore')
+    def restore_backup(name: str, request: Request):
+        me_ = need_admin(request)
+        f = backup_file(name)
+        before = make_backup('before')
+        try:
+            db.restore_from(f)
+        except Exception as e:
+            raise HTTPException(400, f'could not put it back: {e}')
+        log('backup_restored', request, actor=me_, detail=f'{name} (before: {before})')
+        # (every account's browsers: the data as it is now, at once (the server's head may be behind theirs: they
+        # take the server's, see the extension's syncOnce); its pages, the sign-ins as they now are)
+        for r in db.q('select id from users'):
+            notify([r['id']], 'head', sync_head(r['id']))
+        return {'before': before, **list_backups(request)}
 
     @app.api_route('/api/{rest:path}', methods=['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
     def api_missing(rest: str):

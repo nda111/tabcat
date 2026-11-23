@@ -92,6 +92,8 @@ async function main() {
   });
   $('#username').addEventListener('input', () => { if (answer) checked(''); });
   mode();
+  // (sent here from the dashboard, its sign-in ended: run out (as after a laptop's sleep), or signed out elsewhere)
+  if (params.has('expired')) say($('#msg'), t('expired'), 'error');
 
   // From signing in to signing up, or back: the box grows or shrinks to fit, what comes fades in
   $('#other').addEventListener('click', () => { switchTo(!signingUp); $('#username').focus(); });

@@ -18,6 +18,9 @@ python tests/test_tab_groups.py  # one
 | `test_popup.py` | the toolbar popup: counts, undo, saving a window undone, the dashboard line |
 | `test_tour.py` | installed fresh: the dashboard opens and offers its tour; the tour |
 | `test_app.py` | the dashboard as an installable app: manifest, install offers; the default shortcut |
-| `test_look.py` | the logo in the accent colour, the logo symbol, symbol picking with Enter, folder indent |
+| `test_look.py` | the logo in the accent colour, the logo symbol, symbol picking with Enter, flags, folder indent |
+| `test_column_edge.py` | a card dropped at the board's left edge: the first column, the others shifted right |
+| `test_travel.py` | moved to another category or workspace: it flies there, and back when undone; held over a tab while dragging, it opens |
+| `test_link_name.py` | adding a link: its name follows the address (the site's name) until typed by hand |
 | `test_history.py` | one undo / redo history across open dashboards |
 | `test_compat.py` | the features the extension reports; it keeps what a newer dashboard sends |

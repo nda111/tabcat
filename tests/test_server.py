@@ -73,6 +73,11 @@ with sync_playwright() as p:
     check(len([pg for pg in ctx.pages if pg.url.startswith(SERVER)]) == 1, 'and no second one is opened')
     s = sw.evaluate("chrome.storage.local.get('tabcat:settings').then(r=>r['tabcat:settings'])")
     check(s['server'] == SERVER and s['dashboardUrl'].startswith(SERVER), f"the shortcut opens it ({s['dashboardUrl']})")
+    # the address kept lost (as after a crash) or left from before: still the server's opened, not tabcat.ghyeok.com
+    sw.evaluate("chrome.storage.local.get('tabcat:settings').then(r => chrome.storage.local.set({ 'tabcat:settings': { ...r['tabcat:settings'], dashboardUrl: 'https://tabcat.ghyeok.com/' } }))")
+    c.evaluate("chrome.runtime.sendMessage({ cmd: 'openDashboard' })"); time.sleep(1)
+    urls = [pg.url for pg in ctx.pages]
+    check(not any('ghyeok' in u for u in urls) and len([u for u in urls if u.startswith(SERVER)]) == 1, f"the toolbar's Open tabcat: the server's dashboard, whatever address was kept ({urls})")
     names = srv.evaluate("[...document.querySelectorAll('.ws-item')].map(e=>e.querySelector('.name').textContent)")
     check('Mine' not in names and sw.evaluate(WS) != [], f"the server has data of its own, not the browser's ({names})")
     # the browser's own dashboard: loaded again, it says tabcat is on the server

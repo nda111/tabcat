@@ -237,7 +237,8 @@ $('#add-form').addEventListener('submit', async (e) => {
 });
 
 // ---------- settings: sign-up, security ----------
-const NUMBERS = { session_days: '#session-days', login_tries: '#login-tries', login_lock_minutes: '#login-lock', log_days: '#log-days' };
+const NUMBERS = { session_days: '#session-days', login_tries: '#login-tries', login_lock_minutes: '#login-lock', log_days: '#log-days', backup_hours: '#backup-hours', backup_keep: '#backup-keep' };
+const MSG_OF = { backup_hours: '#backup-msg', backup_keep: '#backup-msg' }; // (said under its own fields; the rest under Security's)
 // (saved a while after the last step, not at each; a value saving or still to be saved is never overwritten by the
 // server's answer to an earlier one: see saveNumber)
 const STEP_DELAY = 900;
@@ -246,6 +247,8 @@ const steppers = {
   login_tries: stepper($('#login-tries'), { delay: STEP_DELAY }),
   login_lock_minutes: stepper($('#login-lock'), { delay: STEP_DELAY }),
   log_days: stepper($('#log-days'), { delay: STEP_DELAY }),
+  backup_hours: stepper($('#backup-hours'), { zero: t('backupOff'), delay: STEP_DELAY }),
+  backup_keep: stepper($('#backup-keep'), { delay: STEP_DELAY }),
 };
 const saving = new Set(); // (the numbers on their way to the server)
 // (changed elsewhere, by another admin: the new choice springs in, a number rises in; not one being typed in)
@@ -292,7 +295,7 @@ async function saveNumber(k) {
   try {
     for (let sent = null; input.value !== sent && !steppers[k].pending();) {
       sent = input.value;
-      await save({ [k]: +sent }, $('#security-msg'));
+      await save({ [k]: +sent }, $(MSG_OF[k] || '#security-msg'));
     }
   } finally { saving.delete(k); }
 }
@@ -326,6 +329,44 @@ $('#invite-form').addEventListener('submit', async (e) => {
   const d = $('#invite-days').value ? +$('#invite-days').value : null;
   await api('admin/invites', { method: 'POST', body: { days: d } });
   await invites();
+});
+
+// ---------- backups ----------
+const KIND = { auto: 'backupAuto', manual: 'backupManual', before: 'backupBefore' };
+async function showBackups(got = null) {
+  const { backups: list, folder } = got || await api('admin/backups');
+  $('#backup-folder').textContent = t('backupFolder', { folder });
+  await flip($('#backups'), () => {
+    if (!list.length) return $('#backups').replaceChildren(h('tr', { 'data-key': 'none' }, h('td', { class: 'muted small' }, t('backupsNone'))));
+    $('#backups').replaceChildren(...list.map((b) => h('tr', { 'data-key': b.name },
+      h('td', {}, date(b.at)),
+      h('td', { class: 'muted small' }, `${t(KIND[b.kind])} · ${bytes(b.bytes)}`),
+      h('td', {}, h('div', { class: 'row' },
+        h('a', { class: 'btn small', href: `/api/admin/backups/${encodeURIComponent(b.name)}`, download: b.name }, t('backupDownload')),
+        h('button', { type: 'button', class: 'btn small', onclick: () => restoreBackup(b) }, t('backupRestore')),
+        h('button', { type: 'button', class: 'btn small danger', onclick: () => deleteBackup(b) }, t('remove')))))));
+  });
+}
+async function restoreBackup(b) {
+  if (!(await modal({ title: t('backupRestoreTitle'), text: t('backupRestoreText', { when: date(b.at) }), ok: t('backupRestore'), danger: true }))) return;
+  try {
+    const r = await api(`admin/backups/${encodeURIComponent(b.name)}/restore`, { method: 'POST' });
+    toast(t('backupRestored', { name: r.before }));
+    await showBackups(r);
+    await Promise.all([users(), settings(), invites(), info()]).catch(() => {}); // (all of it as it was then)
+  } catch (err) { say($('#backup-msg'), err.message, 'error'); }
+}
+async function deleteBackup(b) {
+  if (!(await modal({ title: t('backupDeleteTitle'), text: date(b.at), ok: t('remove'), danger: true }))) return;
+  try { await showBackups(await api(`admin/backups/${encodeURIComponent(b.name)}`, { method: 'DELETE' })); }
+  catch (err) { say($('#backup-msg'), err.message, 'error'); }
+}
+$('#backup-now').addEventListener('click', async () => {
+  const btn = $('#backup-now');
+  btn.disabled = true;
+  try { await showBackups(await api('admin/backups', { method: 'POST' })); toast(t('backupMade')); }
+  catch (err) { say($('#backup-msg'), err.message, 'error'); }
+  finally { btn.disabled = false; }
 });
 
 // ---------- the server ----------
@@ -655,7 +696,7 @@ $('#update').addEventListener('click', async (e) => {
 });
 
 // (shown once all of it's here: see reveal in pages.js)
-try { await Promise.all([users(), settings(), invites(), info(), eventAccounts().then(() => events())]); } finally { await showPage(); }
+try { await Promise.all([users(), settings(), invites(), showBackups(), info(), eventAccounts().then(() => events())]); } finally { await showPage(); }
 // Kept up to date while it's looked at: every few seconds, and on coming back to it; not while a dialog's open
 // or something's being typed (what changed moves as it does when done here)
 // (live: told at once by the server, see live in pages.js; held off meanwhile: once that's over)
@@ -668,7 +709,7 @@ async function refresh() {
   clearTimeout(missed);
   refreshing = true;
   // (the record: the page open, as it now is)
-  try { await Promise.all([users(), settings(), invites(), info(), eventAccounts().then(() => events())]); } catch { /* (the server away for a moment: next time) */ }
+  try { await Promise.all([users(), settings(), invites(), showBackups(), info(), eventAccounts().then(() => events())]); } catch { /* (the server away for a moment: next time) */ }
   refreshing = false;
 }
 setInterval(refresh, 60000); // (and now and then anyway)

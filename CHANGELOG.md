@@ -2,6 +2,21 @@
 
 What changed in each release of the tabcat extension (the server's: [server/CHANGELOG.md](server/CHANGELOG.md)). The full notes, with how to install and update, are on [GitHub Releases](https://github.com/nda111/tabcat/releases).
 
+## Unreleased
+
+- **Your data is never wiped by a crash**: if the browser's storage reads empty after a crash, tabcat no longer fills it with the starter data and sends that to the server as "everything deleted"; connected to a server, it takes back what was synced. The starter data is put in only on a first install.
+- **Open tabcat** (toolbar, shortcut, menu) goes to your server's dashboard whenever you're connected to one.
+- Links opened from the dashboard open in the window it's in now, not the one it was in before you brought it over.
+
+Dashboard (live once deployed, no extension update needed):
+
+- Moving a card, link or category to another category or workspace, it flies there (and back when undone).
+- Holding a dragged card over a category's tab or a workspace for a second opens it, to drop it exactly where you want.
+- A card dropped at the board's left edge takes the first column, pushing the others right.
+- Adding a link: the name fills in from the site's address ("Overleaf"), until you type your own.
+- Flags in the symbol picker: search "flag" (or "국기"); on Windows, where flags show as two letters, they're drawn from a font of their own.
+- On a server, a dashboard whose sign-in ran out (after a laptop's sleep, say) goes to the sign-in page and says so.
+
 ## 1.1.0
 
 Connect tabcat to a tabcat server of your own: your tabs in step across browsers, and workspaces shared with others.

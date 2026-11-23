@@ -205,7 +205,16 @@ Everything else (accounts, sign-up and invitations, how long sign-ins last and h
 ## Back it up and restore
 
 Everything the server keeps is one SQLite file, `tabcat.db` in the data folder (or where the admin page moved it:
-`database` in `config.toml`). To back it up:
+`database` in `config.toml`).
+
+**Automatic backups**: every 24 hours (from starting, checked hourly), into `backups/` beside the
+database, the last 14 kept; both are set on the admin page (0 hours: none). Under **Backups** there, each can be
+downloaded, deleted, or **restored** while the server runs: a backup of how it is is made first (kept until you delete
+it, as are the ones you make with **Back up now**), and every browser takes the restored data as it next syncs.
+A restore puts back everything, accounts and sign-ins too. Keep a copy somewhere else as well: `backups/` is on the
+same disk.
+
+To back it up by hand:
 
 - **Download a copy** from the admin page (a consistent copy, made while it runs), or
 - **copy the file** while the server is stopped, with its `tabcat.db-wal` and `tabcat.db-shm` if they're there.

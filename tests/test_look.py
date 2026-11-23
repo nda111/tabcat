@@ -58,6 +58,17 @@ with sync_playwright() as p:
     d.keyboard.press('Enter')
     until(lambda: not d.locator('dialog[open]').count() and sw.evaluate(SYM) == 'K')
     check(not d.locator('dialog[open]').count() and sw.evaluate(SYM) == 'K', 'Enter again: saved')
+    # flags: "국기" (or "flag") lists every flag; where flags aren't drawn (Windows, and this browser: two letters for
+    # one), a font of them comes in, and the flag is drawn from it
+    d.locator('#board .group .group-head .name').first.dblclick()
+    until(lambda: d.locator('dialog[open] .emoji-grid button').count() > 1); settle(d)
+    d.locator('dialog[open] .emoji-search').fill('국기')
+    n = until(lambda: (c := d.locator('dialog[open] .emoji-grid button').count()) > 200 and c, 15)
+    kr = d.locator('dialog[open] .emoji-grid button[data-emoji="\U0001F1F0\U0001F1F7"]').count()
+    check(n and kr == 1, f'"국기": every flag to pick from ({n}, South Korea among them: {kr})')
+    font = d.evaluate("document.fonts.load('20px \"Country Flags\"', '\\u{1F1F0}\\u{1F1F7}').then(f => [document.documentElement.classList.contains('flag-font'), f.length])")
+    check(font[0] and font[1] >= 1, f'flags not drawn here: their font comes in ({font})')
+    d.keyboard.press('Escape'); settle(d); d.keyboard.press('Escape'); settle(d)
 
     geo = d.evaluate("""() => [...document.querySelectorAll('#board .folder')].map(f => { const tw=f.querySelector(':scope>.folder-head>.twisty').getBoundingClientRect();
         const line=f.querySelector(':scope>.items').getBoundingClientRect(); return [f.dataset.id, tw.left + tw.width * .75, line.left + .5]; })""")

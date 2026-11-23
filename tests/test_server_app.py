@@ -108,8 +108,9 @@ with sync_playwright() as p:
     d.keyboard.press('Escape'); settle(d)
     # signed out: the dashboard asks to sign in again
     d.evaluate("fetch('/api/logout', { method: 'POST' })"); time.sleep(.3)
-    d.reload(); d.wait_for_url('**/login'); d.wait_for_selector('#username', timeout=10000)
-    check(d.url.endswith('/login'), f'signed out, the dashboard asks to sign in ({d.url})')
+    d.reload(); d.wait_for_url('**/login*'); d.wait_for_selector('#username', timeout=10000)
+    at = d.evaluate('location.pathname')
+    check(at == '/login', f'signed out, the dashboard asks to sign in ({at})')
     pop = popup()
     check(pop[0] and 'Sign in' in pop[1] and not pop[2] and not pop[3], f'popup, signed out: none of tabcat, sign in first {pop}')
     with ctx.expect_page(lambda pg: pg.url.endswith('/login'), timeout=10000):

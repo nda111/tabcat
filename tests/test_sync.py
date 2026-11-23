@@ -165,6 +165,35 @@ with sync_playwright() as p:
     check(bd.evaluate('__seen.leaving'), 'deleted in A: it leaves B\'s list as a delete there would')
     wait(lambda: 'Live 2' not in names(b), 'gone', 8)
 
+    # lost, not deleted: B's data read empty (as after a crash: the defaults in its place, Recently deleted empty,
+    # the look the defaults'); it's never sent as deleting everything: B gets back what was synced, A keeps it all
+    before = names(a)
+    b.evaluate("chrome.storage.local.get('tabcat:settings').then(r => chrome.storage.local.set({ 'tabcat': { version: 1, workspaces: [{ id: 'fresh', type: 'workspace', name: 'My workspace', symbol: '', description: '', categories: [] }] }, 'tabcat:trash': [], 'tabcat:settings': { ...r['tabcat:settings'], accent: 'blue', theme: 'auto' } }))")
+    time.sleep(1.5); ask(bc, 'syncNow'); time.sleep(1.5); ask(ac, 'syncNow')
+    wait(lambda: names(b) == before, 'B back', 10)
+    check(names(b) == before, f"B's data lost: put back as synced, not the defaults ({names(b)})")
+    time.sleep(1); ask(ac, 'syncNow'); time.sleep(1)
+    check(names(a) == before, f'and nothing deleted in A ({names(a)})')
+    check(b.evaluate("chrome.storage.local.get('tabcat:trash').then(r => (r['tabcat:trash'] || []).map(e => e.id))") == ['t1'], "B's Recently deleted back too")
+    look = b.evaluate("chrome.storage.local.get('tabcat:settings').then(r => [r['tabcat:settings'].theme, r['tabcat:settings'].accent])")
+    check(look == ['dark', 'green'], f'and its look ({look})')
+    # a workspace deleted for real (to Recently deleted) with only a new one left: sent, as ever
+    edit(b, "s.workspaces = [{ id: 'only', type: 'workspace', name: 'Only', symbol: '', description: '', categories: [] }]")
+    b.evaluate("chrome.storage.local.get(['tabcat:trash']).then(async (r) => { const t = r['tabcat:trash'] || []; const w = (await chrome.storage.local.get('tabcat:sync'))['tabcat:sync'].shadow.workspaces; return chrome.storage.local.set({ 'tabcat:trash': [...w.map((n, i) => ({ id: 'tw' + i, node: n, parentId: null, index: i, trail: [], deletedAt: Date.now() })), ...t] }); })")
+    time.sleep(1.5); ask(bc, 'syncNow'); time.sleep(1.5); ask(ac, 'syncNow')
+    wait(lambda: names(a) == ['Only'], 'A has only', 10)
+    check(names(a) == ['Only'], f'every workspace deleted for real (in Recently deleted), one new left: sent ({names(a)})')
+
+    # B's sign-in ended with nothing said to it (as in a laptop's sleep): back to it, it asks, and goes to the sign-in
+    # page saying so, not on as if signed in
+    ad.evaluate("fetch('/api/me/logout-others', { method: 'POST', credentials: 'same-origin' })")
+    bd.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+    href = lambda: bd.evaluate('location.href')
+    went = wait(lambda: '/login' in href() and 'expired' in href(), 'to sign in', 30)
+    check(went, f"B's sign-in ended: its dashboard goes to the sign-in page ({href()})")
+    msg = wait(lambda: bd.inner_text('#msg'), 'the message', 10)
+    check(msg and 'Sign in again' in msg, f'saying the sign-in ended ({msg!r})')
+
     check(not errors, f'no page errors {errors}')
     actx.close(); bctx.close()
 srv.should_exit = True

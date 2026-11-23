@@ -95,6 +95,20 @@
 
     <div class="card wide">
       <section>
+        <!-- backups: made by themselves now and then, or by hand; each to download, delete or put back -->
+        <h2 data-t="backups">Backups</h2>
+        <div class="fields">
+          <label><span data-t="backupHours">Back up every (hours)</span><input type="number" id="backup-hours" min="0" max="168"></label>
+          <label><span data-t="backupKeep">Automatic backups to keep</span><input type="number" id="backup-keep" min="1" max="100"></label>
+        </div>
+        <p class="msg keep" id="backup-msg"></p>
+        <table><tbody id="backups"></tbody></table>
+        <div class="row"><button type="button" class="btn" id="backup-now" data-t="backupNow">Back up now</button><span class="muted small" id="backup-folder"></span></div>
+      </section>
+    </div>
+
+    <div class="card wide">
+      <section>
         <h2 data-t="server">Server</h2>
         <dl id="info"></dl>
         <!-- moving the database (on the server's own computer): opens under the list -->
