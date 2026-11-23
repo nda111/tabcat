@@ -68,6 +68,10 @@ with sync_playwright() as p:
     check(n and kr == 1, f'"국기": every flag to pick from ({n}, South Korea among them: {kr})')
     font = d.evaluate("document.fonts.load('20px \"Country Flags\"', '\\u{1F1F0}\\u{1F1F7}').then(f => [document.documentElement.classList.contains('flag-font'), f.length])")
     check(font[0] and font[1] >= 1, f'flags not drawn here: their font comes in ({font})')
+    # in other languages: "고양이" (Korean, whatever the dashboard's language)
+    d.locator('dialog[open] .emoji-search').fill('고양이')
+    cat = until(lambda: d.locator('dialog[open] .emoji-grid button[data-emoji="\U0001F431"]').count(), 20)
+    check(cat, 'an emoji found by its Korean name ("고양이": 🐱)')
     d.keyboard.press('Escape'); settle(d); d.keyboard.press('Escape'); settle(d)
 
     geo = d.evaluate("""() => [...document.querySelectorAll('#board .folder')].map(f => { const tw=f.querySelector(':scope>.folder-head>.twisty').getBoundingClientRect();

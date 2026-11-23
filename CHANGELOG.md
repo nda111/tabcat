@@ -7,6 +7,8 @@ What changed in each release of the tabcat extension (the server's: [server/CHAN
 - **Your data is never wiped by a crash**: if the browser's storage reads empty after a crash, tabcat no longer fills it with the starter data and sends that to the server as "everything deleted"; connected to a server, it takes back what was synced. The starter data is put in only on a first install.
 - **Open tabcat** (toolbar, shortcut, menu) goes to your server's dashboard whenever you're connected to one.
 - Links opened from the dashboard open in the window it's in now, not the one it was in before you brought it over.
+- **The dashboard comes with you**: bring another browser window to the front and the pinned dashboard moves there (the tab you're on stays shown). There's only ever one: a second pinned dashboard closes.
+- **Connect from the explore page**: a server found there connects in one click (the connect window opens with its address in).
 
 Dashboard (live once deployed, no extension update needed):
 
@@ -14,6 +16,8 @@ Dashboard (live once deployed, no extension update needed):
 - Holding a dragged card over a category's tab or a workspace for a second opens it, to drop it exactly where you want.
 - A card dropped at the board's left edge takes the first column, pushing the others right.
 - Adding a link: the name fills in from the site's address ("Overleaf"), until you type your own.
+- **Find servers**: tabcat.ghyeok.com/explore lists the tabcat servers on your network and tailnet, searchable, as it opens.
+- Emoji search in your language too ("고양이" finds 🐱), whatever the dashboard's language for Korean, Japanese and Chinese letters.
 - Flags in the symbol picker: search "flag" (or "국기"); on Windows, where flags show as two letters, they're drawn from a font of their own.
 - On a server, a dashboard whose sign-in ran out (after a laptop's sleep, say) goes to the sign-in page and says so.
 

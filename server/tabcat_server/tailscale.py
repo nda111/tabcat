@@ -51,6 +51,23 @@ def status(port: int) -> dict:
     return out
 
 
+def peers() -> list:
+    """The tailnet's other computers online now: [{name, dns, ips}] (none without Tailscale, or signed out)."""
+    if not cli():
+        return []
+    try:
+        st = json.loads(_run('status', '--json').stdout or '{}')
+    except (OSError, subprocess.SubprocessError, ValueError):
+        return []
+    if st.get('BackendState') != 'Running':
+        return []
+    out = []
+    for p in (st.get('Peer') or {}).values():
+        if p.get('Online'):
+            out.append({'name': p.get('HostName') or '', 'dns': (p.get('DNSName') or '').rstrip('.'), 'ips': p.get('TailscaleIPs') or []})
+    return out
+
+
 ADMIN_DNS = 'https://login.tailscale.com/admin/dns'
 
 

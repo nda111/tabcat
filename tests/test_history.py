@@ -30,7 +30,7 @@ with sync_playwright() as p:
     check(b.evaluate(LINKS) in ('a,b,c',), f"an older toast's Undo puts back both ({b.evaluate(LINKS)})")
     # closing duplicate tabs: undo opens them again where they were (window, tab group); redo closes them
     DUP, MID = 'data:text/plain,dup', 'data:text/plain,mid'  # (not the dashboard's site, which close duplicates leaves alone)
-    sw.evaluate(f"""(async()=>{{ const w = await chrome.windows.create({{url:['{DUP}','{MID}','{DUP}']}}); self.__dw = w.id;
+    sw.evaluate(f"""(async()=>{{ const w = await chrome.windows.create({{url:['{DUP}','{MID}','{DUP}'], focused:false}}); self.__dw = w.id;
       self.__g = await chrome.tabs.group({{tabIds:[w.tabs[1].id, w.tabs[2].id], createProperties:{{windowId:w.id}}}}); }})()"""); time.sleep(1)
     LAYOUT = "chrome.tabs.query({windowId:self.__dw}).then(ts=>ts.map(t=>[(t.pendingUrl||t.url).split(',').pop(), t.groupId===self.__g]))"
     before = sw.evaluate(LAYOUT)

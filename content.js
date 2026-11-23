@@ -23,7 +23,8 @@
   // deviceId: which one this is; openUrls takes an `index` in the window), actHistory (rememberAct: a change
   // outside the data in the shared undo history; undo / redo hand back what to `run`)
   // shares (workspaces shared between accounts on the server: shareWorkspace, leaveShare, deleteShare)
-  const FEATURES = ['wakeTabs', 'logoSymbol', 'looseData', 'sharedHistory', 'closeHistory', 'shortcuts', 'trash', 'moveTabs', 'favicons', 'deviceTabs', 'actHistory', 'shares'];
+  // openConnect (the explore page: the connect window opened with a server's address in)
+  const FEATURES = ['wakeTabs', 'logoSymbol', 'looseData', 'sharedHistory', 'closeHistory', 'shortcuts', 'trash', 'moveTabs', 'favicons', 'deviceTabs', 'actHistory', 'shares', 'openConnect'];
 
   let greeted = false;
   let parked = false; // page is in the back/forward cache

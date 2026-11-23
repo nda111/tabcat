@@ -99,7 +99,13 @@ def main(argv=None):
                           TABCAT_ADMIN_FROM=','.join(cfg.admin_from), TABCAT_TRUSTED_PROXIES=','.join(cfg.trusted_proxies))
         uvicorn.run('tabcat_server.app:from_env', factory=True, reload=True, reload_dirs=[os.path.dirname(__file__)], **common)
     else:
-        uvicorn.run(create_app(cfg), **common)
+        from . import mdns
+        stop = mdns.announce(cfg.host, cfg.port)  # (tabcat.local, for the dashboard's explore page: see mdns.py)
+        try:
+            uvicorn.run(create_app(cfg), **common)
+        finally:
+            if stop:
+                stop()
 
 
 if __name__ == '__main__':

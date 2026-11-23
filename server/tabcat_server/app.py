@@ -9,6 +9,7 @@ import os
 import json
 import re
 import secrets
+import socket
 import mimetypes
 import tempfile
 import threading
@@ -448,6 +449,61 @@ def create_app(config) -> FastAPI:
     def server_info():
         return {'tabcat': True, 'version': __version__, 'signup': db.setting('signup'), 'setup': no_users(),
                 'keep': int(db.setting('session_days')) > 0}  # (staying signed in possible: the sign-in page offers it)
+
+    # ---------- the API: being found ----------
+    # The dashboard's explore page (tabcat.ghyeok.com/explore, another site) looks for tabcat servers on the network: it
+    # asks each address it tries /api/hello, which says what's there to anyone (that it's tabcat, the computer's name,
+    # the version: nothing of anyone's). A server asked from the local network or the tailnet also lists the tailnet's
+    # other tabcat servers (/api/explore/tailnet), which a page can't look for itself.
+    FOUND = {'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Private-Network': 'true', 'Cache-Control': 'no-store'}
+    NEARBY = ['127.0.0.0/8', '::1/128', '10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16', '100.64.0.0/10', 'fd7a:115c:a1e0::/48', 'fc00::/7']
+
+    @app.get('/api/hello')
+    def hello():
+        return JSONResponse({'tabcat': True, 'name': socket.gethostname()[:60], 'version': __version__}, headers=FOUND)
+
+    @app.options('/api/hello')
+    @app.options('/api/explore/tailnet')
+    def found_preflight():  # (the browser asking first, for a page elsewhere reaching the local network)
+        return Response(status_code=204, headers={**FOUND, 'Access-Control-Allow-Methods': 'GET', 'Access-Control-Max-Age': '600'})
+
+    tailnet_seen = {'at': 0.0, 'servers': []}
+    tailnet_lock = threading.Lock()
+
+    def tailnet_servers() -> list:
+        """The tailnet's computers that answer as tabcat servers, at their HTTPS address (tailscale serve) or at their
+        tailnet address and tabcat's usual ports; looked again a minute on at most."""
+        import concurrent.futures
+        import urllib.request
+        with tailnet_lock:
+            if time.time() - tailnet_seen['at'] < 60:
+                return tailnet_seen['servers']
+            def ask(base):
+                try:
+                    with urllib.request.urlopen(f'{base}/api/hello', timeout=2) as r:
+                        got = json.loads(r.read(4096))
+                    return {'url': base, 'name': str(got.get('name', ''))[:60], 'version': str(got.get('version', ''))[:20]} if got.get('tabcat') else None
+                except Exception:
+                    return None
+            def peer(p):
+                ip4 = next((i for i in p['ips'] if ':' not in i), None)
+                for base in ([f"https://{p['dns']}"] if p['dns'] else []) + ([f'http://{ip4}:{n}' for n in (8090, 8080)] if ip4 else []):
+                    if found := ask(base):
+                        return {**found, 'name': found['name'] or p['name'], 'host': p['name']}
+                return None
+            with concurrent.futures.ThreadPoolExecutor(16) as pool:
+                servers = [x for x in pool.map(peer, tailscale.peers()[:100]) if x]
+            tailnet_seen.update(at=time.time(), servers=servers)
+            return servers
+
+    @app.get('/api/explore/tailnet')
+    async def explore_tailnet(request: Request):
+        if not allowed(request, NEARBY):
+            raise HTTPException(403, 'only asked from the local network or the tailnet')
+        me = await asyncio.to_thread(tailscale.status, config.port)
+        here = [{'url': me['url'] if me.get('serving') else f"http://{me['ips'][0]}:{config.port}", 'name': socket.gethostname()[:60],
+                 'version': __version__, 'host': me.get('name') or ''}] if me.get('installed') and me.get('ips') else []
+        return JSONResponse({'servers': here + await asyncio.to_thread(tailnet_servers)}, headers=FOUND)
 
     # Is a username free? (for signing up: 'valid' and 'free'; asked as often as the API's limit lets)
     @app.get('/api/username')

@@ -31,6 +31,7 @@ failures = []
 os.environ.setdefault('TABCAT_NO_DIALOG', '1')  # (servers started by tests never show the OS's file dialog)
 os.environ.setdefault('TABCAT_NO_UPDATES', '1')  # (nor look for updates on GitHub)
 os.environ.setdefault('TABCAT_NO_TAILSCALE', '1')  # (nor touch this computer's Tailscale)
+os.environ.setdefault('TABCAT_NO_MDNS', '1')  # (nor say itself on the network)
 
 def until(fn, timeout=10, step=.05):
     """Waits for fn() to come true, and returns it (or, after `timeout` seconds, what it last gave): in place of a
@@ -118,15 +119,14 @@ def dashboard(ctx, errors, size=(1300, 800)):
     return d
 
 def second_dashboard(ctx, sw, errors):
-    """Another dashboard beside the first (as an installed app window would be): a visit to the address
-    is brought to the one there is, so this one is a tab pinned first (left as it is), then sent there."""
-    before = set(sw.evaluate("chrome.tabs.query({}).then(ts=>ts.map(t=>t.id))"))
-    d = ctx.new_page()
-    tab = next(t for t in sw.evaluate("chrome.tabs.query({}).then(ts=>ts.map(t=>t.id))") if t not in before)
-    sw.evaluate(f"chrome.tabs.update({tab}, {{pinned: true}})")
+    """Another dashboard beside the first, in a window of its own with no tab strip (as an installed app's is): the
+    pinned dashboard, one only, is left to the browser windows (a visit to the address is brought to it, a second
+    pinned one closes, see followFocus)."""
+    with ctx.expect_page() as info:
+        sw.evaluate(f"chrome.windows.create({{url: '{URL}', type: 'popup', width: 1300, height: 800}})")
+    d = info.value
     d.set_viewport_size({'width': 1300, 'height': 800})
     d.on('pageerror', lambda e: errors.append(str(e)))
-    d.goto(URL)
     d.wait_for_selector('.ws-item', timeout=15000)
     return d
 

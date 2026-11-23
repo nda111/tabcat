@@ -202,6 +202,20 @@ page. What anyone keeps in tabcat is never in it.
 
 Everything else (accounts, sign-up and invitations, how long sign-ins last and how many wrong passwords before a wait, signing everyone out, updating the dashboard, backups) is on the admin page, at `/admin`.
 
+## Finding it on the network
+
+[tabcat.ghyeok.com/explore](https://tabcat.ghyeok.com/explore) lists the tabcat servers your browser can reach, as it
+opens: it asks `tabcat.local`, this computer, and every address of the usual home and office networks (at ports 8090
+and 8080), then each server it found for the tailnet's others. The browser may first ask to let the page reach your
+local network (allow it). Nothing leaves your network: the page asks the addresses itself.
+
+- A server shows up only if it listens on the network (`--host 0.0.0.0`); one on 127.0.0.1 is for its own computer.
+- It says itself as `tabcat.local` on the network (mDNS), unless it listens on 127.0.0.1 only, or `TABCAT_NO_MDNS` is
+  set. In Docker (bridge network) that doesn't reach the network; the address scan still finds it.
+- Each server answers `/api/hello` to any page: that it's tabcat, its computer's name and its version, nothing else.
+  Asked from the local network or the tailnet, `/api/explore/tailnet` lists the tailnet's tabcat servers (Tailscale on
+  its computer says which computers there are; each is asked at its HTTPS address and at ports 8090 and 8080).
+
 ## Back it up and restore
 
 Everything the server keeps is one SQLite file, `tabcat.db` in the data folder (or where the admin page moved it:

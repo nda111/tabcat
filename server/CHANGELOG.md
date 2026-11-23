@@ -10,6 +10,9 @@ What changed in each release of tabcat server (tagged `server-v<version>`; the e
 - The same browser no longer shows up twice in your other browsers' list after its data was lost (it came back under
   a new id on the same sign-in): the old entry is merged into it, name and place kept. Signing out that duplicate
   failed ("Couldn't sign out there").
+- **Found on the network**: the dashboard's new explore page (tabcat.ghyeok.com/explore) lists the tabcat servers
+  nearby. The server says itself as `tabcat.local` (mDNS; new dependency: zeroconf), answers `/api/hello` (that it's
+  tabcat, its name and version) to any page, and lists the tailnet's other tabcat servers to the local network.
 - A dashboard whose sign-in ended (it ran out, or was signed out elsewhere) goes to the sign-in page, which says so.
 
 - Started with no console (pythonw, as from Windows' Task Scheduler), the server runs, writing what it says to

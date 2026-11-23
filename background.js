@@ -224,6 +224,34 @@ async function dashboardHere(windowId, keep = null) {
   } else await chrome.tabs.create({ windowId, url: s.dashboardUrl, pinned: true, index: 0 });
   await chrome.windows.update(windowId, { focused: true });
 }
+// It goes with you: a browser window coming to the front takes the pinned dashboard, moved over as it is (not
+// loaded again, nor brought to the front: the tab you're on stays the one shown). And there's one: another pinned
+// dashboard (each window's, put back as the browser started again, say) closes, but one being edited in. (One the
+// window holds alone stays: moving it would close that window.)
+let following = Promise.resolve();
+chrome.windows.onFocusChanged.addListener((id) => {
+  if (id === chrome.windows.WINDOW_ID_NONE) return;
+  following = following.then(() => followFocus(id)).catch(() => {});
+});
+async function followFocus(windowId) {
+  const win = await chrome.windows.get(windowId).catch(() => null);
+  if (!win || win.type !== 'normal' || win.incognito) return;
+  A.setDashboardUrl((await S.loadSettings()).dashboardUrl);
+  const tabs = await chrome.tabs.query({ windowType: 'normal' });
+  const dashes = tabs.filter((t) => t.pinned && !t.incognito && isDashTab(t));
+  if (!dashes.length) return;
+  const keep = dashes.find((t) => t.windowId === windowId) || dashes.find((t) => t.active) || dashes[0];
+  const editing = await editingTabs();
+  const extra = dashes.filter((t) => t !== keep && !editing.has(t.id)).map((t) => t.id);
+  if (extra.length) await chrome.tabs.remove(extra).catch(() => {});
+  if (keep.windowId === windowId || tabs.filter((t) => t.windowId === keep.windowId).length < 2) return;
+  for (let i = 0; i < 5; i++) { // (a tab being dragged meanwhile: tabs can't move, a moment later)
+    if (await chrome.tabs.move(keep.id, { windowId, index: 0 }).then(() => true, () => false)) break;
+    await new Promise((r) => setTimeout(r, 200));
+  }
+  await chrome.tabs.update(keep.id, { pinned: true }).catch(() => {});
+}
+
 // Pinned, it stays the window's first tab: another tab pinned, dragged or moved in ahead of it, it goes
 // back in front. (While a tab is being dragged, tabs can't be moved: it tries again a moment later.)
 async function keepDashboardFirst(windowId) {
@@ -368,15 +396,21 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
           const ours = ['tabcat.ghyeok.com', 'localhost', '127.0.0.1'].includes(u.hostname);
           if (/^https?:$/.test(u.protocol) && !ours && /^tabcat\b/.test(tab.title || '')) address = u.origin;
         } catch { /* no page */ }
-        // (and the look, to show from its first paint: see connect-look.js)
-        const { theme, accent } = await S.loadSettings();
-        const q = new URLSearchParams({ theme, accent, hue: S.ACCENT_HUES[accent] ?? '' });
-        if (address) q.set('address', address);
-        await chrome.windows.create({ url: `connect.html?${q}`, type: 'popup', width: 440, height: 250, focused: true }); // (it then fits its content)
+        await openConnect(address);
       }
       break;
   }
 });
+
+// The window connecting to a server, its address filled in (or not): the user goes on from there (it asks the
+// browser, the user, to allow that server; nothing is connected by opening it)
+async function openConnect(address = '') {
+  // (and the look, to show from its first paint: see connect-look.js)
+  const { theme, accent } = await S.loadSettings();
+  const q = new URLSearchParams({ theme, accent, hue: S.ACCENT_HUES[accent] ?? '' });
+  if (address) q.set('address', address);
+  await chrome.windows.create({ url: `connect.html?${q}`, type: 'popup', width: 440, height: 250, focused: true }); // (it then fits its content)
+}
 
 chrome.commands.onCommand.addListener(async (command, tab) => {
   if (command === 'save-tab') {
@@ -741,6 +775,15 @@ const handlers = {
   saveWindow: ({ windowId, ...opts }) => saveWindow(windowId, opts),
   // (for the popup: what saving needs first on a server, or null)
   serverStatus: () => { gateMenus(); return serverGate(); },
+  // (the explore page: a server found, its Connect opens the connect window with its address in; only an http(s)
+  // address, and the user goes on from there)
+  openConnect: async ({ address }) => {
+    let origin = '';
+    try { const u = new URL(String(address || '')); if (/^https?:$/.test(u.protocol)) origin = u.origin; } catch { /* none */ }
+    if (!origin) return false;
+    await openConnect(origin);
+    return true;
+  },
   closeDuplicates: () => closeDuplicates(),
   suspendTabs: (args) => A.suspendTabs(args || {}),
   // `groups` ([{ title, color, urls }], optional): open those instead, each set in its own tab group

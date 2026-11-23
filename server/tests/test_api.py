@@ -1,7 +1,7 @@
 """The server's API, without a browser: first account, signing in, accounts, sign-up modes, invitations,
 the admin's limits, and the dashboard behind the sign-in. Run: python tests/test_api.py"""
 import os, sys, tempfile, time
-os.environ.setdefault('TABCAT_NO_UPDATES', '1'); os.environ.setdefault('TABCAT_NO_DIALOG', '1'); os.environ.setdefault('TABCAT_NO_TAILSCALE', '1')
+os.environ.setdefault('TABCAT_NO_UPDATES', '1'); os.environ.setdefault('TABCAT_NO_DIALOG', '1'); os.environ.setdefault('TABCAT_NO_TAILSCALE', '1'); os.environ.setdefault('TABCAT_NO_MDNS', '1')
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 from fastapi.testclient import TestClient
 from tabcat_server import config as C
@@ -655,5 +655,20 @@ gone = c.delete(f"/api/admin/backups/{made['name']}").json()
 check(made['name'] not in [b['name'] for b in gone['backups']], 'deleted: gone from the list')
 kinds = [e['kind'] for e in c.get('/api/admin/events').json()['events']]
 check({'backup_made', 'backup_restored', 'backup_deleted'} <= set(kinds), 'each in the security record')
+
+# being found: /api/hello says it's tabcat to any page (the explore page is another site), the local network's
+# browsers allowed to ask; the tailnet's other servers listed to asks from nearby only
+r = remote.get('/api/hello', headers={'Origin': 'https://tabcat.ghyeok.com'})
+check(r.status_code == 200 and r.json()['tabcat'] and r.json()['version'] and r.headers.get('access-control-allow-origin') == '*', f'/api/hello: tabcat, its version, to any site ({r.json()})')
+pf = remote.options('/api/hello', headers={'Origin': 'https://tabcat.ghyeok.com', 'Access-Control-Request-Method': 'GET', 'Access-Control-Request-Private-Network': 'true'})
+check(pf.status_code == 204 and pf.headers.get('access-control-allow-private-network') == 'true', 'asked first (a public page reaching the local network): allowed')
+check(set(r.json()) == {'tabcat', 'name', 'version'}, 'and nothing else said')
+check(remote.get('/api/explore/tailnet').status_code == 403, "the tailnet's servers: not to an address from the internet")
+lan = TestClient(bapp, follow_redirects=False, client=('192.168.0.23', 1))
+t = lan.get('/api/explore/tailnet')
+check(t.status_code == 200 and t.json() == {'servers': []} and t.headers.get('access-control-allow-origin') == '*', f'from the local network: listed (none, with no Tailscale) ({t.json()})')
+from tabcat_server import mdns
+check(mdns.lan_addresses('127.0.0.1') == [] and mdns.announce('0.0.0.0', 1) is None, 'mDNS: nothing said for a server on 127.0.0.1, nor in tests')
+check(all(not a.startswith(('127.', '169.254.', '100.')) for a in mdns.lan_addresses('0.0.0.0')), f"the addresses said: the local network's only ({mdns.lan_addresses('0.0.0.0')})")
 print('all passed' if not failed else f'{len(failed)} failed')
 sys.exit(1 if failed else 0)
