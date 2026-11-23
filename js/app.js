@@ -5308,9 +5308,11 @@ function showNotAllowed() {
   const card = $('#no-ext .no-ext-card');
   for (const el of card.querySelectorAll(':scope > p:not(#no-ext-allow), :scope > ol')) el.hidden = true;
   $('#no-ext-allow').hidden = false;
+  $('#no-ext-ask-row').hidden = false; // (the window closed without allowing: asked again only on this click)
   $('#no-ext-title').dataset.i18n = 'noext.allowTitle';
   $('#no-ext-title').textContent = t('noext.allowTitle');
 }
+$('#no-ext-ask').addEventListener('click', () => window.postMessage({ source: 'tabcat-page', cmd: 'askAllow' }, location.origin));
 // Connected to the user's own server, the extension's data is there: this dashboard (elsewhere) says so
 // and links to it, rather than showing the board.
 let extServer = null;
