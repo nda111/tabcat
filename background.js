@@ -874,7 +874,9 @@ const handlers = {
     for (const t of await chrome.tabs.query({})) { try { if (new URL(t.url).origin === origin) chrome.tabs.reload(t.id); } catch { /* no page */ } }
     return true;
   },
-  probeServers: async ({ bases }) => {
+  // (`ms`: how long each may take to answer: a moment for a network's many, longer for one address checked by hand)
+  probeServers: async ({ bases, ms }) => {
+    const wait = Math.min(8000, Math.max(500, Number(ms) || 1500));
     const list = [...new Set((Array.isArray(bases) ? bases : []).slice(0, 512).map((b) => {
       try { const u = new URL(String(b)); return /^https?:$/.test(u.protocol) ? u.origin : null; } catch { return null; }
     }).filter(Boolean))];
@@ -884,7 +886,7 @@ const handlers = {
       while (i < list.length) {
         const base = list[i++];
         try {
-          const r = await fetch(`${base}/api/hello`, { credentials: 'omit', cache: 'no-store', signal: AbortSignal.timeout(1500) });
+          const r = await fetch(`${base}/api/hello`, { credentials: 'omit', cache: 'no-store', signal: AbortSignal.timeout(wait) });
           const got = r.ok ? await r.json() : null;
           if (got?.tabcat) found.push({ base, name: String(got.name || '').slice(0, 60), version: String(got.version || '').slice(0, 20) });
         } catch { /* nothing there */ }
