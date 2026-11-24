@@ -24,6 +24,7 @@ J = lambda **kw: kw
 
 # no account yet: the dashboard sends you to make the first one
 check(c.get('/').headers.get('location') == '/setup', 'no account yet: / goes to /setup')
+check(c.get('/_server/pages.js').headers.get('cache-control') == 'no-cache', "the pages' scripts: looked at again each time (not kept old after an update)")
 check(c.get('/manifest.webmanifest').json()['name'] == 'tabcat', "the dashboard's manifest is public (the extension looks at it)")
 check(c.get('/api/server').json()['setup'] is True, '/api/server says it needs setting up')
 check(c.post('/api/setup', data='x').status_code == 415, 'the API takes JSON only')

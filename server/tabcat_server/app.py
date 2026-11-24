@@ -441,7 +441,9 @@ def create_app(config) -> FastAPI:
         f = (PAGES / name).resolve()
         if f.parent != PAGES.resolve() or not f.is_file() or f.suffix == '.html':
             raise HTTPException(404)
-        return FileResponse(f)
+        # (looked at again each time (kept, but asked whether it changed: its etag): with nothing said, a browser kept
+        # them as long as it liked, and the pages ran old scripts after the server was updated)
+        return FileResponse(f, headers={'Cache-Control': 'no-cache'})
 
     # ---------- the API: signing in ----------
 
