@@ -110,7 +110,7 @@ export default {
   'toast.importFailed': '가져오기 실패: {error}', 'toast.settingsImported': '설정을 가져왔습니다.',
   'err.notJson': 'JSON 파일이 아닙니다', 'err.noWorkspaces': '워크스페이스가 없습니다',
   'err.notSettings': 'tabcat 설정 파일이 아닙니다', 'err.noSettings': '유효한 설정이 없습니다',
-  'settings.title': '설정', 'settings.general': '일반', 'settings.closeOnSave': '저장한 탭 닫기', 'settings.groupTabs': '모두 열기 시 탭 그룹으로 묶기', 'settings.pinnedDashboard': '대시보드를 고정 탭으로 쓰기 (앞에 있는 창으로 따라와요)', 'settings.checkUpdates': '업데이트 자동 확인',
+  'settings.title': '설정', 'settings.general': '일반', 'settings.closeOnSave': '저장한 탭 닫기', 'settings.groupTabs': '모두 열기 시 탭 그룹으로 묶기', 'settings.pinnedDashboard': '대시보드를 고정 탭으로 쓰기', 'settings.checkUpdates': '업데이트 자동 확인',
   'settings.autoSuspend': '안 쓰는 탭 자동으로 재우기 (분 단위)', 'settings.off': '사용 안 함', 'settings.columns': '보드 열 수 (1–8)',
   'settings.language': '언어', 'settings.langAuto': '브라우저 기본값',
   'settings.appearance': '모양', 'settings.theme': '테마', 'settings.color': '색상',

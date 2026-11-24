@@ -112,7 +112,7 @@ export default {
   'toast.importFailed': 'Falha na importação: {error}', 'toast.settingsImported': 'Configurações importadas',
   'err.notJson': 'não é um arquivo JSON', 'err.noWorkspaces': 'nenhum espaço de trabalho encontrado',
   'err.notSettings': 'não é um arquivo de configurações do tabcat', 'err.noSettings': 'nenhuma configuração válida encontrada',
-  'settings.title': 'Configurações', 'settings.general': 'Geral', 'settings.closeOnSave': 'Fechar as abas depois de salvá-las', 'settings.groupTabs': 'Agrupar abas ao abrir tudo', 'settings.pinnedDashboard': 'Manter o painel como aba fixada (vai para a janela em primeiro plano)', 'settings.checkUpdates': 'Verificar atualizações automaticamente',
+  'settings.title': 'Configurações', 'settings.general': 'Geral', 'settings.closeOnSave': 'Fechar as abas depois de salvá-las', 'settings.groupTabs': 'Agrupar abas ao abrir tudo', 'settings.pinnedDashboard': 'Manter o painel como aba fixada', 'settings.checkUpdates': 'Verificar atualizações automaticamente',
   'settings.autoSuspend': 'Suspender automaticamente abas inativas após (minutos)', 'settings.off': 'Desativado', 'settings.columns': 'Colunas do quadro (1–8)',
   'settings.language': 'Idioma', 'settings.langAuto': 'Idioma do navegador',
   'settings.appearance': 'Aparência', 'settings.theme': 'Tema', 'settings.color': 'Cor',

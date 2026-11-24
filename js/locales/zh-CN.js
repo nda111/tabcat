@@ -110,7 +110,7 @@ export default {
   'toast.importFailed': '导入失败：{error}', 'toast.settingsImported': '已导入设置',
   'err.notJson': '不是 JSON 文件', 'err.noWorkspaces': '未找到工作区',
   'err.notSettings': '不是 tabcat 设置文件', 'err.noSettings': '未找到有效的设置',
-  'settings.title': '设置', 'settings.general': '常规', 'settings.closeOnSave': '保存后关闭标签页', 'settings.groupTabs': '全部打开时将标签页分组', 'settings.pinnedDashboard': '将仪表板固定为标签页（跟随前台窗口）', 'settings.checkUpdates': '自动检查更新',
+  'settings.title': '设置', 'settings.general': '常规', 'settings.closeOnSave': '保存后关闭标签页', 'settings.groupTabs': '全部打开时将标签页分组', 'settings.pinnedDashboard': '将仪表板固定为标签页', 'settings.checkUpdates': '自动检查更新',
   'settings.autoSuspend': '自动休眠不活跃标签页的时间 (分钟)', 'settings.off': '关闭', 'settings.columns': '面板列数 (1–8)',
   'settings.language': '语言', 'settings.langAuto': '浏览器默认',
   'settings.appearance': '外观', 'settings.theme': '主题', 'settings.color': '颜色',

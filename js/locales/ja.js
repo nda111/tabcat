@@ -110,7 +110,7 @@ export default {
   'toast.importFailed': 'インポートに失敗しました: {error}', 'toast.settingsImported': '設定をインポートしました。',
   'err.notJson': 'JSON ファイルではありません', 'err.noWorkspaces': 'ワークスペースが見つかりません',
   'err.notSettings': 'tabcat の設定ファイルではありません', 'err.noSettings': '有効な設定が見つかりません',
-  'settings.title': '設定', 'settings.general': '一般', 'settings.closeOnSave': '保存したタブを閉じる', 'settings.groupTabs': 'すべて開くときにタブをグループにまとめる', 'settings.pinnedDashboard': 'ダッシュボードを固定タブにする(前面のウィンドウに移動します)', 'settings.checkUpdates': 'アップデートを自動で確認',
+  'settings.title': '設定', 'settings.general': '一般', 'settings.closeOnSave': '保存したタブを閉じる', 'settings.groupTabs': 'すべて開くときにタブをグループにまとめる', 'settings.pinnedDashboard': 'ダッシュボードを固定タブにする', 'settings.checkUpdates': 'アップデートを自動で確認',
   'settings.autoSuspend': '非アクティブなタブを自動で休止するまでの時間 (分)', 'settings.off': 'オフ', 'settings.columns': 'ボードの列数 (1–8)',
   'settings.language': '言語', 'settings.langAuto': 'ブラウザの設定',
   'settings.appearance': '外観', 'settings.theme': 'テーマ', 'settings.color': '色',
