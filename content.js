@@ -25,7 +25,7 @@
   // shares (workspaces shared between accounts on the server: shareWorkspace, leaveShare, deleteShare)
   // openConnect (the explore page: the connect window opened with a server's address in), probeServers (the explore
   // page: tabcat servers asked for at addresses it can't reach itself)
-  const FEATURES = ['wakeTabs', 'logoSymbol', 'looseData', 'sharedHistory', 'closeHistory', 'shortcuts', 'trash', 'moveTabs', 'favicons', 'deviceTabs', 'actHistory', 'shares', 'openConnect', 'probeServers', 'forgetPage'];
+  const FEATURES = ['wakeTabs', 'logoSymbol', 'looseData', 'sharedHistory', 'closeHistory', 'shortcuts', 'trash', 'moveTabs', 'favicons', 'deviceTabs', 'actHistory', 'shares', 'openConnect', 'probeServers', 'forgetPage', 'pinSetting'];
 
   let greeted = false;
   let parked = false; // page is in the back/forward cache

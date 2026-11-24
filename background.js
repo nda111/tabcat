@@ -215,12 +215,25 @@ async function retirePinnedDashboards() {
 // returns to the tab it was pressed on. (That tab is kept in session storage: the worker may sleep
 // between the two presses.)
 const CAME_FROM = 'tabcat:cameFrom';
+// (Settings, not pinned: a plain tab, left where it is: brought to the front there, or opened beside the tab you're on)
+const pinning = async () => (await S.loadSettings()).pinnedDashboard !== false;
 async function dashboardHere(windowId, keep = null) {
   const s = await S.loadSettings();
   A.setDashboardUrl(s.dashboardUrl);
   // (an installed app window's dashboard can't move into a browser window: only tabs count)
   const dash = (await chrome.tabs.query({ windowType: 'normal' })).filter((t) => isDashTab(t) && t.id !== keep)
     .sort((a, b) => b.pinned - a.pinned)[0];
+  if (s.pinnedDashboard === false) {
+    if (dash) {
+      await chrome.tabs.update(dash.id, { active: true });
+      await chrome.windows.update(dash.windowId, { focused: true });
+      return;
+    }
+    const [here] = await chrome.tabs.query({ windowId, active: true }).catch(() => []);
+    await chrome.tabs.create({ windowId, url: s.dashboardUrl, index: here ? here.index + 1 : undefined });
+    await chrome.windows.update(windowId, { focused: true });
+    return;
+  }
   if (dash) {
     if (dash.windowId !== windowId) await chrome.tabs.move(dash.id, { windowId, index: 0 });
     await chrome.tabs.update(dash.id, { pinned: true, active: true });
@@ -238,6 +251,7 @@ chrome.windows.onFocusChanged.addListener((id) => {
   following = following.then(() => followFocus(id)).catch(() => {});
 });
 async function followFocus(windowId) {
+  if (!(await pinning())) return; // (a plain tab: it stays where it is)
   const win = await chrome.windows.get(windowId).catch(() => null);
   if (!win || win.type !== 'normal' || win.incognito) return;
   A.setDashboardUrl((await S.loadSettings()).dashboardUrl);
@@ -256,9 +270,25 @@ async function followFocus(windowId) {
   await chrome.tabs.update(keep.id, { pinned: true }).catch(() => {});
 }
 
+// Pinned or not, changed in Settings: the dashboard open now follows at once (pinned, first in the window it's in; or
+// let go, a plain tab where it is)
+chrome.storage.onChanged.addListener((ch, area) => {
+  if (area !== 'local' || !ch[S.SETTINGS_KEY]) return;
+  const was = ch[S.SETTINGS_KEY].oldValue?.pinnedDashboard !== false, now = ch[S.SETTINGS_KEY].newValue?.pinnedDashboard !== false;
+  if (was === now) return;
+  following = following.then(async () => {
+    A.setDashboardUrl((await S.loadSettings()).dashboardUrl);
+    const dashes = (await chrome.tabs.query({ windowType: 'normal' })).filter(isDashTab);
+    for (const t of dashes) {
+      if (now) { await chrome.tabs.update(t.id, { pinned: true }).catch(() => {}); await chrome.tabs.move(t.id, { index: 0 }).catch(() => {}); }
+      else if (t.pinned) await chrome.tabs.update(t.id, { pinned: false }).catch(() => {});
+    }
+  }).catch(() => {});
+});
 // Pinned, it stays the window's first tab: another tab pinned, dragged or moved in ahead of it, it goes
 // back in front. (While a tab is being dragged, tabs can't be moved: it tries again a moment later.)
 async function keepDashboardFirst(windowId) {
+  if (!(await pinning())) return;
   A.setDashboardUrl((await S.loadSettings()).dashboardUrl);
   for (let i = 0; i < 10; i++) {
     const tabs = await chrome.tabs.query({ windowId, pinned: true }).catch(() => []);
@@ -320,6 +350,7 @@ chrome.tabs.onUpdated.addListener((tabId, change, tab) => {
     const others = (await chrome.tabs.query({ windowType: 'normal' })).filter((t) => t.id !== tabId && isDashTab(t));
     const wasNew = before == null ? !others.length : A.isNewTab(before); // (not known: see above)
     if (wasNew && !others.length) { // this new tab becomes the dashboard
+      if (!(await pinning())) return; // (a plain tab: as it is)
       await chrome.tabs.update(tabId, { pinned: true });
       await chrome.tabs.move(tabId, { index: 0 });
       return;

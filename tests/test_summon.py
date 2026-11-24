@@ -77,6 +77,23 @@ with sync_playwright() as p:
     n3 = sw.evaluate(f"chrome.windows.create({{url:'{PAGE}m1', focused:true}}).then(w=>w.id)")
     one = until(lambda: pinned_dashes() == 1 and sw.evaluate(DW) == n3, 6)
     check(one, f'two pinned dashboards: one stays, in the window now in front ({pinned_dashes()}, {sw.evaluate(TABS)})')
+    # Settings, not pinned: the dashboard a plain tab, left where it is
+    dash = until(lambda: next((pg for pg in ctx.pages if pg.url.startswith(URL) and 'privacy' not in pg.url and not pg.is_closed()), None), 5)
+    dash.bring_to_front(); dash.wait_for_selector('.ws-item', timeout=15000)
+    dash.click('#btn-settings'); dash.wait_for_selector('#settings[open]')
+    check(dash.is_visible('#pin-row') and dash.is_checked('[name=pinnedDashboard]'), 'Settings: the dashboard as a pinned tab, on by default')
+    dash.click('[name=pinnedDashboard]'); dash.keyboard.press('Escape')
+    DASHES = f"chrome.tabs.query({{}}).then(ts=>ts.filter(t=>(t.url||t.pendingUrl).startsWith('{URL}') && !(t.url||t.pendingUrl).includes('privacy')).map(t=>[t.windowId, t.pinned]))"
+    check(until(lambda: sw.evaluate(DASHES) and all(not pinned for _, pinned in sw.evaluate(DASHES)), 5), f'turned off: the dashboard let go, a plain tab ({sw.evaluate(DASHES)})')
+    at = sw.evaluate(DASHES)[0][0]
+    n4 = sw.evaluate(f"chrome.windows.create({{url:'{PAGE}q1', focused:true}}).then(w=>w.id)"); time.sleep(1.5)
+    check(sw.evaluate(DASHES) == [[at, False]], f'another window to the front: it stays where it is ({sw.evaluate(DASHES)}, the new window {n4})')
+    ext = sw.url.rsplit('/', 1)[0]
+    op = ctx.new_page(); op.goto(f'{ext}/popup.html'); op.evaluate("chrome.runtime.sendMessage({ cmd: 'openDashboard' })"); op.close()
+    check(until(lambda: sw.evaluate(f"chrome.tabs.query({{active:true, windowId:{at}}}).then(ts=>(ts[0].url||'').startsWith('{URL}'))"), 5) and sw.evaluate(DASHES) == [[at, False]],
+          f'opened (the toolbar, the shortcut): the one there is, brought to the front where it is, not moved nor pinned ({sw.evaluate(DASHES)})')
+    sw.evaluate("chrome.storage.local.get('tabcat:settings').then(r => chrome.storage.local.set({ 'tabcat:settings': { ...r['tabcat:settings'], pinnedDashboard: true } }))")
+    check(until(lambda: sw.evaluate(DASHES) == [[at, True]], 5), f'turned on again: pinned at once ({sw.evaluate(DASHES)})')
     check(not errors, f'no page errors {errors}')
     ctx.close()
 done()
