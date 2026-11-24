@@ -1607,6 +1607,7 @@ handlers.syncStatus = async () => {
   };
 };
 
+const OPEN_TO_ANY = new Set(['openConnect']);
 // dashboard bridge: content.js opens a long-lived port per dashboard tab
 const ports = new Set();
 
@@ -1618,6 +1619,12 @@ chrome.runtime.onConnect.addListener(async (port) => {
   const allowed = originAllowed(origin);
   // (listened to at once, what comes meanwhile answered once it's known whether the page may)
   port.onMessage.addListener(async (msg) => {
+    // (opening the connect window, which asks the user itself, is for any page: the explore page on this computer,
+    // say, not allowed (only the dashboard is asked about), or beside a dashboard connected elsewhere)
+    if (OPEN_TO_ANY.has(msg?.cmd)) {
+      try { port.postMessage({ reply: msg.id, result: await handle(msg, port.sender.tab) }); } catch (e) { port.postMessage({ reply: msg.id, error: e.message }); }
+      return;
+    }
     if (!(await allowed)) { if (!('editing' in msg)) port.postMessage({ reply: msg.id, error: 'not-allowed' }); return; }
     if ('editing' in msg) return markEditing(port.sender.tab.id, msg.editing);
     try {

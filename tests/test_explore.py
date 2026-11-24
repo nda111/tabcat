@@ -41,6 +41,16 @@ with sync_playwright() as p:
     w = info.value
     check('connect.html' in w.url and f'127.0.0.1%3A{SPORT}' in w.url, f"Connect: the extension's connect window, the address in ({w.url})")
     w.close()
+    # on this computer, the page not allowed (only the dashboard is asked about): Connect still opens the window
+    sw.evaluate("chrome.storage.local.set({ 'tabcat:allowedOrigins': [] })")
+    d.reload(); until(lambda: d.locator('.ex-connect').count(), 15)
+    with ctx.expect_page(timeout=10000) as info:
+        d.click('.ex-connect')
+    w = info.value
+    check('connect.html' in w.url, f"not allowed (an explore page on this computer): Connect opens the connect window all the same ({w.url})")
+    w.close()
+    sw.evaluate(f"chrome.storage.local.set({{ 'tabcat:allowedOrigins': ['{URL.rstrip('/')}'] }})")
+    d.reload(); until(lambda: not d.evaluate("document.querySelector('#ex-status').classList.contains('busy')"), 15)
     # an address checked by hand
     d.fill('#ex-address', 'not an address :://'); d.click('#ex-add-go')
     check(until(lambda: 'Not an address' in d.inner_text('#ex-add-msg'), 3), 'a bad address: said so')
@@ -59,7 +69,7 @@ with sync_playwright() as p:
     check(until(lambda: 'Your network' in d.inner_text('#ex-list') and d.locator('#ex-net-list li').count() == 1, 15), f"an address added: looked in, found as from your network ({d.inner_text('#ex-list')!r})")
     d.reload(); d.wait_for_selector('#ex-net-list li', timeout=10000)
     check(d.inner_text('#ex-net-list') == f'127.0.0.1:{SPORT}', 'kept for next time, in this browser')
-    d.click('#ex-net-list li button'); settle(d)
+    d.click('#ex-net-list li button'); until(lambda: d.locator('#ex-net-list li').count() == 0, 3)
     check(d.locator('#ex-net-list li').count() == 0, 'and removed')
     # the extension asks for the page where it can't (http beyond the local network, from an https page)
     got = d.evaluate(f"new Promise(res => {{ const id = 'x' + Math.random(); addEventListener('message', (e) => {{ if (e.data?.reply === id) res(e.data.result); }}); postMessage({{ source: 'tabcat-page', id, cmd: 'probeServers', args: {{ bases: ['http://127.0.0.1:{SPORT}', 'http://127.0.0.1:9', 'javascript:alert(1)'] }} }}, location.origin); }})")

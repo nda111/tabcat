@@ -22,7 +22,8 @@ Dashboard (live once deployed, no extension update needed):
 - A card dropped at the board's left edge takes the first column, pushing the others right.
 - Adding a link: the name fills in from the site's address ("Overleaf"), until you type your own.
 - **Find servers**: tabcat.ghyeok.com/explore lists the tabcat servers on your network and tailnet, searchable, as it opens. Add your own networks (a campus's) to look in; the extension asks the addresses the page can't.
-- On the explore page, connected to a server already, it says to disconnect first to connect to another (Connect greyed).
+- The explore page's Connect works on a page on this computer not allowed (the explore page your server serves, say): opening the connect window is for any page, as it asks you itself.
+- On the explore page, connected to a server already, it says to disconnect first to connect to another (Connect greyed). Its fields, messages and networks move: a focus ring growing in, a message rising in (shaking when something's wrong), a network popping in and shrinking away.
 - Emoji search in your language too ("고양이" finds 🐱), whatever the dashboard's language for Korean, Japanese and Chinese letters.
 - Flags in the symbol picker: search "flag" (or "국기"); on Windows, where flags show as two letters, they're drawn from a font of their own.
 - On a server, a dashboard whose sign-in ran out (after a laptop's sleep, say) goes to the sign-in page and says so.
