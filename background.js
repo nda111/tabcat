@@ -389,7 +389,7 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
       // (looking at a tabcat dashboard on some other server, as when it says to connect: its address, filled
       // in; connected elsewhere, connecting there switches to it rather than disconnecting)
       const { server } = await S.loadSettings();
-      const other = serverOf(tab, server);
+      const other = await serverOf(tab, server);
       if (server && !other) await disconnectServer();
       else await openConnect(other || '');
       break;
@@ -397,20 +397,26 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
   }
 });
 
-// The tab's a tabcat dashboard on a server of the user's own other than the one connected: its origin
-function serverOf(tab, server) {
-  try {
-    const u = new URL(tab?.url || '');
-    const ours = ['tabcat.ghyeok.com', 'localhost', '127.0.0.1'].includes(u.hostname);
-    if (/^https?:$/.test(u.protocol) && !ours && u.origin !== server && /^tabcat\b/.test(tab.title || '')) return u.origin;
-  } catch { /* no page */ }
-  return null;
+// The tab's a tabcat page on a server of the user's own other than the one connected: its origin. On this computer
+// (localhost, 127.0.0.1), where the dashboard alone may be served too, only once the server says it's one (/api/hello)
+const LOCAL_HOSTS = ['localhost', '127.0.0.1'];
+const helloOf = new Map(); // origin -> whether a tabcat server answers there (asked once each run)
+async function serverOf(tab, server) {
+  let u;
+  try { u = new URL(tab?.url || ''); } catch { return null; }
+  if (!/^https?:$/.test(u.protocol) || u.hostname === 'tabcat.ghyeok.com' || u.origin === server || !/^tabcat\b/.test(tab.title || '')) return null;
+  if (!LOCAL_HOSTS.includes(u.hostname)) return u.origin;
+  if (!helloOf.has(u.origin)) {
+    helloOf.set(u.origin, fetch(`${u.origin}/api/hello`, { cache: 'no-store', signal: AbortSignal.timeout(1500) })
+      .then((r) => r.ok && r.json()).then((j) => j?.tabcat === true, () => false));
+  }
+  return (await helloOf.get(u.origin)) ? u.origin : null;
 }
 // The server item says what a click does in the tab in front: connect, switch to the server shown there, or disconnect
 async function serverItemTitle() {
   const { server } = await S.loadSettings();
   const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true }).catch(() => []);
-  const other = serverOf(tab, server);
+  const other = await serverOf(tab, server);
   if (server && other) return I.t('menuSwitchTo', { host: new URL(other).host });
   return server ? I.t('menuDisconnect', { host: new URL(server).host }) : I.t('menuConnect');
 }

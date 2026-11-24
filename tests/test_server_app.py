@@ -30,6 +30,15 @@ with sync_playwright() as p:
     c.evaluate(f"chrome.runtime.sendMessage({{ cmd: 'connectServer', args: {{ origin: '{SERVER}' }} }})")
     d.wait_for_selector('#username', timeout=15000)
     check(d.url.endswith('/setup') and d.is_visible('#username'), f'connected (it loads again): make the first account ({d.url})')
+    # a page on this computer in front: a tabcat server (it answers /api/hello) is one to switch to (or, not connected,
+    # to fill in); the dashboard alone served there isn't
+    import harness; harness.serve()
+    sw.evaluate("globalThis.__titles = []; const up = chrome.contextMenus.update.bind(chrome.contextMenus); chrome.contextMenus.update = (...a) => { if (a[0] === 'server' && a[1]?.title) __titles.push(a[1].title); return up(...a); }; 0")
+    loc = ctx.new_page(); loc.goto(f'http://localhost:{PORT}/'); loc.bring_to_front()
+    check(until(lambda: (sw.evaluate('__titles') or [''])[-1] == f'Switch to localhost:{PORT}…'), f"a tabcat server on localhost in front: switch to it ({sw.evaluate('__titles')[-1:]})")
+    plain = ctx.new_page(); plain.goto(f'http://localhost:{harness.PORT}/'); plain.bring_to_front()
+    check(until(lambda: (sw.evaluate('__titles') or [''])[-1].startswith('Disconnect')), f"the dashboard alone on localhost: not a server ({sw.evaluate('__titles')[-1:]})")
+    loc.close(); plain.close()
     # the toolbar popup: no saving before the server is set up (and signed in); what to do instead
     def popup():
         pp = ctx.new_page(); pp.goto(sw.url.replace('background.js', 'popup.html'))
