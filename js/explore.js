@@ -360,7 +360,10 @@ $('#ex-add').addEventListener('submit', async (e) => {
   } catch { return sayUnder(msg, tx.addBad, true); }
   sayUnder(msg, '');
   $('#ex-add').classList.add('busy');
-  const got = await hello(base, 5000);
+  // (http beyond the local network, from this https page: the browser won't let the page ask; tabcat asks for it)
+  const got = viaExtension(base) && ext?.features?.includes('probeServers')
+    ? (await B.call('probeServers', { bases: [base], ms: 5000 }).catch(() => []))?.[0] || null
+    : await hello(base, 5000);
   $('#ex-add').classList.remove('busy');
   if (!got) return sayUnder(msg, tx.addNone, true);
   sayUnder(msg, tx.addOk);
