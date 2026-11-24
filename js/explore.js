@@ -190,6 +190,23 @@ async function look() {
 }
 
 // ---------- drawing ----------
+// A line under a field, said anew: it rises in; something wrong, it gives a little shake
+function sayUnder(el, text, bad = false) {
+  const same = el.textContent === text && el.classList.contains('bad') === bad;
+  el.textContent = text;
+  el.className = `ex-add-msg${bad ? ' bad' : ''}`;
+  if (same || !text) return;
+  el.animate(bad
+    ? [{ opacity: 0, transform: 'translateX(-5px)' }, { opacity: 1, transform: 'translateX(4px)', offset: .35 }, { transform: 'translateX(-2px)', offset: .7 }, { opacity: 1, transform: 'none' }]
+    : [{ opacity: 0, transform: 'translateY(-4px)' }, { opacity: 1, transform: 'none' }], { duration: bad ? 340 : 220, easing: 'ease-out' });
+  if (bad) el.closest('.ex-add')?.querySelector('input')?.animate([{ borderColor: '#d4373c' }, { borderColor: '#d4373c', offset: .6 }, {}], { duration: 900, easing: 'ease-out' });
+}
+// (a box shown or hidden: fades and slides in, rather than at once)
+function reveal(el, show) {
+  const was = !el.hidden;
+  el.hidden = !show;
+  if (show && !was) el.animate([{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.2, .8, .2, 1)' });
+}
 function status() {
   const tx = t(), n = servers.size;
   $('#ex-status').classList.toggle('busy', busy);
@@ -199,8 +216,8 @@ function status() {
   bar.firstElementChild.style.width = `${total ? Math.min(100, (tried / total) * 100) : 0}%`;
   const box = $('#ex-note');
   const say = note ? tx[note] : !busy && !n ? tx.noneHint : '';
-  box.hidden = !say;
-  box.textContent = say;
+  if (say) box.textContent = say;
+  reveal(box, !!say);
   box.classList.toggle('bad', note === 'denied');
 }
 const canConnect = () => !!ext?.features?.includes('openConnect');
@@ -211,10 +228,11 @@ function installNote() {
   const box = $('#ex-install');
   // connected to a server already: another is connected to only once that one's disconnected (said, Connect greyed)
   const on = extKnown && ext?.server;
-  box.hidden = !extKnown || (canConnect() && !on); // (said once it's known: not before the extension's had a chance to answer)
+  const show = extKnown && !(canConnect() && !on); // (said once it's known: not before the extension's had a chance to answer)
   box.classList.toggle('connected', !!on);
   if (on) box.textContent = fill(tx.connectedTo, { server: new URL(ext.server).host });
   else box.innerHTML = `${esc(tx.install)} <a href="https://chromewebstore.google.com/detail/tabcat/ojkddimicblompbmfelkfocpgmeflaib" target="_blank" rel="noopener">${esc(tx.installLink)}</a>`;
+  reveal(box, show);
 }
 function draw(fresh = null) {
   const tx = t();
@@ -258,8 +276,10 @@ function words() {
   drawNets();
   draw();
 }
-function drawNets() {
-  $('#ex-net-list').innerHTML = nets.map((n, i) => `<li>${esc(n)}<button type="button" data-i="${i}" aria-label="${esc(t().netsRemove)}" title="${esc(t().netsRemove)}">${iconSvg('close', 11)}</button></li>`).join('');
+function drawNets(fresh = null) {
+  $('#ex-net-list').innerHTML = nets.map((n, i) => `<li data-net="${esc(n)}">${esc(n)}<button type="button" data-i="${i}" aria-label="${esc(t().netsRemove)}" title="${esc(t().netsRemove)}">${iconSvg('close', 11)}</button></li>`).join('');
+  const li = fresh && [...$('#ex-net-list').children].find((el) => el.dataset.net === fresh);
+  li?.animate([{ opacity: 0, transform: 'scale(.7)' }, { opacity: 1, transform: 'scale(1.05)', offset: .6 }, { opacity: 1, transform: 'none' }], { duration: 300, easing: 'ease-out' });
 }
 
 // ---------- doing ----------
@@ -267,18 +287,22 @@ $('#ex-nets').addEventListener('submit', (e) => {
   e.preventDefault();
   const tx = t(), msg = $('#ex-nets-msg'), raw = $('#ex-net').value.trim();
   const got = hostsOf(raw);
-  if (!raw || got.bad || got.big) { msg.textContent = got.big ? tx.netsBig : tx.netsBad; msg.className = 'ex-add-msg bad'; return; }
-  msg.textContent = fill(tx.netsHint, { n: got.hosts.length }); msg.className = 'ex-add-msg';
+  if (!raw || got.bad || got.big) return sayUnder(msg, got.big ? tx.netsBig : tx.netsBad, true);
+  sayUnder(msg, fill(tx.netsHint, { n: got.hosts.length }));
   if (!nets.includes(raw)) nets.push(raw);
-  keepNets(); drawNets();
+  keepNets(); drawNets(raw);
   $('#ex-net').value = '';
   look();
 });
 $('#ex-net-list').addEventListener('click', (e) => {
   const b = e.target.closest('button[data-i]');
-  if (!b) return;
-  nets.splice(+b.dataset.i, 1);
-  keepNets(); drawNets();
+  if (!b || b.disabled) return;
+  b.disabled = true;
+  const i = +b.dataset.i;
+  b.closest('li').animate([{ opacity: 1 }, { opacity: 0, transform: 'scale(.7)' }], { duration: 180, easing: 'ease-in', fill: 'forwards' }).finished.then(() => {
+    nets.splice(i, 1);
+    keepNets(); drawNets();
+  });
 });
 $('#ex-search').addEventListener('input', () => draw());
 $('#ex-again').addEventListener('click', () => look());
@@ -295,11 +319,13 @@ $('#ex-add').addEventListener('submit', async (e) => {
     const u = new URL(/^https?:\/\//.test(raw) ? raw : `http://${raw}`);
     if (!raw || !/^https?:$/.test(u.protocol)) throw new Error();
     base = u.origin;
-  } catch { msg.textContent = tx.addBad; msg.className = 'ex-add-msg bad'; return; }
-  msg.textContent = ''; msg.className = 'ex-add-msg';
+  } catch { return sayUnder(msg, tx.addBad, true); }
+  sayUnder(msg, '');
+  $('#ex-add').classList.add('busy');
   const got = await hello(base, 5000);
-  if (!got) { msg.textContent = tx.addNone; msg.className = 'ex-add-msg bad'; return; }
-  msg.textContent = tx.addOk;
+  $('#ex-add').classList.remove('busy');
+  if (!got) return sayUnder(msg, tx.addNone, true);
+  sayUnder(msg, tx.addOk);
   found(got, base, 'added');
 });
 

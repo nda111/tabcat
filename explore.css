@@ -2,7 +2,10 @@
    goes (a line, a thin bar), then each tabcat server found as a card rising in. */
 .ex-bar { display: flex; gap: 8px; margin: 0 0 10px; }
 .ex-bar input { flex: 1; min-width: 0; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--panel); color: var(--text); font: inherit; }
-.ex-bar input:focus { outline: 2px solid color-mix(in srgb, var(--accent) 50%, transparent); outline-offset: 0; border-color: var(--accent); }
+.ex-bar input, .ex-add-row input { transition: border-color .18s ease, box-shadow .18s ease, background-color .18s ease; }
+.ex-bar input:hover, .ex-add-row input:hover { border-color: color-mix(in srgb, var(--accent) 35%, var(--border)); }
+/* (focused: a ring growing out of the border, not an outline snapping on) */
+.ex-bar input:focus, .ex-add-row input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 28%, transparent); }
 .ex-bar .btn { flex: none; padding: 6px 14px; }
 .ex-status { display: flex; align-items: center; gap: 8px; margin: 0 2px 6px; color: var(--muted); font-size: 13px; min-height: 20px; }
 .ex-spin { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--accent-soft); border-top-color: var(--accent); animation: ex-spin .8s linear infinite; }
@@ -35,3 +38,12 @@
 .ex-install a { color: var(--accent); font-weight: 600; }
 .ex-install.connected { border-color: color-mix(in srgb, var(--accent) 40%, var(--border)); }
 .ex-connect:disabled { opacity: .5; cursor: default; }
+
+/* buttons give under the press; Look again and Add, busy, breathe */
+.explore-page .btn { transition: transform .12s ease, background-color .16s ease, border-color .16s ease, opacity .16s ease; }
+.explore-page .btn:active:not(:disabled) { transform: scale(.96); }
+.ex-add.busy .ex-add-row .btn { animation: ex-breathe 1s ease-in-out infinite; }
+@keyframes ex-breathe { 50% { opacity: .55; } }
+.ex-nets li { transition: border-color .16s ease; }
+.ex-nets li:hover { border-color: color-mix(in srgb, var(--accent) 40%, var(--border)); }
+.ex-nets button { transition: background-color .14s ease, color .14s ease; }
