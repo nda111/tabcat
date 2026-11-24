@@ -5331,7 +5331,7 @@ function showNoExtension() {
   });
 }
 $('#no-ext-connect').addEventListener('click', () => {
-  window.open(`chrome-extension://${installedId}/connect.html?address=${encodeURIComponent(location.origin)}`, 'tabcat-connect', 'popup,width=440,height=300');
+  window.open(`chrome-extension://${installedId}/connect.html?address=${encodeURIComponent(location.origin)}`, 'tabcat-connect', `popup,width=440,height=300,left=${Math.round(screenX + (outerWidth - 440) / 2)},top=${Math.round(screenY + (outerHeight - 300) / 2)}`) // (centred on this window);
 });
 // A page on this computer the user hasn't let use tabcat yet: the extension asked, in a window of its own (allow.html),
 // and answers nothing else meanwhile. Said here (not an empty board); allowed, the extension loads this page again.
