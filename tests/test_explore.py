@@ -27,6 +27,22 @@ with sync_playwright() as p:
           f"a server found: its computer's name and version ({card.inner_text()!r})")
     check(f'http://127.0.0.1:{SPORT}' in card.inner_text() and 'This computer' in card.inner_text(), 'where it is, and how it was found')
     check(d.inner_text('#ex-status-text') == '1 server found', f"said: how many ({d.inner_text('#ex-status-text')!r})")
+    gap = d.evaluate("document.querySelector('#ex-add').getBoundingClientRect().top - document.querySelector('#ex-nets').getBoundingClientRect().bottom")
+    check(gap <= 16, f"the networks and the address to check: close one after the other ({gap}px)")
+    shown = lambda i: d.evaluate(f"getComputedStyle(document.querySelector('#{i}')).visibility")
+    hidden_first = shown('ex-nets-about')
+    d.hover('#ex-nets .info-dot'); time.sleep(.3)
+    check(hidden_first == 'hidden' and shown('ex-nets-about') == 'visible' and '163.180.12.0/24' in d.inner_text('#ex-nets-about'),
+          "each says what it's for behind a round (i): under the pointer, the networks' (163.180.12.0/24 explained)")
+    d.mouse.move(5, 5); d.click('#ex-add .info-dot'); time.sleep(.3)
+    check(shown('ex-add-about') == 'visible' and 'http://' in d.inner_text('#ex-add-about'), "a click opens it too (the address's)")
+    d.keyboard.press('Escape'); d.mouse.move(5, 5); time.sleep(.3)
+    check(shown('ex-add-about') == 'hidden', 'Esc shuts it')
+    look = d.evaluate("""(() => { const l = document.querySelector('#ex-nets-label'), dot = document.querySelector('#ex-nets .info-dot'), svg = dot.querySelector('svg');
+      const a = l.getBoundingClientRect(), b = svg.getBoundingClientRect(), fs = parseFloat(getComputedStyle(l).fontSize);
+      return [getComputedStyle(dot).color === getComputedStyle(l).color, Math.abs(b.height - fs) <= fs * .3, Math.abs((a.top + a.height / 2) - (b.top + b.height / 2)) <= 1.5,
+              getComputedStyle(document.querySelector('#ex-nets-about')).whiteSpace]; })()""")
+    check(look == [True, True, True, 'pre-line'], f"the (i): the label's colour and size, in the middle of its line; what it says, a line each thing ({look})")
     check(not d.locator('#ex-progress').count() and '{n}' not in d.evaluate("document.documentElement.innerHTML"), 'no progress shown while looking (a bar, a count): only that it looks, as a Bluetooth search does')
     check(card.locator('a.btn').get_attribute('href') == f'http://127.0.0.1:{SPORT}/', 'Open: its dashboard')
     check(card.locator('.btn.primary').inner_text() == 'Connect' and not d.is_visible('#ex-install'), 'with tabcat installed, Connect is the one to click (and nothing said of installing)')
