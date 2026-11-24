@@ -33,3 +33,5 @@
 /* no tabcat here: install it, to connect from this page */
 .ex-install { margin: 0 0 18px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--panel); }
 .ex-install a { color: var(--accent); font-weight: 600; }
+.ex-install.connected { border-color: color-mix(in srgb, var(--accent) 40%, var(--border)); }
+.ex-connect:disabled { opacity: .5; cursor: default; }

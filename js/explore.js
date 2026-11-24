@@ -208,8 +208,13 @@ const canConnect = () => !!ext?.features?.includes('openConnect');
 let extKnown = false;
 function installNote() {
   const tx = t();
-  $('#ex-install').hidden = !extKnown || canConnect(); // (said once it's known: not before the extension's had a chance to answer)
-  $('#ex-install').innerHTML = `${esc(tx.install)} <a href="https://chromewebstore.google.com/detail/tabcat/ojkddimicblompbmfelkfocpgmeflaib" target="_blank" rel="noopener">${esc(tx.installLink)}</a>`;
+  const box = $('#ex-install');
+  // connected to a server already: another is connected to only once that one's disconnected (said, Connect greyed)
+  const on = extKnown && ext?.server;
+  box.hidden = !extKnown || (canConnect() && !on); // (said once it's known: not before the extension's had a chance to answer)
+  box.classList.toggle('connected', !!on);
+  if (on) box.textContent = fill(tx.connectedTo, { server: new URL(ext.server).host });
+  else box.innerHTML = `${esc(tx.install)} <a href="https://chromewebstore.google.com/detail/tabcat/ojkddimicblompbmfelkfocpgmeflaib" target="_blank" rel="noopener">${esc(tx.installLink)}</a>`;
 }
 function draw(fresh = null) {
   const tx = t();
@@ -225,7 +230,7 @@ function draw(fresh = null) {
       + `<ul class="ex-where">${s.where.map((w) => `<li>${esc(w.url)}</li>`).join('')}</ul>`
       // (with tabcat installed, connecting is the one to click: it asks once, in tabcat's own window)
       + `<div class="way-actions">`
-      + (canConnect() ? `<button type="button" class="btn primary ex-connect" data-url="${esc(go)}">${esc(tx.connect)}</button>` : '')
+      + (canConnect() ? `<button type="button" class="btn primary ex-connect" data-url="${esc(go)}"${ext.server ? ' disabled' : ''}>${esc(tx.connect)}</button>` : '')
       + `<a class="btn${canConnect() ? '' : ' primary'}" href="${esc(go)}/" target="_blank" rel="noopener">${esc(tx.open)}${iconSvg('open', 13)}</a>`
       + '</div></div></div></article>';
   });
