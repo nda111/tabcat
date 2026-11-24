@@ -454,6 +454,17 @@ got = [(d['device'], d['name']) for d in sa.get('/api/sync/tabs').json()['device
 check([d for d, _ in got].count('pc1') == 0 and ('pc1new', 'Desk') in got, f'the same sign-in under a new id: one browser, named as before ({got})')
 order = [d for d, _ in got]
 check(order.index('pc1new') > order.index('pc2'), f'in its place in the list ({order})')
+# a browser unheard from for a week: out of the list (still signed in); heard from again, back
+app.state.db.run('update device_tabs set at = ? where device = ?', time.time() - 8 * 86400, 'pc2')
+check('pc2' not in [d['device'] for d in sa.get('/api/sync/tabs').json()['devices']], 'unheard from for a week: out of the list')
+sa2.put('/api/sync/tabs', json={'device': 'pc2', 'name': 'Edge on macOS', 'windows': [win]})
+check('pc2' in [d['device'] for d in sa.get('/api/sync/tabs').json()['devices']], 'heard from again: back in it')
+# removed from the list by the user (gone for good, signed in or not): out; heard from again, back as new
+check(sa.delete('/api/sync/tabs/pc2').status_code == 200 and 'pc2' not in [d['device'] for d in sa.get('/api/sync/tabs').json()['devices']], 'removed from the list: out of it')
+sa2.put('/api/sync/tabs', json={'device': 'pc2', 'name': 'Edge on macOS', 'windows': [win]})
+pc2 = next((d for d in sa.get('/api/sync/tabs').json()['devices'] if d['device'] == 'pc2'), None)
+check(pc2 and pc2['name'] == 'Edge on macOS' and not pc2['hidden'], f'heard from again: back, as new (its own name) ({pc2})')
+check(sa.delete('/api/sync/tabs/pc2', headers={'X-Tabcat-Account': 'someone-else'}).status_code == 409, '(as another account: refused)')
 # a browser signed out, or signed in to another account: its tabs no longer the account's to see
 sx = TestClient(app, follow_redirects=False, client=('192.0.2.93', 1)); sx.post('/api/login', json=J(username='ann', password='annpass99'))
 sx.put('/api/sync/tabs', json={'device': 'pcx', 'name': 'Firefox', 'windows': [win]})

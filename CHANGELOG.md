@@ -32,6 +32,7 @@ Dashboard (live once deployed, no extension update needed):
 - Disconnected from a server, its dashboard shows what anyone first coming to it sees (Use tabcat on this server?), not a window asking to allow it; it rises in as an opening does, also when the page loads again onto it.
 - The symbol picker keeps its size as you search: a few results, none or still looking, the dialog no longer jumps (what it says shows in the symbols' area).
 - Flags in the symbol picker: search "flag" (or "국기"); on Windows, where flags show as two letters, they're drawn from a font of their own.
+- Your other devices: one unheard from for over a day is dimmed ("last seen 2 days ago"); after a week it's out of the list (its sign-in kept: it comes back once heard from). Any can be removed from the list (its menu, or the list's bin), signed in or not; one signed out leaves the list at once.
 - On a server, a dashboard whose sign-in ran out (after a laptop's sleep, say) goes to the sign-in page and says so.
 
 ## 1.1.0

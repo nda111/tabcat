@@ -31,6 +31,7 @@ MAX_BODY = 64 * 1024          # (the API's bodies: names, passwords, settings)
 MAX_SYNC_BODY = 8 * 1024 * 1024  # (sync's: a whole copy of someone's tabcat at most)
 MAIL_KEEP_DAYS = 30             # (mail put away: kept this long, for undoing)
 DEVICE_TABS_DAYS = 30           # (a browser's open tabs, unheard from this long: let go)
+DEVICE_QUIET_DAYS = 7           # (a browser unheard from this long: out of the list, its sign-in kept; it comes back as it's heard from)
 SYNC_KEEP_OPS = 5000             # (changes kept past the latest copy, for browsers a little behind)
 API_PER_MINUTE = 240          # (per address)
 NO_STORE = {'Cache-Control': 'no-store'}
@@ -824,6 +825,7 @@ def create_app(config) -> FastAPI:
         db.run('delete from sessions where user_id = ? and substr(token, 1, 16) = ?', u['id'], sid)
         if gone:
             log('session_ended', request, user=u, detail=f"{gone['ip'] or ''} {gone['agent'] or ''}".strip())
+        notify([u['id']], 'tabs')  # (its browser out of the account's list of them, everywhere at once)
         return {'ok': True}
 
     @app.post('/api/me/logout-others')
@@ -1376,7 +1378,8 @@ def create_app(config) -> FastAPI:
         db.run('delete from device_tabs where at < ?', time.time() - DEVICE_TABS_DAYS * 86400)
         rows = db.q('''select d.device, d.name, d.label, d.at, d.body, d.forgotten, d.session,
                               exists(select 1 from sessions s where s.user_id = d.user_id and substr(s.token, 1, 16) = d.session and s.expires_at > ?) signed_in
-                       from device_tabs d where d.user_id = ? order by coalesce(d.position, 1e18), d.rowid''', time.time(), u['id'])
+                       from device_tabs d where d.user_id = ? and d.at > ? order by coalesce(d.position, 1e18), d.rowid''',
+                    time.time(), u['id'], time.time() - DEVICE_QUIET_DAYS * 86400)
         # (only browsers still signed in to the account: one signed out, its sign-in run out or ended from the account
         # page, no longer shows what it has open)
         return {'devices': [{'device': r['device'], 'name': r['label'] or r['name'], 'own': r['name'], 'at': r['at'], 'hidden': r['forgotten'] is not None,
@@ -1399,6 +1402,15 @@ def create_app(config) -> FastAPI:
         u = sync_user(request)
         label = ' '.join(str((await body(request)).get('name') or '').split())[:30]
         db.run('update device_tabs set label = ? where user_id = ? and device = ?', label, u['id'], device[:64])
+        notify([u['id']], 'tabs')
+        return {'ok': True}
+
+    @app.delete('/api/sync/tabs/{device}')
+    def forget_device(device: str, request: Request):
+        """Out of the account's list of browsers (one gone for good, say, whether or not still signed in): its name and
+        place forgotten. Should it be heard from again, it comes back as new."""
+        u = sync_user(request)
+        db.run('delete from device_tabs where user_id = ? and device = ?', u['id'], device[:64])
         notify([u['id']], 'tabs')
         return {'ok': True}
 

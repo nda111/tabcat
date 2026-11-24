@@ -204,6 +204,20 @@ with sync_playwright() as p:
     check(text.startswith('Signs out on '), f'asked first: "Signs out on (its name)." ({text!r})')
     bd.click('#confirm-ok')
     check(wait(lambda: ad.locator('#username').count() and ad.is_visible('#username'), 'A signed out', timeout=8), 'signed out there: the sign-in shows at once, no reload')
+    check(until(lambda: bd.locator('.devs .dev').count() == 1 and bd.locator('.devs .dev[data-device=third]').count() == 1), 'and out of the list here (no longer signed in)')
+    # unheard from for over a day: dimmed, when it was last heard from said
+    APP.state.db.run('update device_tabs set at = ? where device = ?', time.time() - 2 * 86400, 'third')
+    cp.evaluate("fetch('/api/sync/tabs/third/hidden', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ hidden: false }) })")  # (told to the account's pages)
+    third = bd.locator('.devs .dev[data-device=third]')
+    check(until(lambda: 'quiet' in (third.get_attribute('class') or '') and 'last seen' in third.locator('.dev-meta').inner_text()),
+          f"unheard from for over a day: dimmed, 'last seen …' ({third.get_attribute('class')}, {third.locator('.dev-meta').inner_text()!r})")
+    # removed from the list, from its menu (asked first), whether it's still signed in or not
+    third.locator('.dev-head').click(button='right'); bd.wait_for_selector('#menu:not([hidden])')
+    rm = bd.locator('#menu button', has_text='Remove from the list')
+    check(rm.count() == 1 and 'danger' in (rm.get_attribute('class') or ''), 'its menu: Remove from the list, in red')
+    rm.click(); bd.wait_for_selector('#confirm[open]'); bd.click('#confirm-ok')
+    check(until(lambda: bd.locator('.devs .dev').count() == 0) and 'third' not in [d['device'] for d in cp.evaluate("fetch('/api/sync/tabs').then(r => r.json()).then(r => r.devices)")],
+          'removed: out of the panel, and of the account\'s list')
     cc.close()
 
     # off to the account page, slow to come: the spinner after a moment
