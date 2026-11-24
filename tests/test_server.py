@@ -158,7 +158,8 @@ with sync_playwright() as p:
           f"disconnected: as anyone first coming to it, use tabcat on this server? ({srv.inner_text('#no-ext-title')!r})")
     check(not srv.evaluate("document.documentElement.classList.contains('reloaded')"), 'loaded again onto something else (the board, now the notice): it opens, rising in, as coming to it')
     srv.reload(); until(lambda: srv.is_visible('#no-ext-server')); time.sleep(.3)
-    check(srv.evaluate("document.documentElement.classList.contains('reloaded')"), '(reloaded onto the same again: as it was, at once)')
+    check(not srv.evaluate("document.documentElement.classList.contains('reloaded')") and srv.evaluate("getComputedStyle(document.querySelector('#no-ext')).animationName") == 'open-rise',
+          '(reloaded onto it again: a notice rises in all the same)')
     local.wait_for_selector('.ws-item', timeout=15000)
     check(not local.is_visible('#elsewhere') and 'Mine' in local.evaluate("[...document.querySelectorAll('.ws-item')].map(e=>e.querySelector('.name').textContent)"), "the browser's dashboard loads again with its data")
     # connecting again: the server's data is still there

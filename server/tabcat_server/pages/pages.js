@@ -250,13 +250,17 @@ export function connected(late = () => {}, wait = 200) {
 // the dashboard's, its links included (trusted: from strings.js).
 const TABCAT_IDS = ['ojkddimicblompbmfelkfocpgmeflaib', 'hfokoomgbkgbhioifhmcdgnkblnaidhl'];
 // (the id of the tabcat installed here, or null)
-const installed = () => Promise.all(TABCAT_IDS.map((id) => new Promise((done) => {
-  const img = new Image();
-  img.onload = () => done(id);
-  img.onerror = () => done(null);
-  setTimeout(() => done(null), 1500);
-  img.src = `chrome-extension://${id}/icons/icon16.png`;
-}))).then((ids) => ids.find(Boolean) || null);
+// (as soon as one's there; none: once each has failed, or after a moment, as a missing one may not even fail)
+const installed = () => new Promise((done) => {
+  let left = TABCAT_IDS.length;
+  setTimeout(() => done(null), 700);
+  for (const id of TABCAT_IDS) {
+    const img = new Image();
+    img.onload = () => done(id);
+    img.onerror = () => { if (--left === 0) done(null); };
+    img.src = `chrome-extension://${id}/icons/icon16.png`;
+  }
+});
 let notice = null; // (the notice's wait for whether tabcat's here: the page shows once it's over, see reveal)
 export function showNotConnected(card) {
   const html = (tag, attrs, markup) => { const el = h(tag, attrs); el.innerHTML = markup; return el; };
@@ -373,7 +377,8 @@ export async function reveal(cap = 600) {
   const showing = `${location.pathname}|${document.querySelector('.notice h1')?.textContent || ''}`;
   let was = null;
   try { was = sessionStorage.getItem('tabcat:showing'); sessionStorage.setItem('tabcat:showing', showing); } catch { /* storage unavailable */ }
-  if (was !== showing) document.documentElement.classList.remove('reloaded');
+  // (and a notice (not connected: installing tabcat, or connecting) always: it rises in, reloaded or not)
+  if (was !== showing || document.querySelector('.notice')) document.documentElement.classList.remove('reloaded');
   document.body.removeAttribute('data-checking');
 }
 if (document.body.hasAttribute('data-auto-reveal')) reveal(); // (a page with nothing to fetch)
