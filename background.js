@@ -47,10 +47,9 @@ let menus = Promise.resolve();
 function buildMenus() {
   // chained: two overlapping rebuilds would create the same ids twice
   menus = menus.then(async () => {
-    const { server } = await S.loadSettings();
     // (on the toolbar button: connect to the user's own server, or disconnect from it. The button's menu shows
     // at most ACTION_MENU_TOP_LEVEL_LIMIT (6) items, separators included: this is the sixth)
-    const serverItem = ['server', server ? I.t('menuDisconnect', { host: new URL(server).host }) : I.t('menuConnect'), ['action']];
+    const serverItem = ['server', await serverItemTitle(), ['action']];
     await new Promise((done) => chrome.contextMenus.removeAll(() => {
       for (const [id, key, contexts] of MENUS) chrome.contextMenus.create({ id, title: I.t(key), contexts }, () => void chrome.runtime.lastError);
       chrome.contextMenus.create({ id: serverItem[0], title: serverItem[1], contexts: serverItem[2] }, () => void chrome.runtime.lastError);
@@ -386,21 +385,45 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
     case 'dedupe':
       await closeDuplicates();
       break;
-    case 'server':
-      if ((await S.loadSettings()).server) await disconnectServer();
-      else {
-        // (looking at a tabcat dashboard on some server, as when it says to connect: its address, filled in)
-        let address = '';
-        try {
-          const u = new URL(tab?.url || '');
-          const ours = ['tabcat.ghyeok.com', 'localhost', '127.0.0.1'].includes(u.hostname);
-          if (/^https?:$/.test(u.protocol) && !ours && /^tabcat\b/.test(tab.title || '')) address = u.origin;
-        } catch { /* no page */ }
-        await openConnect(address);
-      }
+    case 'server': {
+      // (looking at a tabcat dashboard on some other server, as when it says to connect: its address, filled
+      // in; connected elsewhere, connecting there switches to it rather than disconnecting)
+      const { server } = await S.loadSettings();
+      const other = serverOf(tab, server);
+      if (server && !other) await disconnectServer();
+      else await openConnect(other || '');
       break;
+    }
   }
 });
+
+// The tab's a tabcat dashboard on a server of the user's own other than the one connected: its origin
+function serverOf(tab, server) {
+  try {
+    const u = new URL(tab?.url || '');
+    const ours = ['tabcat.ghyeok.com', 'localhost', '127.0.0.1'].includes(u.hostname);
+    if (/^https?:$/.test(u.protocol) && !ours && u.origin !== server && /^tabcat\b/.test(tab.title || '')) return u.origin;
+  } catch { /* no page */ }
+  return null;
+}
+// The server item says what a click does in the tab in front: connect, switch to the server shown there, or disconnect
+async function serverItemTitle() {
+  const { server } = await S.loadSettings();
+  const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true }).catch(() => []);
+  const other = serverOf(tab, server);
+  if (server && other) return I.t('menuSwitchTo', { host: new URL(other).host });
+  return server ? I.t('menuDisconnect', { host: new URL(server).host }) : I.t('menuConnect');
+}
+let titling = Promise.resolve();
+const retitleServerItem = () => {
+  titling = titling.then(async () => {
+    await menus; // (never before the item is made)
+    chrome.contextMenus.update('server', { title: await serverItemTitle() }, () => void chrome.runtime.lastError);
+  }).catch(() => {});
+};
+chrome.tabs.onActivated.addListener(retitleServerItem);
+chrome.tabs.onUpdated.addListener((_id, change, tab) => { if (tab.active && ('title' in change || 'url' in change)) retitleServerItem(); });
+chrome.windows.onFocusChanged.addListener((id) => { if (id !== chrome.windows.WINDOW_ID_NONE) retitleServerItem(); });
 
 // The window connecting to a server, its address filled in (or not): the user goes on from there (it asks the
 // browser, the user, to allow that server; nothing is connected by opening it)

@@ -90,6 +90,17 @@ with sync_playwright() as p:
     # the bridge can't connect a server: only the extension's own pages can
     r2 = srv.evaluate("new Promise(res => { const id = 'x' + Math.random(); addEventListener('message', (e) => { if (e.data?.reply === id) res(e.data); }); postMessage({ source: 'tabcat-page', id, cmd: 'connectServer', args: { origin: 'http://evil.test' } }, location.origin); })")
     check(r2.get('error'), f"a dashboard can't connect a server itself ({r2})")
+    # a tabcat dashboard on another server in front (it says it isn't connected): the button's server item says it
+    # switches there (rather than disconnecting from this one, its only way before); on the one connected, disconnect
+    sw.evaluate("globalThis.__titles = []; const up = chrome.contextMenus.update.bind(chrome.contextMenus); chrome.contextMenus.update = (...a) => { if (a[0] === 'server' && a[1]?.title) __titles.push(a[1].title); return up(...a); }; 0")  # (the 0: an expression ending in a function, Playwright calls it)
+    other = ctx.new_page(); other.goto(f'http://other.localhost:{PORT}/'); time.sleep(1.5)
+    other.bring_to_front(); time.sleep(.6)
+    said = sw.evaluate('__titles')
+    check(other.is_visible('#no-ext') and said and said[-1] == f'Switch to other.localhost:{PORT}…', f"another server's dashboard in front: the server item switches to it ({said[-1:]})")
+    srv.bring_to_front(); time.sleep(.6)
+    said = sw.evaluate('__titles')
+    check(said[-1] == f'Disconnect from tabcat.localhost:{PORT}', f"the connected one's in front: disconnect ({said[-1:]})")
+    other.close()
     # something made on the server stays on the server
     sw.evaluate("chrome.storage.local.get('tabcat').then(r=>{const s=r.tabcat; s.workspaces.push({id:'srv',type:'workspace',name:'OnServer',symbol:'',description:'',categories:[{id:'srvc',type:'category',name:'C',groups:[]}]}); return chrome.storage.local.set({tabcat:s})})")
     time.sleep(.5)
