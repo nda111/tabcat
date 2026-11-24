@@ -17,6 +17,7 @@ What changed in each release of the tabcat extension (the server's: [server/CHAN
 
 Dashboard (live once deployed, no extension update needed):
 
+- The accent-coloured buttons answer the pointer too (a shade deeper, a soft glow), and buttons give a little when pressed; in the extension's windows and the server's pages as well.
 - Moving a card, link or category to another category or workspace, it flies there (and back when undone).
 - Holding a dragged card over a category's tab or a workspace for a second opens it, to drop it exactly where you want.
 - A card dropped at the board's left edge takes the first column, pushing the others right.

@@ -130,7 +130,18 @@ body.popup { transform-origin: top right; animation: popup-grow .26s var(--sprin
 @keyframes popup-grow { from { opacity: 0; transform: scale(.55); } to { opacity: 1; transform: none; } }
 .picker-panel:not([hidden]) { animation: popup-in .18s var(--spring-soft); transform-origin: top center; }
 #msg:not([hidden]) { animation: popup-in .18s var(--spring-soft); }
-.btn, .picker-btn, .picker-item { transition: background .12s, border-color .12s, transform .12s; }
+.btn, .picker-btn, .picker-item { transition: background .12s, border-color .12s, transform .12s, box-shadow .16s; }
+/* the accent's own buttons answer the pointer too (their colour set over .btn's hover): a shade deeper (lighter in dark),
+   a soft glow under them; pressed, they give a little */
+.btn.primary:is(:hover, .hover):not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 84%, var(--text)); border-color: color-mix(in srgb, var(--accent) 84%, var(--text));
+  box-shadow: 0 2px 10px color-mix(in srgb, var(--accent) 32%, transparent);
+}
+.btn.primary.danger:is(:hover, .hover):not(:disabled) {
+  background: color-mix(in srgb, var(--danger, #d64545) 84%, var(--text)); border-color: color-mix(in srgb, var(--danger, #d64545) 84%, var(--text));
+  box-shadow: 0 2px 10px color-mix(in srgb, var(--danger, #d64545) 30%, transparent);
+}
+
 .btn:active, .picker-btn:active { transform: scale(.97); }
 .chev { transition: transform .25s var(--spring-soft); }
 @keyframes popup-in { from { opacity: 0; transform: translateY(6px) scale(.98); } to { opacity: 1; transform: none; } }

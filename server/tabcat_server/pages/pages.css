@@ -134,7 +134,14 @@ label .pw { margin-top: 5px; }
 .pw-eye.shown .slash { stroke-dashoffset: 23; }
 
 /* ---------- controls, as the dashboard's ---------- */
-.btn { transition: background-color .16s ease, border-color .16s ease, color .16s ease, scale .12s ease; }
+.btn { transition: background-color .16s ease, border-color .16s ease, color .16s ease, box-shadow .16s ease, scale .12s ease; }
+/* the accent's own buttons answer the pointer too (their colour set over .btn's hover): a shade deeper (lighter in dark),
+   a soft glow under them; pressed, they give a little */
+.btn.primary:is(:hover, .hover):not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 84%, var(--text)); border-color: color-mix(in srgb, var(--accent) 84%, var(--text));
+  box-shadow: 0 2px 10px color-mix(in srgb, var(--accent) 32%, transparent);
+}
+
 .btn:active:not(:disabled) { scale: .97; }
 .btn.danger:hover { background: color-mix(in srgb, var(--danger) 10%, var(--panel)); }
 /* checkboxes: the dashboard's; radios: the same, round */
