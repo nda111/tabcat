@@ -809,6 +809,17 @@ const handlers = {
   // (the explore page: tabcat servers asked for at addresses a page can't reach itself: http ones beyond the local
   // network, from an https page (mixed content). Only their /api/hello, which a tabcat server answers to anyone: what
   // answers as tabcat, its name and version. So many at most each time)
+  // (a page on this computer the user allowed, from its Settings: no longer; its pages load again, asking
+  // nothing until its "Ask again" is clicked)
+  forgetPage: async (_args, tab) => {
+    const origin = new URL(tab?.url || 'about:blank').origin;
+    const list = (await chrome.storage.local.get(ALLOWED_KEY))[ALLOWED_KEY] || [];
+    if (!isLocal(origin) || !list.includes(origin)) return false;
+    await chrome.storage.local.set({ [ALLOWED_KEY]: list.filter((o) => o !== origin) });
+    await chrome.storage.session.set({ [DECLINED_KEY]: [...new Set([...(await declined()), origin])] });
+    for (const t of await chrome.tabs.query({})) { try { if (new URL(t.url).origin === origin) chrome.tabs.reload(t.id); } catch { /* no page */ } }
+    return true;
+  },
   probeServers: async ({ bases }) => {
     const list = [...new Set((Array.isArray(bases) ? bases : []).slice(0, 512).map((b) => {
       try { const u = new URL(String(b)); return /^https?:$/.test(u.protocol) ? u.origin : null; } catch { return null; }

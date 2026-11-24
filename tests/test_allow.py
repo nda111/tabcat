@@ -50,6 +50,13 @@ with sync_playwright() as p:
     check(until(lambda: page.locator('.ws-item').count() > 0, timeout=15), 'allowed: loaded again, linked up')
     allowed = sw.evaluate("chrome.storage.local.get('tabcat:allowedOrigins').then(r => r['tabcat:allowedOrigins'])")
     check(f'http://localhost:{OTHER}' in allowed, f'and remembered ({allowed})')
+    # allowed no longer, from its Settings: it loads again, not linked up, asking nothing until Ask again
+    page.click('#btn-settings'); page.wait_for_timeout(300)
+    check(page.is_visible('#btn-forget-page'), 'its Settings: Stop allowing this page')
+    page.click('#btn-forget-page'); page.click('#confirm-ok')
+    check(until(lambda: page.is_visible('#no-ext-ask'), timeout=15), "Stop allowing, from Settings: it loads again, saying it isn't allowed, with Ask again")
+    allowed = sw.evaluate("chrome.storage.local.get('tabcat:allowedOrigins').then(r => r['tabcat:allowedOrigins'])")
+    check(f'http://localhost:{OTHER}' not in allowed and not asking(), f'forgotten, and nothing asked by itself ({allowed})')
     check(not errors, f'no page errors ({errors[:2]})')
     ctx.close()
 done()
