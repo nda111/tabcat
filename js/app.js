@@ -5551,7 +5551,10 @@ function appear(el, show) {
   return a.finished.then(end, end);
 }
 async function showAccount() {
-  if (['tabcat.ghyeok.com', 'localhost', '127.0.0.1'].includes(location.hostname)) return;
+  // (no account on tabcat.ghyeok.com; on this computer, only on a server's dashboard, connected to: localhost serves the
+  // dashboard alone too)
+  if (location.hostname === 'tabcat.ghyeok.com') return;
+  if (['localhost', '127.0.0.1'].includes(location.hostname) && extServer !== location.origin) return;
   const me = await fetch('/api/me', { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null), () => null);
   if (!me?.username) return;
   startSharing(me);
