@@ -306,9 +306,22 @@ $('#ex-net-list').addEventListener('click', (e) => {
 });
 $('#ex-search').addEventListener('input', () => draw());
 $('#ex-again').addEventListener('click', () => look());
+// Connect: tabcat's connect window, asking about that server. Should tabcat not open it (one from before this page,
+// still running its old code: it turns away a page not allowed), it's said on the card, not left at nothing
 list.addEventListener('click', async (e) => {
   const b = e.target.closest('.ex-connect');
-  if (b) await B.call('openConnect', { address: b.dataset.url }).catch(() => {});
+  if (!b || b.disabled) return;
+  b.disabled = true;
+  const card = b.closest('.way');
+  card.querySelector('.ex-card-msg')?.remove();
+  const ok = await Promise.race([B.call('openConnect', { address: b.dataset.url }), new Promise((r) => setTimeout(() => r(false), 4000))]).catch(() => false);
+  b.disabled = false;
+  if (ok === true) return;
+  const msg = document.createElement('p');
+  msg.className = 'ex-card-msg';
+  card.querySelector('.way-actions').after(msg);
+  sayUnder(msg, t().connectFail, true);
+  msg.className = 'ex-card-msg bad';
 });
 $('#ex-add').addEventListener('submit', async (e) => {
   e.preventDefault();
