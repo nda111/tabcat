@@ -69,6 +69,9 @@ with sync_playwright() as p:
     d.fill('#ex-address', f'localhost:{SPORT}'); d.click('#ex-add-go')
     check(until(lambda: d.inner_text('#ex-add-msg') == 'Found.', 8) and d.locator('#ex-list .way').count() == 1 and f'http://localhost:{SPORT}' in d.inner_text('#ex-list'),
           'one found: the same server, its address added to its card')
+    where = d.evaluate("[...document.querySelectorAll('#ex-list .way .ex-where a')].map(a => [a.textContent, a.getAttribute('href'), a.target])")
+    check(len(where) == 2 and all(h == f'{t}/' and tg == '_blank' for t, h, tg in where), f'each address a link, opening it in a tab of its own ({where})')
+    check(where[0][0] == f'http://127.0.0.1:{SPORT}', f"nearest first: this computer's address before one added by hand ({[w[0] for w in where]})")
     # networks added on the page (a campus's, say): kept, looked in as it opens
     d.goto(f'{URL}explore.html?hosts=127.0.0.1:9&lang=en'); until(lambda: not d.evaluate("document.querySelector('#ex-status').classList.contains('busy')"), 15)
     d.fill('#ex-net', '10.0.0.0/16'); d.click('#ex-net-go')

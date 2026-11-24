@@ -509,8 +509,11 @@ def create_app(config) -> FastAPI:
     async def explore_tailnet(request: Request):
         may_find(request)
         me = await asyncio.to_thread(tailscale.status, config.port)
-        here = [{'url': me['url'] if me.get('serving') else f"http://{me['ips'][0]}:{config.port}", 'name': socket.gethostname()[:60],
-                 'version': __version__, 'host': me.get('name') or ''}] if me.get('installed') and me.get('ips') else []
+        # (itself, at an address it's reached at from the tailnet: its HTTPS one, Tailscale serving this port; else its
+        # tailnet address, only if it listens there too (not on this computer alone, 127.0.0.1: refused from there))
+        outward = config.host not in ('127.0.0.1', 'localhost', '::1')
+        url = me.get('url') if me.get('serving') else f"http://{me['ips'][0]}:{config.port}" if outward and me.get('ips') else None
+        here = [{'url': url, 'name': socket.gethostname()[:60], 'version': __version__, 'host': me.get('name') or ''}] if me.get('installed') and url else []
         return JSONResponse({'servers': here + await asyncio.to_thread(tailnet_servers)}, headers=FOUND)
 
     # Is a username free? (for signing up: 'valid' and 'free'; asked as often as the API's limit lets)

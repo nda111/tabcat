@@ -677,6 +677,21 @@ check(pf.status_code == 204 and pf.headers.get('access-control-allow-private-net
 check(set(r.json()) == {'tabcat', 'name', 'version'}, 'and nothing else said')
 t = remote.get('/api/explore/tailnet')
 check(t.status_code == 200 and t.json() == {'servers': []} and t.headers.get('access-control-allow-origin') == '*', f"the tailnet's servers: listed (none, with no Tailscale) ({t.json()})")
+# itself in the tailnet's list: at its tailnet address only if it listens there (on 127.0.0.1 alone, refused from
+# there); Tailscale serving it over HTTPS, at that address
+from tabcat_server import tailscale as TS
+real = (TS.status, TS.peers)
+TS.peers = lambda: []
+TS.status = lambda port: {'installed': True, 'ips': ['100.72.85.21'], 'serving': False, 'url': None, 'name': 'gh-desk'}
+for host, want in (('127.0.0.1', []), ('0.0.0.0', ['http://100.72.85.21:8090'])):
+    tapp = create_app(C.load(tempfile.mkdtemp(), host=host, port=8090, dashboard=WEB))
+    got = [x['url'] for x in TestClient(tapp, client=('127.0.0.1', 1)).get('/api/explore/tailnet').json()['servers']]
+    check(got == want, f'listening on {host}: itself in the tailnet list at {want or "no address"} ({got})')
+TS.status = lambda port: {'installed': True, 'ips': ['100.72.85.21'], 'serving': True, 'url': 'https://gh-desk.example.ts.net', 'name': 'gh-desk'}
+tapp = create_app(C.load(tempfile.mkdtemp(), host='127.0.0.1', port=8090, dashboard=WEB))
+got = [x['url'] for x in TestClient(tapp, client=('127.0.0.1', 1)).get('/api/explore/tailnet').json()['servers']]
+check(got == ['https://gh-desk.example.ts.net'], f'served over HTTPS by Tailscale: at that address ({got})')
+TS.status, TS.peers = real
 # hello_from: kept to some networks (a campus's public ones, say); to others, no such thing here
 import pathlib
 camp = tempfile.mkdtemp(); pathlib.Path(camp, 'config.toml').write_text('hello_from = "163.160.0.0/16, 163.180.0.0/16"\n')
