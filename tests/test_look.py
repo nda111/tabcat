@@ -72,6 +72,13 @@ with sync_playwright() as p:
     d.locator('dialog[open] .emoji-search').fill('고양이')
     cat = until(lambda: d.locator('dialog[open] .emoji-grid button[data-emoji="\U0001F431"]').count(), 20)
     check(cat, 'an emoji found by its Korean name ("고양이": 🐱)')
+    # the picker keeps its size, whatever a search finds: many, a few, none
+    box = lambda: d.evaluate("(() => { const r = document.querySelector('dialog[open]').getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; })()")
+    sizes = [box()]
+    for q, ok in (('zzqxjv', lambda: 'No' in d.inner_text('dialog[open] .emoji-status') or d.locator('dialog[open] .emoji-grid button').count() == 0), ('k', lambda: d.locator('dialog[open] .emoji-grid button').count() >= 1), ('', lambda: d.locator('dialog[open] .emoji-grid button').count() > 10)):
+        d.locator('dialog[open] .emoji-search').fill(q); until(ok, 10); time.sleep(.3); sizes.append(box())
+    check(len(set(map(tuple, sizes))) == 1, f'the symbol picker stays the same size, whatever is found ({sizes})')
+    check(d.evaluate("(() => { const a = document.querySelector('dialog[open] .emoji-area'), s = a.querySelector('.emoji-status'); return !s.textContent || a.contains(s); })()"), '(what it says, in its area)')
     d.keyboard.press('Escape'); settle(d); d.keyboard.press('Escape'); settle(d)
 
     geo = d.evaluate("""() => [...document.querySelectorAll('#board .folder')].map(f => { const tw=f.querySelector(':scope>.folder-head>.twisty').getBoundingClientRect();

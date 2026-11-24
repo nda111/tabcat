@@ -25,6 +25,7 @@ Dashboard (live once deployed, no extension update needed):
 - The explore page's Connect works on a page on this computer not allowed (the explore page your server serves, say): opening the connect window is for any page, as it asks you itself.
 - On the explore page, connected to a server already, it says to disconnect first to connect to another (Connect greyed). Its fields, messages and networks move: a focus ring growing in, a message rising in (shaking when something's wrong), a network popping in and shrinking away.
 - Emoji search in your language too ("고양이" finds 🐱), whatever the dashboard's language for Korean, Japanese and Chinese letters.
+- The symbol picker keeps its size as you search: a few results, none or still looking, the dialog no longer jumps (what it says shows in the symbols' area).
 - Flags in the symbol picker: search "flag" (or "국기"); on Windows, where flags show as two letters, they're drawn from a font of their own.
 - On a server, a dashboard whose sign-in ran out (after a laptop's sleep, say) goes to the sign-in page and says so.
 
