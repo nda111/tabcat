@@ -1565,10 +1565,15 @@ function foldOut(el) {
   return el.animate([{ height: `${el.getBoundingClientRect().height}px`, opacity: 1 }, FOLDED],
     { duration: 240, easing: EASE_STD, fill: 'forwards' }).finished.catch(() => {}).then(() => el.remove());
 }
+// A browser unheard from for over a day (off, or its tabcat gone): dimmed, said when it was last heard from (a week,
+// and the server lets it out of the list)
+const QUIET_MS = 86400 * 1000;
+const quiet = (d) => Date.now() - d.at * 1000 > QUIET_MS;
+const seenAgo = (d) => (quiet(d) ? t('remote.lastSeen', { when: timeAgo(d.at * 1000) }) : timeAgo(d.at * 1000));
 function devPart(d, isOpen) {
   const n = d.windows.reduce((a, w) => a + w.tabs.length, 0);
   const seen = new Map(); // (the same address twice in it: told apart, for the rows to glide each to its own place)
-  return h('div', { class: 'dev' + (isOpen ? '' : ' collapsed'), dataset: { device: d.device } },
+  return h('div', { class: 'dev' + (isOpen ? '' : ' collapsed') + (quiet(d) ? ' quiet' : ''), dataset: { device: d.device } },
     // (the twisty and the name one row, lit as a whole under the pointer; a click anywhere on it opens or shuts it)
     // (dragged by it, the browser goes elsewhere in the list: see orderDevices)
     h('div', { class: 'dev-head', draggable: 'true', onclick: (e) => { if (!e.target.closest('input')) toggleDev(d.device); },
@@ -1576,10 +1581,11 @@ function devPart(d, isOpen) {
         { icon: 'edit', label: t('remote.rename'), key: 'R', fn: () => renameDevice(d) },
         { icon: 'eyeOff', label: t('remote.hide'), key: 'H', fn: () => setDeviceHidden(d, true) },
         d.session && { icon: 'close', label: t('remote.signOut'), key: 'O', danger: true, fn: () => signOutDevice(d) },
+        { icon: 'trash', label: t('remote.forget'), key: 'D', danger: true, fn: () => forgetDevice(d) },
       ]) },
       h('span', { class: 'icon-btn win-twisty', 'aria-hidden': 'true' }, icon('chevron', 14)),
       h('span', { class: 'grow' }, h('span', { class: 'dev-name' }, d.name || t('remote.device')),
-        h('span', { class: 'dev-meta' }, chunks([counted(`dev:${d.device}`, 'count.tabs', n), timeAgo(d.at * 1000)])))),
+        h('span', { class: 'dev-meta' }, chunks([counted(`dev:${d.device}`, 'count.tabs', n), seenAgo(d)])))),
     isOpen && h('div', { class: 'dev-wins' }, d.windows.map((w, i) => h('div', { class: 'rwin' },
       d.windows.length > 1 && h('div', { class: 'rwin-head' }, t('remote.window', { n: i + 1 })),
       w.tabs.map((tb) => {
@@ -1687,8 +1693,11 @@ function devRow(d) {
   const row = h('li', { class: 'dev-row', dataset: { device: d.device } },
     h('span', { class: 'dev-grip', 'aria-hidden': 'true' }, icon('grip', 16)),
     h('span', { class: 'grow' }, h('span', { class: 'dev-name' }), h('span', { class: 'dev-meta' })),
+    // (out of the list, whether it's signed in or not, heard from or not)
+    h('button', { type: 'button', class: 'icon-btn dev-remove', title: t('remote.forget'), 'aria-label': t('remote.forget'),
+      onclick: () => { const x = remote?.devices.find((y) => y.device === d.device); if (x) forgetDevice(x); } }, icon('trash', 14)),
     box);
-  row.addEventListener('pointerdown', (e) => pressRow(e, row, box));
+  row.addEventListener('pointerdown', (e) => { if (!e.target.closest('.dev-remove')) pressRow(e, row, box); });
   return row;
 }
 function fillDevList({ glide = true } = {}) {
@@ -1706,8 +1715,9 @@ function fillDevList({ glide = true } = {}) {
     row.classList.toggle('off', !!d.hidden); // (hidden: its row dims, gliding there)
     const name = row.querySelector('.dev-name'), now = d.name || t('remote.device');
     if (name.textContent && name.textContent !== now) { const was = name.cloneNode(true); name.textContent = now; ghostOver(name, was); } else if (name.textContent !== now) name.textContent = now;
-    const meta = timeAgo(d.at * 1000);
+    const meta = seenAgo(d);
     if (row.querySelector('.dev-meta').textContent !== meta) row.querySelector('.dev-meta').textContent = meta;
+    row.classList.toggle('quiet', quiet(d));
   });
   // (put in another order, here or elsewhere: each row glides to its new place)
   if (glide) for (const r of devList.children) {
@@ -1803,6 +1813,19 @@ async function signOutDevice(d) {
   if (!r?.ok) return toast(t('remote.signOutFailed'));
   d.session = null;
   toast(t('remote.signedOut', { name: d.name || t('remote.device') }));
+  refreshRemote(); // (no longer signed in: out of the list)
+}
+// Out of the list (its menu, or the list's bin; asked first): a browser gone for good, still signed in or not. It comes
+// back, as new, only if it's heard from again
+async function forgetDevice(d) {
+  const name = d.name || t('remote.device');
+  if (!(await confirmDialog({ title: t('remote.forgetTitle', { name }), text: t('remote.forgetText'), ok: t('remote.forgetOk'), danger: true }))) return;
+  const r = await fetch(`/api/sync/tabs/${encodeURIComponent(d.device)}`, { method: 'DELETE', credentials: 'same-origin' }).catch(() => null);
+  if (!r?.ok) return toast(t('remote.forgetFailed'));
+  if (remote) remote.devices = remote.devices.filter((x) => x.device !== d.device);
+  renderRemote(); fillDevList();
+  toast(t('remote.forgotten', { name }));
+  refreshRemote();
 }
 // Hidden, or shown again: at once here, then for the account's other browsers (the server keeps it)
 async function setDeviceHidden(d, hidden) {

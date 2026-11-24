@@ -657,6 +657,11 @@ body.tabs-collapsed .self-title { display: none; }
   background: var(--hover); transition: none; } /* (its own tint while held: moved in the list, it would lose the pointer's for a moment, white) */
 .dev-row .grow { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 18px; transition: opacity .2s ease; }
 .dev-row.off .grow { opacity: .5; } /* (hidden: dimmed, gliding there and back) */
+/* unheard from for over a day: dimmed (its last time said), as one off or gone */
+.dev.quiet > .dev-head .grow, .dev.quiet > .dev-wins { opacity: .55; transition: opacity .2s ease; }
+.dev-row.quiet:not(.off) .grow { opacity: .7; }
+.dev-row .dev-remove { flex: none; color: var(--muted); }
+.dev-row .dev-remove:hover { color: var(--danger); }
 .dev-row .dev-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dev-row .dev-meta { font-size: calc(12px * var(--fs, 1)); color: var(--muted); }
 .dev-row input { flex: none; margin: 0; pointer-events: none; } /* (the row takes the click: see pressRow) */
