@@ -49,6 +49,10 @@ with sync_playwright() as p:
     w = info.value
     check('connect.html' in w.url, f"not allowed (an explore page on this computer): Connect opens the connect window all the same ({w.url})")
     w.close()
+    # tabcat not opening it (one still running code from before): said on the card, not left at nothing
+    d.evaluate("(() => { const pm = window.postMessage.bind(window); window.postMessage = (m, ...a) => m?.cmd === 'openConnect' ? undefined : pm(m, ...a); })()")
+    d.click('.ex-connect')
+    check(until(lambda: d.is_visible('.ex-card-msg.bad') and 'Reload or update' in d.inner_text('.ex-card-msg'), 8), "tabcat didn't open it: the card says to reload or update tabcat")
     sw.evaluate(f"chrome.storage.local.set({{ 'tabcat:allowedOrigins': ['{URL.rstrip('/')}'] }})")
     d.reload(); until(lambda: not d.evaluate("document.querySelector('#ex-status').classList.contains('busy')"), 15)
     # an address checked by hand
