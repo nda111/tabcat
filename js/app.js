@@ -619,7 +619,16 @@ function animateMoves(before, wsChanged = false) {
   // still popping in from a moment ago: its rect is scaled, not moved, so let resumeRunning continue it
   const popping = (el) => { const r = running.get(el.dataset.id); return r && 'opacity' in r.keyframes[0] && performance.now() - r.start < r.opts.duration; };
   for (const el of els) {
-    if (el.matches('.add-group') || popping(el)) continue; // (the New group card is only measured)
+    if (el.matches('.add-group')) {
+      // (the New group card is only measured; but in an empty category, where it's all there is, it glides to its new
+      // size and place as the columns change (their number, the window's width), as the cards do)
+      const d = deltas.get(el);
+      if (d && el.closest('#board.empty-cat') && getComputedStyle(el).display !== 'none' && (Math.abs(d[0]) > .5 || Math.abs(d[1]) > .5 || Math.abs(d[2] - d[3]) > .5)) {
+        play(played, el, [{ transform: `translate(${d[0]}px, ${d[1]}px)`, width: `${d[2]}px` }, { transform: 'none', width: `${d[3]}px` }], { duration: 300, easing: GLIDE });
+      }
+      continue;
+    }
+    if (popping(el)) continue;
     const d = deltas.get(el);
     if (wsChanged && el.matches('.cat-tab')) continue; // the whole bar eases in instead
     const back = !d && arrivingFrom(el.dataset.id);
