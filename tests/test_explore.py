@@ -27,6 +27,7 @@ with sync_playwright() as p:
           f"a server found: its computer's name and version ({card.inner_text()!r})")
     check(f'http://127.0.0.1:{SPORT}' in card.inner_text() and 'This computer' in card.inner_text(), 'where it is, and how it was found')
     check(d.inner_text('#ex-status-text') == '1 server found', f"said: how many ({d.inner_text('#ex-status-text')!r})")
+    check(not d.locator('#ex-progress').count() and '{n}' not in d.evaluate("document.documentElement.innerHTML"), 'no progress shown while looking (a bar, a count): only that it looks, as a Bluetooth search does')
     check(card.locator('a.btn').get_attribute('href') == f'http://127.0.0.1:{SPORT}/', 'Open: its dashboard')
     check(card.locator('.btn.primary').inner_text() == 'Connect' and not d.is_visible('#ex-install'), 'with tabcat installed, Connect is the one to click (and nothing said of installing)')
     d.fill('#ex-search', 'nothing-like-it'); settle(d)
