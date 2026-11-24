@@ -399,7 +399,7 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
       const { server } = await S.loadSettings();
       const other = await serverOf(tab, server);
       if (server && !other) await disconnectServer();
-      else await openConnect(other || '');
+      else await openConnect(other || '', tab?.windowId);
       break;
     }
   }
@@ -449,12 +449,19 @@ chrome.windows.onFocusChanged.addListener((id) => { if (id !== chrome.windows.WI
 
 // The window connecting to a server, its address filled in (or not): the user goes on from there (it asks the
 // browser, the user, to allow that server; nothing is connected by opening it)
-async function openConnect(address = '') {
+// A small window of the extension's own (connect.html, allow.html), centred on the browser window it's about (the tab
+// asking, or the one in front): where the user is looking, not where the browser puts new windows
+async function centredOn(windowId, width, height) {
+  const w = await (windowId != null ? chrome.windows.get(windowId) : chrome.windows.getLastFocused({ windowTypes: ['normal'] })).catch(() => null);
+  if (w?.left == null || w.state === 'minimized') return { width, height };
+  return { width, height, left: Math.round(w.left + (w.width - width) / 2), top: Math.round(w.top + (w.height - height) / 2) };
+}
+async function openConnect(address = '', windowId = null) {
   // (and the look, to show from its first paint: see connect-look.js)
   const { theme, accent } = await S.loadSettings();
   const q = new URLSearchParams({ theme, accent, hue: S.ACCENT_HUES[accent] ?? '' });
   if (address) q.set('address', address);
-  await chrome.windows.create({ url: `connect.html?${q}`, type: 'popup', width: 440, height: 250, focused: true }); // (it then fits its content)
+  await chrome.windows.create({ url: `connect.html?${q}`, type: 'popup', ...await centredOn(windowId, 440, 250), focused: true }); // (it then fits its content, about its middle)
 }
 
 chrome.commands.onCommand.addListener(async (command, tab) => {
@@ -854,11 +861,11 @@ const handlers = {
     }));
     return found;
   },
-  openConnect: async ({ address }) => {
+  openConnect: async ({ address }, tab) => {
     let origin = '';
     try { const u = new URL(String(address || '')); if (/^https?:$/.test(u.protocol)) origin = u.origin; } catch { /* none */ }
     if (!origin) return false;
-    await openConnect(origin);
+    await openConnect(origin, tab?.windowId);
     return true;
   },
   closeDuplicates: () => closeDuplicates(),
@@ -1160,7 +1167,7 @@ async function askToAllow(origin, tab = null) {
   const q = new URLSearchParams({ origin, theme, accent, hue: S.ACCENT_HUES[accent] ?? '' });
   // (a tabcat server there, its page says: the window offers connecting to it (see allow.js))
   if (tab && await serverInTab(tab, origin)) q.set('server', '1');
-  const w = await chrome.windows.create({ url: `allow.html?${q}`, type: 'popup', width: 440, height: 260, focused: true }).catch(() => null);
+  const w = await chrome.windows.create({ url: `allow.html?${q}`, type: 'popup', ...await centredOn(tab?.windowId, 440, 260), focused: true }).catch(() => null);
   if (!w) { asking.delete(origin); return; }
   asking.set(origin, w.id);
   const gone = async (id) => {

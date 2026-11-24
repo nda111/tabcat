@@ -9,7 +9,9 @@ import { t } from './lib/i18n.js';
 const $ = (s) => document.querySelector(s);
 const settings = await S.loadSettings();
 localizePage(settings.language);
-applyLook(settings, { keep: true });
+const hue = applyLook(settings, { keep: true });
+// (kept for next time: a window opened without its look in its address shows it from its first paint, see connect-look.js)
+try { localStorage.setItem('tabcat:popupLook', JSON.stringify({ theme: settings.theme, accent: settings.accent, hue })); } catch { /* storage unavailable */ }
 const origin = new URLSearchParams(location.search).get('origin') || '';
 $('#origin').textContent = origin;
 document.title = 'tabcat';
@@ -37,7 +39,7 @@ $('#form').addEventListener('submit', async (e) => {
     return window.close();
   }
   // (asked first, straight from the click: only a click may ask; as connect.js does)
-  const say = (key) => { $('#msg').textContent = t(key); $('#msg').classList.add('error'); };
+  const say = (key) => { $('#msg').textContent = t(key); $('#msg').classList.add('error'); fitWindow({ ease: true }); };
   const patterns = ['https', 'http'].map((p) => `${p}://${new URL(origin).hostname}/*`);
   if (!(await chrome.permissions.request({ origins: patterns }).catch(() => false))) return say('connectDenied');
   $('#go').disabled = true;

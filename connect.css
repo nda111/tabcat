@@ -9,6 +9,9 @@ body.connect { padding: 16px 18px; }
 .connect input:focus { outline: none; border-color: var(--accent); }
 .connect .msg { min-height: 1.45em; margin: 8px 0 10px; font-size: 12px; color: var(--muted); }
 .connect .msg.error { color: var(--danger, #d64545); }
+/* asking about one server (no field to type in): no line kept free for a message until there's one, so the
+   question sits right above its buttons (the window grows to a message when one comes) */
+.connect.asking .msg:empty { min-height: 0; margin: 0; }
 .connect .actions { display: flex; justify-content: flex-end; gap: 8px; }
 /* below: another address (asked about one), finding servers nearby (the explore page) */
 .connect .connect-more { display: flex; justify-content: space-between; gap: 12px; margin: 14px 0 0; padding-top: 12px; border-top: 1px solid var(--border); font-size: 12px; }

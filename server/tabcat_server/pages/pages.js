@@ -273,7 +273,7 @@ export function showNotConnected(card) {
   installed().then((here) => {
     card.style.visibility = '';
     if (!here) return;
-    const connect = () => window.open(`chrome-extension://${here}/connect.html?address=${encodeURIComponent(location.origin)}`, 'tabcat-connect', 'popup,width=440,height=300');
+    const connect = () => window.open(`chrome-extension://${here}/connect.html?address=${encodeURIComponent(location.origin)}`, 'tabcat-connect', `popup,width=440,height=300,left=${Math.round(screenX + (outerWidth - 440) / 2)},top=${Math.round(screenY + (outerHeight - 300) / 2)}`) // (centred on this window);
     card.replaceChildren(
       h('h1', {}, t('askTitle')),
       h('p', { class: 'asked' }, location.host),

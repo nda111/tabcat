@@ -8,7 +8,9 @@ import { localizePage, applyLook, fitWindow } from './lib/page.js';
 const $ = (s) => document.querySelector(s);
 const settings = await S.loadSettings();
 localizePage(settings.language);
-applyLook(settings, { keep: true });
+const hue = applyLook(settings, { keep: true });
+// (kept for next time: a window opened without its look in its address shows it from its first paint, see connect-look.js)
+try { localStorage.setItem('tabcat:popupLook', JSON.stringify({ theme: settings.theme, accent: settings.accent, hue })); } catch { /* storage unavailable */ }
 document.title = 'tabcat';
 $('#address').focus();
 
@@ -16,7 +18,11 @@ fitWindow(); // (the window as tall as what it holds, in this language)
 // Esc closes it, as Cancel does
 addEventListener('keydown', (e) => { if (e.key === 'Escape') window.close(); });
 
-const say = (key, error = false) => { $('#msg').textContent = key ? t(key) : ''; $('#msg').classList.toggle('error', error); };
+const say = (key, error = false) => {
+  $('#msg').textContent = key ? t(key) : '';
+  $('#msg').classList.toggle('error', error);
+  if (document.body.classList.contains('asking')) fitWindow({ ease: true }); // (its line made room for, there)
+};
 
 // what was typed, as the origins to try: as typed, or, with no http:// or https://, https first, then http
 function originsOf(text) {
@@ -54,6 +60,7 @@ if (given) {
   $('#asked').textContent = given;
   for (const [id, key] of [['#title', 'connectAskTitle'], ['#text', 'connectAskText']]) { $(id).dataset.i18n = key; $(id).textContent = t(key); }
   $('#other').hidden = false;
+  document.body.classList.add('asking');
   $('#go').focus();
   fitWindow();
 }
@@ -64,6 +71,7 @@ $('#other').addEventListener('click', async () => {
   const fade = { duration: 140, easing: 'ease-in', fill: 'forwards' };
   await Promise.all(out.map((el) => el.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateY(-3px)' }], fade).finished.catch(() => {})));
   $('#asked').hidden = true; $('#other').hidden = true; $('#address').hidden = false;
+  document.body.classList.remove('asking');
   for (const [id, key] of [['#title', 'connectTitle'], ['#text', 'connectText']]) { $(id).dataset.i18n = key; $(id).textContent = t(key); }
   for (const el of out) el.getAnimations().forEach((a) => a.cancel());
   const rise = { duration: 220, easing: 'cubic-bezier(.2, .8, .2, 1)' };

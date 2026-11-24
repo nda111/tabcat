@@ -36,10 +36,16 @@ with sync_playwright() as p:
     d.fill('#ex-search', '')
     # Connect: the extension's connect window, the address in
     until(lambda: d.locator('.ex-connect').count(), 5)
+    sw.evaluate("(() => { const mk = chrome.windows.create.bind(chrome.windows); chrome.windows.create = (o, ...a) => { if (o?.type === 'popup') globalThis.__made_at = { left: o.left, top: o.top, width: o.width, height: o.height }; return mk(o, ...a); }; })(); 0")
     with ctx.expect_page(timeout=10000) as info:
         d.click('.ex-connect')
     w = info.value
     check('connect.html' in w.url and f'127.0.0.1%3A{SPORT}' in w.url, f"Connect: the extension's connect window, the address in ({w.url})")
+    # (centred on the window it's asked from: what the extension asks for (headless Chrome sizes windows its own way))
+    asked = sw.evaluate("globalThis.__made_at || null")
+    main = sw.evaluate("chrome.windows.getLastFocused({ windowTypes: ['normal'] }).then(w => [w.left, w.top, w.width, w.height])")
+    check(asked and abs(asked['left'] + asked['width'] / 2 - (main[0] + main[2] / 2)) <= 1 and abs(asked['top'] + asked['height'] / 2 - (main[1] + main[3] / 2)) <= 1,
+          f'opened in the middle of the window it was asked from ({asked}, {main})')
     w.close()
     # on this computer, the page not allowed (only the dashboard is asked about): Connect still opens the window
     sw.evaluate("chrome.storage.local.set({ 'tabcat:allowedOrigins': [] })")
