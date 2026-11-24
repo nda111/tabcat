@@ -7,13 +7,10 @@
 /* (focused: a ring growing out of the border, not an outline snapping on) */
 .ex-bar input:focus, .ex-add-row input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 28%, transparent); }
 .ex-bar .btn { flex: none; padding: 6px 14px; }
-.ex-status { display: flex; align-items: center; gap: 8px; margin: 0 2px 6px; color: var(--muted); font-size: 13px; min-height: 20px; }
+.ex-status { display: flex; align-items: center; gap: 8px; margin: 0 2px 16px; color: var(--muted); font-size: 13px; min-height: 20px; }
 .ex-spin { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--accent-soft); border-top-color: var(--accent); animation: ex-spin .8s linear infinite; }
 .ex-status:not(.busy) .ex-spin { display: none; }
 @keyframes ex-spin { to { transform: rotate(360deg); } }
-.ex-progress { height: 3px; border-radius: 3px; background: var(--panel-2); overflow: hidden; margin: 0 0 16px; transition: opacity .4s; }
-.ex-progress span { display: block; height: 100%; width: 0; background: var(--accent); border-radius: inherit; transition: width .25s ease; }
-.ex-progress.done { opacity: 0; }
 .ex-note { margin: 0 0 14px; padding: 10px 14px; border-radius: 10px; background: var(--accent-soft); color: var(--text); font-size: 13px; }
 .ex-note.bad { background: color-mix(in srgb, #e5484d 14%, var(--panel)); }
 .ex-empty { color: var(--muted); text-align: center; padding: 18px 8px; margin: 0; }

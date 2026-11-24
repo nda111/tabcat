@@ -222,10 +222,9 @@ function reveal(el, show) {
 function status() {
   const tx = t(), n = servers.size;
   $('#ex-status').classList.toggle('busy', busy);
-  $('#ex-status-text').textContent = busy ? fill(tx.looking, { n: tried }) : n ? fill(n === 1 ? tx.found.one : tx.found.other, { n }) : tx.none;
-  const bar = $('#ex-progress');
-  bar.classList.toggle('done', !busy);
-  bar.firstElementChild.style.width = `${total ? Math.min(100, (tried / total) * 100) : 0}%`;
+  // (looking: only that it is, as a Bluetooth search says, not how far along)
+  const said = busy ? tx.looking : n ? fill(n === 1 ? tx.found.one : tx.found.other, { n }) : tx.none;
+  if ($('#ex-status-text').textContent !== said) $('#ex-status-text').textContent = said;
   const box = $('#ex-note');
   const say = note ? tx[note] : !busy && !n ? tx.noneHint : '';
   if (say) box.textContent = say;
