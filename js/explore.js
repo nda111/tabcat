@@ -278,8 +278,10 @@ function words() {
   $('#ex-search').placeholder = tx.search;
   $('#ex-again').textContent = tx.again;
   $('#ex-nets-label').textContent = tx.nets;
+  $('#ex-nets-about').textContent = tx.netsAbout;
   $('#ex-net-go').textContent = tx.netsGo;
   $('#ex-add-label').textContent = tx.add;
+  $('#ex-add-about').textContent = tx.addAbout;
   $('#ex-add-go').textContent = tx.addGo;
   const privacy = $('#privacy-link');
   privacy.textContent = tx.privacy;
@@ -314,6 +316,18 @@ $('#ex-net-list').addEventListener('click', (e) => {
     nets.splice(i, 1);
     keepNets(); drawNets();
   });
+});
+// A round (i) beside a field's label: under the pointer, what it's for; a click or a tap opens it too (touch has no
+// pointer to rest), again or anywhere else, or Esc, closes it
+document.addEventListener('click', (e) => {
+  const dot = e.target.closest?.('.info-dot');
+  for (const x of document.querySelectorAll('.info-dot.open')) if (x !== dot) x.classList.remove('open');
+  if (dot && !e.target.closest('.info-tip')) dot.classList.toggle('open');
+});
+document.addEventListener('keydown', (e) => {
+  // (and the focus off it: kept, a key pressed, it would show as focused and keep its words up)
+  if (e.key === 'Escape') { for (const x of document.querySelectorAll('.info-dot.open')) x.classList.remove('open'); if (document.activeElement?.classList.contains('info-dot')) document.activeElement.blur(); }
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.classList?.contains('info-dot')) { e.preventDefault(); e.target.classList.toggle('open'); }
 });
 $('#ex-search').addEventListener('input', () => draw());
 $('#ex-again').addEventListener('click', () => look());
