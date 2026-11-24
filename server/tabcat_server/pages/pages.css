@@ -634,3 +634,6 @@ select:hover { border-color: color-mix(in srgb, var(--border), var(--text) 18%);
 .notice .asked { font-weight: 600; overflow-wrap: anywhere; margin: 0 0 10px; }
 .notice .stack { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
 .notice .stack .btn { justify-content: center; text-align: center; text-decoration: none; }
+
+/* selected text: in the theme's accent, not the browser's blue (the text keeps its own colour) */
+::selection { background: color-mix(in srgb, var(--accent) 30%, transparent); }

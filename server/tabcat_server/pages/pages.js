@@ -257,8 +257,8 @@ const installed = () => Promise.all(TABCAT_IDS.map((id) => new Promise((done) =>
   setTimeout(() => done(null), 1500);
   img.src = `chrome-extension://${id}/icons/icon16.png`;
 }))).then((ids) => ids.find(Boolean) || null);
+let notice = null; // (the notice's wait for whether tabcat's here: the page shows once it's over, see reveal)
 export function showNotConnected(card) {
-  card.style.visibility = 'hidden'; // (shown once it's known which it says: installing tabcat, or connecting)
   const html = (tag, attrs, markup) => { const el = h(tag, attrs); el.innerHTML = markup; return el; };
   card.classList.add('notice');
   card.replaceChildren(
@@ -270,10 +270,9 @@ export function showNotConnected(card) {
   for (const a of card.querySelectorAll('a')) Object.assign(a, { target: '_blank', rel: 'noopener' });
   // (a page can't open chrome:// addresses: that one is copied instead, as on the dashboard)
   for (const a of card.querySelectorAll('a[data-copy]')) a.addEventListener('click', (e) => { e.preventDefault(); navigator.clipboard?.writeText(a.getAttribute('href')); });
-  installed().then((here) => {
-    card.style.visibility = '';
+  notice = installed().then((here) => {
     if (!here) return;
-    const connect = () => window.open(`chrome-extension://${here}/connect.html?address=${encodeURIComponent(location.origin)}`, 'tabcat-connect', `popup,width=440,height=300,left=${Math.round(screenX + (outerWidth - 440) / 2)},top=${Math.round(screenY + (outerHeight - 300) / 2)}`) // (centred on this window);
+    const connect = () => window.open(`chrome-extension://${here}/connect.html?address=${encodeURIComponent(location.origin)}`, 'tabcat-connect', `popup,width=440,height=300,left=${Math.round(screenX + (outerWidth - 440) / 2)},top=${Math.round(screenY + (outerHeight - 300) / 2)}`); // (centred on this window)
     card.replaceChildren(
       h('h1', {}, t('askTitle')),
       h('p', { class: 'asked' }, location.host),
@@ -368,6 +367,13 @@ export async function reveal(cap = 600) {
   const link = document.querySelector('link[href*="fonts.googleapis"]');
   const sheet = link && link.media !== 'all' ? new Promise((r) => { link.addEventListener('load', r, { once: true }); link.addEventListener('error', r, { once: true }); }) : null;
   await Promise.race([(async () => { await sheet; await document.fonts.ready; })(), new Promise((r) => setTimeout(r, cap))]);
+  await notice; // (not connected: what the notice says known first (installing tabcat, or connecting), so it rises in as it is)
+  // (reloaded, but onto something else than it showed (the sign-in, now a notice: disconnected, say): it rises in
+  // all the same, as coming to it)
+  const showing = `${location.pathname}|${document.querySelector('.notice h1')?.textContent || ''}`;
+  let was = null;
+  try { was = sessionStorage.getItem('tabcat:showing'); sessionStorage.setItem('tabcat:showing', showing); } catch { /* storage unavailable */ }
+  if (was !== showing) document.documentElement.classList.remove('reloaded');
   document.body.removeAttribute('data-checking');
 }
 if (document.body.hasAttribute('data-auto-reveal')) reveal(); // (a page with nothing to fetch)

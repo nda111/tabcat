@@ -66,9 +66,16 @@ with sync_playwright() as p:
     threading.Thread(target=old_srv.serve_forever, daemon=True).start()
     o = ctx.new_page(); o.goto(f'http://localhost:{OLD}/'); o.bring_to_front()
     check(until(lambda: (sw.evaluate('__titles') or [''])[-1] == f'Switch to localhost:{OLD}…'), f"a server from before /api/hello on localhost: switch to it all the same ({sw.evaluate('__titles')[-1:]})")
-    asked = until(lambda: o.wait_for_timeout(100) or next((pg for pg in ctx.pages if 'allow.html' in pg.url and f'localhost%3A{OLD}' in pg.url), None), 10)
-    check(asked and 'server=1' in asked.url and until(lambda: asked.inner_text('.brand') == 'Connect to this tabcat server?'),
-          f"and asked about, it's offered connecting, not allowing ({asked and asked.url})")
+    # its dashboard, not connected to (never yet, or disconnected since): as anyone first coming, use tabcat on this
+    # server? (Connect, find others), no window popping up asking to allow it
+    check(until(lambda: o.wait_for_timeout(100) or o.is_visible('#no-ext-server')) and o.inner_text('#no-ext-title') == 'Use tabcat on this server?'
+          and not o.is_visible('#no-ext-allow'), f"a server's dashboard on this computer, not connected: use tabcat on this server? ({o.inner_text('#no-ext-title')!r})")
+    o.wait_for_timeout(1500)
+    check(not [pg for pg in ctx.pages if 'allow.html' in pg.url and f'localhost%3A{OLD}' in pg.url], 'and no window asking to allow it')
+    with ctx.expect_page() as w: o.click('#no-ext-connect')
+    cw = w.value; cw.wait_for_load_state()
+    check(until(lambda: cw.inner_text('#asked') == f'http://localhost:{OLD}'), f"Connect: tabcat's window asks about it ({cw.url})")
+    cw.close()
     o.close()
     for pg in [pg for pg in ctx.pages if 'allow.html' in pg.url]: pg.close()
     # asked about a page on this computer: a tabcat server is offered connecting (allowed only, it'd show the

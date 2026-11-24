@@ -4,9 +4,9 @@ import { $, api, connected, say, showNotConnected, t, reveal } from './pages.js'
 // only with the extension connected to this server: else, how to connect
 const linked = await connected(() => location.reload());
 // (the page shows once it's known which, in its fonts if they come soon: nothing shifts after)
+if (!linked) showNotConnected($('#form'));
 await reveal();
 if (linked) await main();
-else showNotConnected($('#form'));
 
 async function main() {
   $('#username').focus();

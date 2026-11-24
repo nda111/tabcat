@@ -27,6 +27,9 @@ Dashboard (live once deployed, no extension update needed):
 - The explore page's Connect works on a page on this computer not allowed (the explore page your server serves, say): opening the connect window is for any page, as it asks you itself.
 - On the explore page, connected to a server already, it says to disconnect first to connect to another (Connect greyed). Its fields, messages and networks move: a focus ring growing in, a message rising in (shaking when something's wrong), a network popping in and shrinking away.
 - Emoji search in your language too ("고양이" finds 🐱), whatever the dashboard's language for Korean, Japanese and Chinese letters.
+- Selected text is highlighted in your accent, not the browser's blue: on the dashboard, its pages, the extension's windows and the server's pages.
+- The symbol picker's search moves: symbols that stay slide to their new places, new ones pop in, those gone fade out. "한국" (or "korea", "미국", "영국"…) finds the flag, as the country is called. Its scrollbar is tabcat's own, with nothing sideways.
+- Disconnected from a server, its dashboard shows what anyone first coming to it sees (Use tabcat on this server?), not a window asking to allow it; it rises in as an opening does, also when the page loads again onto it.
 - The symbol picker keeps its size as you search: a few results, none or still looking, the dialog no longer jumps (what it says shows in the symbols' area).
 - Flags in the symbol picker: search "flag" (or "국기"); on Windows, where flags show as two letters, they're drawn from a font of their own.
 - On a server, a dashboard whose sign-in ran out (after a laptop's sleep, say) goes to the sign-in page and says so.

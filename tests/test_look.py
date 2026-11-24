@@ -72,6 +72,21 @@ with sync_playwright() as p:
     d.locator('dialog[open] .emoji-search').fill('고양이')
     cat = until(lambda: d.locator('dialog[open] .emoji-grid button[data-emoji="\U0001F431"]').count(), 20)
     check(cat, 'an emoji found by its Korean name ("고양이": 🐱)')
+    # countries as people call them: "한국" (the data says 대한민국), "미국"
+    d.locator('dialog[open] .emoji-search').fill('한국')
+    kr = until(lambda: d.locator('dialog[open] .emoji-grid button').first.get_attribute('data-emoji') == '\U0001F1F0\U0001F1F7', 15)
+    check(kr, f"\"한국\": 🇰🇷 first ({d.locator('dialog[open] .emoji-grid button').first.get_attribute('data-emoji')!r})")
+    d.locator('dialog[open] .emoji-search').fill('미국')
+    check(until(lambda: d.locator('dialog[open] .emoji-grid button').first.get_attribute('data-emoji') == '\U0001F1FA\U0001F1F8', 15), '"미국": 🇺🇸')
+    # the grid moves as a search changes it: new symbols pop in, those gone fade out where they were
+    d.locator('dialog[open] .emoji-search').fill('')
+    until(lambda: d.locator('dialog[open] .emoji-grid button').count() > 10, 10); settle(d)
+    d.evaluate("window.__moving = 0; requestAnimationFrame(function f() { window.__moving = Math.max(window.__moving, document.querySelectorAll('dialog[open] .emoji-grid button').length && [...document.querySelectorAll('dialog[open] .emoji-area *')].filter((e) => e.getAnimations().length).length); requestAnimationFrame(f); })")
+    d.locator('dialog[open] .emoji-search').fill('cat')
+    check(until(lambda: d.evaluate('window.__moving') > 3, 8), f"searched: the symbols move (pop in, fade out) ({d.evaluate('window.__moving')})")
+    check(until(lambda: d.locator('dialog[open] .emoji-leaving').count() == 0, 3), "and those gone, gone once they've faded")
+    bars = d.evaluate("(() => { const g = document.querySelector('dialog[open] .emoji-grid'); return [g.classList.contains('sf-nobar'), !!g.parentElement.querySelector('.sf-thumb'), getComputedStyle(g).overflowX, g.scrollWidth <= g.clientWidth]; })()")
+    check(bars == [True, True, 'hidden', True], f"the symbols' scrollbar: tabcat's own (the browser's hidden), nothing sideways ({bars})")
     # the picker keeps its size, whatever a search finds: many, a few, none
     box = lambda: d.evaluate("(() => { const r = document.querySelector('dialog[open]').getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; })()")
     sizes = [box()]
@@ -91,7 +106,7 @@ with sync_playwright() as p:
     # the page then follows the system again (no theme of its own left set)
     settings(sw, theme='auto'); time.sleep(1)
     d.emulate_media(color_scheme='light'); time.sleep(.5)
-    d.evaluate("window.__olds = []; const o = document.startViewTransition.bind(document); document.startViewTransition = (f) => { __olds.push(document.documentElement.dataset.theme || null); return o(f); }")
+    d.evaluate("window.__olds = []; const o = document.startViewTransition.bind(document); document.startViewTransition = (f) => { __olds.push(document.documentElement.dataset.theme || null); return o(f); }; 0")  # (the 0: an expression ending in a function, Playwright calls it)
     d.emulate_media(color_scheme='dark')
     until(lambda: (lambda vt: 'light' in vt[0] and vt[1] is None and vt[2] == 'rgb(24, 23, 26)')(d.evaluate("[__olds, document.documentElement.dataset.theme || null, getComputedStyle(document.body).backgroundColor]")))
     vt = d.evaluate("[__olds, document.documentElement.dataset.theme || null, getComputedStyle(document.body).backgroundColor]")

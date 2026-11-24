@@ -1663,7 +1663,7 @@ chrome.runtime.onConnect.addListener(async (port) => {
   // (asked for the dashboard itself only, as it first links up: not for the pages beside it (the explore page, the
   // welcome page), which do without)
   const page = new URL(port.sender.url || port.sender.tab.url).pathname;
-  if (!(await allowed)) { if (port.name === 'tabcat-bridge' && /^\/(index\.html)?$/.test(page)) askToAllow(origin, port.sender.tab); return; }
+  if (!(await allowed)) { if (port.name === 'tabcat-bridge' && /^\/(index\.html)?$/.test(page) && !(await serverInTab(port.sender.tab, origin))) askToAllow(origin, port.sender.tab); return; }
   ports.add(port);
   syncSoon(0); // (a dashboard opening: up to date with the server)
   sendTabsSoon(0, true); // (signed in again, maybe: told at once, a browser hidden from the list is shown again then)
