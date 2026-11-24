@@ -51,6 +51,26 @@ with sync_playwright() as p:
     plain = ctx.new_page(); plain.goto(f'http://localhost:{harness.PORT}/'); plain.bring_to_front()
     check(until(lambda: (sw.evaluate('__titles') or [''])[-1].startswith('Disconnect')), f"the dashboard alone on localhost: not a server ({sw.evaluate('__titles')[-1:]})")
     loc.close(); plain.close()
+    # a server from before /api/hello (1.0.0: /api/server only): its page says it's one, asked by the extension
+    import functools, http.server, json as J
+    class Old(http.server.SimpleHTTPRequestHandler):
+        def log_message(self, *a): pass
+        def do_GET(self):
+            if self.path.startswith('/api/server'):
+                body = J.dumps({'tabcat': True, 'version': '1.0.0'}).encode()
+                self.send_response(200); self.send_header('Content-Type', 'application/json'); self.end_headers(); self.wfile.write(body)
+            elif self.path.startswith('/api/'): self.send_error(404)
+            else: super().do_GET()
+    OLD = PORT + 3
+    old_srv = http.server.ThreadingHTTPServer(('localhost', OLD), functools.partial(Old, directory=WEB))
+    threading.Thread(target=old_srv.serve_forever, daemon=True).start()
+    o = ctx.new_page(); o.goto(f'http://localhost:{OLD}/'); o.bring_to_front()
+    check(until(lambda: (sw.evaluate('__titles') or [''])[-1] == f'Switch to localhost:{OLD}…'), f"a server from before /api/hello on localhost: switch to it all the same ({sw.evaluate('__titles')[-1:]})")
+    asked = until(lambda: o.wait_for_timeout(100) or next((pg for pg in ctx.pages if 'allow.html' in pg.url and f'localhost%3A{OLD}' in pg.url), None), 10)
+    check(asked and 'server=1' in asked.url and until(lambda: asked.inner_text('.brand') == 'Connect to this tabcat server?'),
+          f"and asked about, it's offered connecting, not allowing ({asked and asked.url})")
+    o.close()
+    for pg in [pg for pg in ctx.pages if 'allow.html' in pg.url]: pg.close()
     # asked about a page on this computer: a tabcat server is offered connecting (allowed only, it'd show the
     # browser's own data, with nothing to disconnect); the dashboard alone, allowing
     for at, want in ((PORT, 'Connect to this tabcat server?'), (harness.PORT, 'Let this page use tabcat?')):

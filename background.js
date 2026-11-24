@@ -408,17 +408,25 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
 // The tab's a tabcat page on a server of the user's own other than the one connected: its origin. On this computer
 // (localhost, 127.0.0.1), where the dashboard alone may be served too, only once the server says it's one (/api/hello)
 const LOCAL_HOSTS = ['localhost', '127.0.0.1'];
-const helloOf = new Map(); // origin -> whether a tabcat server answers there (asked once each run)
+const helloOf = new Map(); // origin -> whether a tabcat server answers there (found once each run)
+// (the page in the tab asked (content.js: from its own address, any server version); else the address itself (/api/hello))
+async function serverInTab(tab, origin) {
+  if (helloOf.get(origin)) return true;
+  const asked = await Promise.race([
+    chrome.tabs.sendMessage(tab.id, { cmd: 'tabcatServerHere' }).catch(() => null),
+    new Promise((r) => setTimeout(() => r(null), 1500)),
+  ]);
+  const here = asked === true || (asked === null && await fetch(`${origin}/api/hello`, { cache: 'no-store', signal: AbortSignal.timeout(1500) })
+    .then((r) => r.ok && r.json()).then((j) => j?.tabcat === true, () => false));
+  if (here) helloOf.set(origin, true);
+  return here;
+}
 async function serverOf(tab, server) {
   let u;
   try { u = new URL(tab?.url || ''); } catch { return null; }
   if (!/^https?:$/.test(u.protocol) || u.hostname === 'tabcat.ghyeok.com' || u.origin === server || !/^tabcat\b/.test(tab.title || '')) return null;
   if (!LOCAL_HOSTS.includes(u.hostname)) return u.origin;
-  if (!helloOf.has(u.origin)) {
-    helloOf.set(u.origin, fetch(`${u.origin}/api/hello`, { cache: 'no-store', signal: AbortSignal.timeout(1500) })
-      .then((r) => r.ok && r.json()).then((j) => j?.tabcat === true, () => false));
-  }
-  return (await helloOf.get(u.origin)) ? u.origin : null;
+  return (await serverInTab(tab, u.origin)) ? u.origin : null;
 }
 // The server item says what a click does in the tab in front: connect, switch to the server shown there, or disconnect
 async function serverItemTitle() {
@@ -962,7 +970,7 @@ chrome.runtime.onMessage.addListener((msg, sender, respond) => {
       const origin = new URL(sender.url || sender.tab.url).origin;
       if (!isLocal(origin) || await originAllowed(origin)) return false;
       await chrome.storage.session.set({ [DECLINED_KEY]: [...(await declined())].filter((o) => o !== origin) });
-      await askToAllow(origin);
+      await askToAllow(origin, sender.tab);
       return true;
     })().then((result) => respond({ result }), () => respond({ result: false }));
     return true;
@@ -1144,12 +1152,14 @@ const asking = new Map(); // origin -> the window asking
 // page's own "Ask again" is clicked (askAllow), rather than at each page loaded, or each time it links up anew
 const DECLINED_KEY = 'tabcat:declinedOrigins';
 const declined = async () => new Set((await chrome.storage.session.get(DECLINED_KEY))[DECLINED_KEY] || []);
-async function askToAllow(origin) {
+async function askToAllow(origin, tab = null) {
   if (asking.has(origin)) { chrome.windows.update(asking.get(origin), { focused: true }).catch(() => {}); return; }
   if ((await declined()).has(origin)) return;
   asking.set(origin, null);
   const { theme, accent } = await S.loadSettings();
   const q = new URLSearchParams({ origin, theme, accent, hue: S.ACCENT_HUES[accent] ?? '' });
+  // (a tabcat server there, its page says: the window offers connecting to it (see allow.js))
+  if (tab && await serverInTab(tab, origin)) q.set('server', '1');
   const w = await chrome.windows.create({ url: `allow.html?${q}`, type: 'popup', width: 440, height: 260, focused: true }).catch(() => null);
   if (!w) { asking.delete(origin); return; }
   asking.set(origin, w.id);
@@ -1646,7 +1656,7 @@ chrome.runtime.onConnect.addListener(async (port) => {
   // (asked for the dashboard itself only, as it first links up: not for the pages beside it (the explore page, the
   // welcome page), which do without)
   const page = new URL(port.sender.url || port.sender.tab.url).pathname;
-  if (!(await allowed)) { if (port.name === 'tabcat-bridge' && /^\/(index\.html)?$/.test(page)) askToAllow(origin); return; }
+  if (!(await allowed)) { if (port.name === 'tabcat-bridge' && /^\/(index\.html)?$/.test(page)) askToAllow(origin, port.sender.tab); return; }
   ports.add(port);
   syncSoon(0); // (a dashboard opening: up to date with the server)
   sendTabsSoon(0, true); // (signed in again, maybe: told at once, a browser hidden from the list is shown again then)

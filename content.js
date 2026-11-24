@@ -126,4 +126,12 @@
 
   // Connect only once the page identifies itself as the dashboard (its 'hello'), so other pages
   // on the same origin never talk to the extension.
+
+  // Is a tabcat server here? (asked by the extension of a page on this computer: from the page, its own address, so
+  // a server from before /api/hello answers too: /api/server, there from the first)
+  chrome.runtime.onMessage.addListener((msg, _sender, respond) => {
+    if (msg?.cmd !== 'tabcatServerHere') return false;
+    fetch('/api/server', { cache: 'no-store', credentials: 'omit' }).then((r) => r.ok && r.json()).then((j) => respond(j?.tabcat === true), () => respond(false));
+    return true;
+  });
 })();

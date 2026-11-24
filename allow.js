@@ -18,9 +18,9 @@ $('#go').focus();
 fitWindow(); // (the window as tall as what it holds, in this language)
 addEventListener('keydown', (e) => { if (e.key === 'Escape') window.close(); });
 $('#cancel').addEventListener('click', () => window.close());
-// A tabcat server running here (it says so: /api/hello): what's asked is connecting to it, as the connect window
+// A tabcat server running here (its page said so to the extension, or the address does: /api/hello): what's asked is connecting to it, as the connect window
 // does (allowed only, the page would show the browser's own data, apart from the server, with nothing to disconnect)
-const server = await fetch(`${origin}/api/hello`, { cache: 'no-store', signal: AbortSignal.timeout(1500) })
+const server = new URLSearchParams(location.search).get('server') === '1' || await fetch(`${origin}/api/hello`, { cache: 'no-store', signal: AbortSignal.timeout(1500) })
   .then((r) => r.ok && r.json()).then((j) => j?.tabcat === true, () => false);
 if (server) {
   for (const [id, key] of [['#title', 'allowServerTitle'], ['#text', 'allowServerText'], ['#go', 'allowServerButton']]) {
