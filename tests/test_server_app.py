@@ -135,6 +135,8 @@ with sync_playwright() as p:
     d.click('#invite-form button[type=submit]'); d.wait_for_selector('#invites code', timeout=5000)
     check(d.locator('#invites code').count() == 1, 'an invitation is made')
     check('github' not in d.inner_text('#info').lower() and 'web' in d.inner_text('#info'), 'the server tells where its dashboard comes from')
+    gap = d.evaluate("document.querySelector('#backup-now').getBoundingClientRect().top - document.querySelector('#backups').closest('table').getBoundingClientRect().bottom")
+    check(gap >= 12, f'Backups: Back up now apart from the list above it ({gap}px)')
     # the dashboard: linked up, the board; Settings has the account. (Going to its address in a tab, the
     # extension shows it in its own pinned tab, as on tabcat.ghyeok.com, and that tab goes back)
     with ctx.expect_page(lambda pg: pg.url.startswith(SERVER), timeout=15000) as opened:
