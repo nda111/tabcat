@@ -5297,28 +5297,32 @@ function supportedBrowser() {
   return chromium && !mobile && !samsung;
 }
 
-// The extension from the Chrome Web Store (Whale and the other Chromium browsers install it from there too): a page
-// it hasn't linked up with can still tell it's installed, by loading the little picture it lets any page load
+// A page tabcat hasn't linked up with can still tell it's installed, by loading the little picture it lets any page load
 // (see manifest.json), and open its connect window, asking about this page's own address
-const STORE_ID = 'ojkddimicblompbmfelkfocpgmeflaib';
-const extensionInstalled = () => new Promise((done) => {
+// (the Chrome Web Store's copy, and one installed by hand or loaded from the repository, which has an id of its own:
+// see the key in the extension's manifest)
+const TABCAT_IDS = ['ojkddimicblompbmfelkfocpgmeflaib', 'hfokoomgbkgbhioifhmcdgnkblnaidhl'];
+// (the id of the tabcat installed here, or null)
+const extensionInstalled = () => Promise.all(TABCAT_IDS.map((id) => new Promise((done) => {
   const img = new Image();
-  img.onload = () => done(true);
-  img.onerror = () => done(false);
-  setTimeout(() => done(false), 1500);
-  img.src = `chrome-extension://${STORE_ID}/icons/icon16.png`;
-});
+  img.onload = () => done(id);
+  img.onerror = () => done(null);
+  setTimeout(() => done(null), 1500);
+  img.src = `chrome-extension://${id}/icons/icon16.png`;
+}))).then((ids) => ids.find(Boolean) || null);
+let installedId = null;
 function showNoExtension() {
   $('#no-ext').hidden = false;
   // on the user's own server (not tabcat.ghyeok.com, nor this computer): tabcat installed, connecting to it is
-  // asked here; not, installing it is all that's said (installed by hand, a copy the page can't tell is there:
-  // a line says how to connect)
+  // all that's asked here; not, installing it is all that's said (the card shown once it's known which)
   const own = !['tabcat.ghyeok.com', 'localhost', '127.0.0.1'].includes(location.hostname);
   if (!own) return;
-  $('#no-ext-already').hidden = false;
-  extensionInstalled().then((here) => {
-    if (!here) return;
-    const card = $('#no-ext .no-ext-card');
+  const card = $('#no-ext .no-ext-card');
+  card.style.visibility = 'hidden';
+  extensionInstalled().then((id) => {
+    card.style.visibility = '';
+    if (!id) return;
+    installedId = id;
     for (const el of card.querySelectorAll(':scope > p, :scope > ol, :scope > menu')) el.hidden = true;
     $('#no-ext-server').hidden = false;
     $('#no-ext-origin').textContent = location.host;
@@ -5327,7 +5331,7 @@ function showNoExtension() {
   });
 }
 $('#no-ext-connect').addEventListener('click', () => {
-  window.open(`chrome-extension://${STORE_ID}/connect.html?address=${encodeURIComponent(location.origin)}`, 'tabcat-connect', 'popup,width=440,height=300');
+  window.open(`chrome-extension://${installedId}/connect.html?address=${encodeURIComponent(location.origin)}`, 'tabcat-connect', 'popup,width=440,height=300');
 });
 // A page on this computer the user hasn't let use tabcat yet: the extension asked, in a window of its own (allow.html),
 // and answers nothing else meanwhile. Said here (not an empty board); allowed, the extension loads this page again.
