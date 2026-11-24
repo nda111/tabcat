@@ -127,7 +127,7 @@ export default {
   'err.notSettings': 'not a tabcat settings file', 'err.noSettings': 'no valid settings found',
 
   // settings
-  'settings.title': 'Settings', 'settings.general': 'General', 'settings.closeOnSave': 'Close tabs after saving them', 'settings.groupTabs': 'Group tabs when opening all', 'settings.checkUpdates': 'Check for updates automatically',
+  'settings.title': 'Settings', 'settings.general': 'General', 'settings.closeOnSave': 'Close tabs after saving them', 'settings.groupTabs': 'Group tabs when opening all', 'settings.pinnedDashboard': 'Keep the dashboard as a pinned tab (it moves to the window in front)', 'settings.checkUpdates': 'Check for updates automatically',
   'settings.autoSuspend': 'Auto-suspend unused tabs after (minutes)', 'settings.off': 'Off', 'settings.columns': 'Board columns (1–8)',
   'settings.language': 'Language', 'settings.langAuto': 'Browser default',
   'settings.appearance': 'Appearance', 'settings.theme': 'Theme', 'settings.color': 'Color',

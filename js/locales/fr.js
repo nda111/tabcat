@@ -112,7 +112,7 @@ export default {
   'toast.importFailed': 'Échec de l’import : {error}', 'toast.settingsImported': 'Paramètres importés',
   'err.notJson': 'ce n’est pas un fichier JSON', 'err.noWorkspaces': 'aucun espace de travail trouvé',
   'err.notSettings': 'ce n’est pas un fichier de paramètres tabcat', 'err.noSettings': 'aucun paramètre valide trouvé',
-  'settings.title': 'Paramètres', 'settings.general': 'Général', 'settings.closeOnSave': 'Fermer les onglets après leur enregistrement', 'settings.groupTabs': 'Grouper les onglets en ouvrant tout', 'settings.checkUpdates': 'Rechercher les mises à jour automatiquement',
+  'settings.title': 'Paramètres', 'settings.general': 'Général', 'settings.closeOnSave': 'Fermer les onglets après leur enregistrement', 'settings.groupTabs': 'Grouper les onglets en ouvrant tout', 'settings.pinnedDashboard': 'Garder le tableau de bord en onglet épinglé (il suit la fenêtre au premier plan)', 'settings.checkUpdates': 'Rechercher les mises à jour automatiquement',
   'settings.autoSuspend': 'Suspendre automatiquement les onglets inactifs après (minutes)', 'settings.off': 'Désactivé', 'settings.columns': 'Colonnes du tableau (1–8)',
   'settings.language': 'Langue', 'settings.langAuto': 'Langue du navigateur',
   'settings.appearance': 'Apparence', 'settings.theme': 'Thème', 'settings.color': 'Couleur',

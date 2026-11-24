@@ -4215,6 +4215,9 @@ function fillSettings(s = settings) {
   const set = (el, k, v) => { if (el !== typing && el[k] !== v) el[k] = v; };
   set(f.closeOnSave, 'checked', s.closeOnSave);
   set(f.groupTabs, 'checked', s.groupTabs !== false);
+  // (this browser's own, not the account's: an extension that has it)
+  $('#pin-row').hidden = !extFeatures.has('pinSetting');
+  set(f.pinnedDashboard, 'checked', s.pinnedDashboard !== false);
   set(f.checkUpdates, 'checked', s.checkUpdates !== false);
   f.checkUpdates.closest('label').hidden = extUpdatesItself; // (from the store: the browser updates it)
   set(f.autoSuspendMinutes, 'value', String(s.autoSuspendMinutes));
@@ -4319,6 +4322,7 @@ $('#settings-form').addEventListener('change', async (e) => {
   const s = await run(B.call('saveSettings', {
     closeOnSave: f.closeOnSave.checked,
     groupTabs: f.groupTabs.checked,
+    ...(extFeatures.has('pinSetting') ? { pinnedDashboard: f.pinnedDashboard.checked } : {}),
     checkUpdates: f.checkUpdates.checked,
     autoSuspendMinutes: Math.max(0, parseInt(f.autoSuspendMinutes.value, 10) || 0),
     language: f.language.value,
@@ -4635,7 +4639,7 @@ const SETTINGS_IO = {
 
 // Settings > Data > Reset settings: every option above back to its default (after asking; the data is
 // not touched)
-const SETTINGS_DEFAULTS = { language: 'auto', closeOnSave: true, groupTabs: true, checkUpdates: true, autoSuspendMinutes: 0, theme: 'auto', accent: 'purple', columns: 5 };
+const SETTINGS_DEFAULTS = { language: 'auto', closeOnSave: true, groupTabs: true, pinnedDashboard: true, checkUpdates: true, autoSuspendMinutes: 0, theme: 'auto', accent: 'purple', columns: 5 };
 // (a page on this computer: allowed no longer, it loads again, saying so, with Ask again)
 $('#btn-forget-page').addEventListener('click', async () => {
   if (!(await confirmDialog({ title: t('forget.title'), text: t('forget.text', { origin: location.origin }), ok: t('forget.ok'), danger: true }))) return;
