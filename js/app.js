@@ -2545,7 +2545,7 @@ function symbolField(label, input, err, blankIcon = null) {
 
   // a div, not a label: clicks in the grid must not move focus to the symbol box
   return h('div', { class: 'field' }, h('span', { class: 'field-label' }, t('field.symbolHint', { label })),
-    h('div', { class: 'sym-row' }, wrap, search), grid, status);
+    h('div', { class: 'sym-row' }, wrap, search), h('div', { class: 'emoji-area' }, grid, status));
 }
 
 const ICON_SIZE = 64;

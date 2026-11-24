@@ -864,9 +864,12 @@ dialog input.sym-box.letter { font-weight: 600; color: var(--accent); }
 .sym-wrap.blank .sym-clear { display: none; }
 .sym-clear:hover { color: var(--text); }
 dialog input.emoji-search { flex: 1; min-width: 0; }
+/* the symbols' area keeps its size whatever a search finds (a few, none, still looking): the dialog doesn't jump;
+   what's said (nothing found, offline) shows in it, over the empty grid */
+.emoji-area { position: relative; margin-top: 6px; }
 .emoji-grid {
-  display: grid; grid-template-columns: repeat(auto-fill, minmax(34px, 1fr)); gap: 2px; margin-top: 6px;
-  max-height: 156px; overflow-y: auto; padding: 2px;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(34px, 1fr)); grid-auto-rows: 34px; align-content: start; gap: 2px;
+  height: 156px; overflow-y: auto; padding: 2px; box-sizing: border-box;
 }
 .emoji-grid button {
   height: 34px; border: 0; border-radius: 6px; background: transparent; cursor: pointer; font-size: 20px; padding: 0;
@@ -875,6 +878,8 @@ dialog input.emoji-search { flex: 1; min-width: 0; }
 .emoji-grid .sym-letter { font-size: 15px; }
 .emoji-grid button.selected { background: var(--accent-soft); box-shadow: inset 0 0 0 1.5px var(--accent); }
 .emoji-status:empty { display: none; }
+.emoji-area .emoji-status { position: absolute; inset: auto 0 8px; text-align: center; pointer-events: none; }
+.emoji-area .emoji-grid:empty + .emoji-status { inset: 0; display: grid; place-items: center; }
 dialog .field { margin-bottom: 10px; }
 dialog .field-label { display: block; font-weight: 600; }
 .icon-preview { display: flex; gap: 8px; align-items: center; }
