@@ -244,20 +244,43 @@ export function connected(late = () => {}, wait = 200) {
   });
 }
 
-// Not connected: the steps to connect, in place of the form, as the dashboard's own notice has them (connecting
-// loads the page again). The text is the dashboard's, its links included (trusted: from strings.js).
+// Not connected: in place of the form, installing tabcat (as the dashboard's own notice has it); tabcat installed
+// (the Chrome Web Store's, which lets any page load a little picture of its own: see the extension's manifest),
+// connecting to this server, a click opening tabcat's connect window about it, or finding another (the explore
+// page). (Installed by hand, a copy the page can't tell is there: a line says how to connect.) The text is the
+// dashboard's, its links included (trusted: from strings.js).
+const STORE_ID = 'ojkddimicblompbmfelkfocpgmeflaib';
+const installed = () => new Promise((done) => {
+  const img = new Image();
+  img.onload = () => done(true);
+  img.onerror = () => done(false);
+  setTimeout(() => done(false), 1500);
+  img.src = `chrome-extension://${STORE_ID}/icons/icon16.png`;
+});
 export function showNotConnected(card) {
   const html = (tag, attrs, markup) => { const el = h(tag, attrs); el.innerHTML = markup; return el; };
   card.classList.add('notice');
   card.replaceChildren(
-    h('h1', {}, t('notConnTitle')),
+    h('h1', {}, t('notConnNoExt')),
     h('p', {}, t('notConnNeed')),
-    h('ol', { class: 'steps' }, html('li', {}, t('notConnStoreHtml')), h('li', {}, t('notConnConnect'))),
+    h('ol', { class: 'steps' }, html('li', {}, t('notConnStoreHtml')), h('li', {}, t('notConnReload'))),
     html('p', { class: 'manual' }, t('notConnManualHtml')),
+    h('p', { class: 'muted' }, t('notConnAlready')),
     h('div', { class: 'row end' }, h('button', { type: 'button', class: 'btn primary', onclick: () => location.reload() }, t('notConnRetry'))));
   for (const a of card.querySelectorAll('a')) Object.assign(a, { target: '_blank', rel: 'noopener' });
   // (a page can't open chrome:// addresses: that one is copied instead, as on the dashboard)
   for (const a of card.querySelectorAll('a[data-copy]')) a.addEventListener('click', (e) => { e.preventDefault(); navigator.clipboard?.writeText(a.getAttribute('href')); });
+  installed().then((here) => {
+    if (!here) return;
+    const connect = () => window.open(`chrome-extension://${STORE_ID}/connect.html?address=${encodeURIComponent(location.origin)}`, 'tabcat-connect', 'popup,width=440,height=300');
+    card.replaceChildren(
+      h('h1', {}, t('askTitle')),
+      h('p', { class: 'asked' }, location.host),
+      h('p', {}, t('askText')),
+      h('div', { class: 'stack' },
+        h('button', { type: 'button', class: 'btn primary', onclick: connect }, t('askConnect')),
+        h('a', { class: 'btn', href: 'https://tabcat.ghyeok.com/explore' }, t('askExplore'))));
+  });
 }
 
 // Every password field gets a button to show what's typed, or hide it again: all the page's fields at once (a

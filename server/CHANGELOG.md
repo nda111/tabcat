@@ -14,6 +14,7 @@ What changed in each release of tabcat server (tagged `server-v<version>`; the e
   nearby. The server says itself as `tabcat.local` (mDNS; new dependency: zeroconf), answers `/api/hello` (that it's
   tabcat, its name and version) and lists the tailnet's other tabcat servers, to anyone or only the networks in the
   new `hello_from` setting.
+- Not connected, the sign-in and setup pages say only to install tabcat when it isn't there; with it installed, they ask to use it on this server (Connect, or find other servers).
 - A dashboard whose sign-in ended (it ran out, or was signed out elsewhere) goes to the sign-in page, which says so.
 
 - Started with no console (pythonw, as from Windows' Task Scheduler), the server runs, writing what it says to

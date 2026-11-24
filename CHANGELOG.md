@@ -11,7 +11,8 @@ What changed in each release of the tabcat extension (the server's: [server/CHAN
 - A page on this computer (localhost) not allowed is asked about once: closed without allowing, the window doesn't come back as its pages load or the extension wakes up, until you click **Ask again** on the page. A tabcat server running on this computer is offered **Connect** there instead of Allow (allowed only, it showed the browser's own data, not the server's, with nothing to disconnect).
 - **Switch servers in one step**: connected to one server and looking at another's dashboard (which says it isn't connected), the toolbar button's menu says **Switch to** that server, rather than only disconnecting from the one you're on. **Connect to a server** fills in the address of a tabcat server on this computer (localhost) too, as it does for others.
 - A page on this computer you allowed can be allowed no longer: **Stop allowing this page** in its Settings (Data).
-- **Connect from the explore page**: a server found there connects in one click (the connect window opens with its address in).
+- **Connect from the explore page**: a server found there connects in one click: the connect window asks "Connect to this tabcat server?" about it (another address can still be entered). The connect window has **Find servers nearby** below it, to the explore page.
+- **On a server not connected**, its pages (the dashboard, sign-in, setup) say only to install tabcat when it isn't there; with tabcat (from the Chrome Web Store) installed, they ask **Use tabcat on this server?**, with **Connect to this server** and, below it, **Find other servers**.
 
 Dashboard (live once deployed, no extension update needed):
 

@@ -83,6 +83,16 @@
         "http://127.0.0.1/*",
         "https://tabcat.ghyeok.com/*"
       ]
+    },
+    {
+      "resources": [
+        "icons/icon16.png",
+        "connect.html"
+      ],
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ]
     }
   ],
   "optional_host_permissions": [

@@ -28,17 +28,40 @@ with sync_playwright() as p:
     # the server's dashboard, before connecting: no extension there, and how to connect
     srv = ctx.new_page(); srv.on('pageerror', lambda e: errors.append(str(e)))
     srv.set_viewport_size({'width': 1300, 'height': 800})
-    srv.goto(SERVER + '/'); time.sleep(1.5)
-    step2 = srv.inner_text('#no-ext-step2')
-    check(srv.is_visible('#no-ext') and 'connect to the server' in step2, f"before connecting, the server's dashboard says to connect to it ({step2!r})")
-    check(srv.inner_text('#no-ext-title') == 'Not connected to your tabcat server.' and local.locator('#no-ext-title').inner_text() == 'tabcat extension not found.',
-          f"(titled as not connected to the server: {srv.inner_text('#no-ext-title')!r})")
+    srv.goto(SERVER + '/'); time.sleep(2)
+    # (here, the extension isn't the Chrome Web Store's, whose id the page looks for: as if not installed)
+    check(srv.is_visible('#no-ext') and srv.inner_text('#no-ext-title') == 'tabcat extension not found.' and srv.is_visible('#no-ext-already')
+          and not srv.is_visible('#no-ext-server'), f"before connecting, no tabcat found: installing it is what's said ({srv.inner_text('#no-ext-title')!r})")
+    check(local.locator('#no-ext-title').inner_text() == 'tabcat extension not found.' and not local.is_visible('#no-ext-already'), '(the browser\'s own dashboard says nothing of servers)')
+    # tabcat installed (the page told the store's id is this one's): connecting is asked, a click opening tabcat's
+    # connect window about this server, one click from connected; finding others below
+    ext = sw.url.rsplit('/', 1)[0]
+    me = ext.split('//')[1]
+    swap = "(() => { const d = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src'); Object.defineProperty(HTMLImageElement.prototype, 'src', { ...d, set(v) { d.set.call(this, String(v).replace('ojkddimicblompbmfelkfocpgmeflaib', '%s')); } }); const o = window.open; window.open = (u, ...a) => o.call(window, String(u).replace('ojkddimicblompbmfelkfocpgmeflaib', '%s'), ...a); })()" % (me, me)
+    ask = ctx.new_page(); ask.add_init_script(swap); ask.on('pageerror', lambda e: errors.append(str(e)))
+    ask.goto(SERVER + '/')
+    check(until(lambda: ask.is_visible('#no-ext-server')) and ask.inner_text('#no-ext-title') == 'Use tabcat on this server?'
+          and ask.inner_text('#no-ext-origin') == f'tabcat.localhost:{PORT}' and not ask.is_visible('#no-ext ol'),
+          f"tabcat installed: use it on this server? ({ask.inner_text('#no-ext-title')!r})")
+    check(ask.get_attribute('#no-ext-explore', 'href') == 'https://tabcat.ghyeok.com/explore', 'and below, find other servers (the explore page)')
+    with ctx.expect_page() as w: ask.click('#no-ext-connect')
+    cw = w.value; cw.wait_for_load_state()
+    check(until(lambda: cw.inner_text('.brand') == 'Connect to this tabcat server?') and cw.inner_text('#asked') == SERVER and not cw.is_visible('#address'),
+          f"Connect: tabcat's window asks about this server ({cw.url}, {cw.inner_text('.brand')!r})")
+    cw.close()
+    # opened by a page with another address than its own: not taken (a page asks only about itself)
+    ev = ctx.new_page(); ev.add_init_script(swap); ev.goto(SERVER + '/'); until(lambda: ev.is_visible('#no-ext-server'))
+    with ctx.expect_page() as w: ev.evaluate("window.open('chrome-extension://ojkddimicblompbmfelkfocpgmeflaib/connect.html?address=' + encodeURIComponent('http://evil.localhost:1'), 'x', 'popup')")
+    cw = w.value; cw.wait_for_load_state(); time.sleep(.5)
+    check(cw.is_visible('#address') and cw.input_value('#address') == '' and not cw.is_visible('#asked'), f"another page's address, from a page: not filled in ({cw.input_value('#address')!r})")
+    cw.close(); ev.close(); ask.close()
 
     # the connect window
     ext = sw.url.rsplit('/', 1)[0]
     c = ctx.new_page(); c.on('pageerror', lambda e: errors.append(str(e)))
     c.goto(f'{ext}/connect.html'); time.sleep(.5)
     check(c.is_visible('#address'), 'connect.html shows its form')
+    check(c.is_visible('#explore') and not c.is_visible('#other'), 'and below it, finding servers nearby')
     # it shows in the look it's opened with from its first paint (not the default orange first)
     look = ctx.new_page()
     look.add_init_script("window.__accents = []; new MutationObserver(() => __accents.push(document.documentElement.dataset.accent || '')).observe(document, { subtree: true, attributes: true, attributeFilter: ['data-accent'] })")
@@ -48,7 +71,10 @@ with sync_playwright() as p:
     look.close()
     # opened from a server's dashboard, its address is filled in (without the scheme: it needn't be typed)
     c2 = ctx.new_page(); c2.goto(f'{ext}/connect.html?address=' + SERVER); time.sleep(.4)
-    check(c2.input_value('#address') == f'tabcat.localhost:{PORT}', f"opened from a server's dashboard, its address is filled in ({c2.input_value('#address')!r})")
+    check(c2.input_value('#address') == f'tabcat.localhost:{PORT}' and c2.inner_text('#asked') == SERVER and c2.inner_text('.brand') == 'Connect to this tabcat server?',
+          f"opened with a server's address (the explore page's Connect, say): asked about it, one click to connect ({c2.inner_text('.brand')!r})")
+    c2.click('#other')
+    check(c2.is_visible('#address') and not c2.is_visible('#asked') and c2.inner_text('.brand') == 'Connect to a server', 'another address can still be entered')
     c2.close()
     # what connect.html asks for is what the manifest lets it ask for: the browser puts the question to the
     # user (asked for anything else, it refuses outright, and the window would say tabcat wasn't allowed)

@@ -23,9 +23,19 @@ with sync_playwright() as p:
     d = ctx.new_page(); d.on('pageerror', lambda e: errors.append(str(e)))
     d.set_viewport_size({'width': 1300, 'height': 800})
     d.goto(SERVER + '/'); d.wait_for_load_state('networkidle')
-    check(until(lambda: d.url.endswith('/setup') and not d.is_visible('#username') and 'connect to the server' in d.inner_text('#form')),
-          f'not connected yet: the setup page says how to connect, not the form ({d.url})')
+    check(until(lambda: d.url.endswith('/setup') and not d.is_visible('#username') and 'tabcat extension not found.' in d.inner_text('#form') and 'connect to this server' in d.inner_text('#form')),
+          f"not connected yet, no tabcat found (this one isn't the store's): the setup page says to install it, not the form ({d.url})")
     ext = sw.url.rsplit('/', 1)[0]
+    # tabcat installed (the page told the store's id is this one's): use it on this server? Connect opens tabcat's window about it
+    me = ext.split('//')[1]
+    swap = "(() => { const d = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src'); Object.defineProperty(HTMLImageElement.prototype, 'src', { ...d, set(v) { d.set.call(this, String(v).replace('ojkddimicblompbmfelkfocpgmeflaib', '%s')); } }); const o = window.open; window.open = (u, ...a) => o.call(window, String(u).replace('ojkddimicblompbmfelkfocpgmeflaib', '%s'), ...a); })()" % (me, me)
+    a = ctx.new_page(); a.add_init_script(swap); a.on('pageerror', lambda e: errors.append(str(e))); a.goto(SERVER + '/')
+    check(until(lambda: 'Use tabcat on this server?' in a.inner_text('#form') and f'tabcat.localhost:{PORT}' in a.inner_text('#form')), f"tabcat installed: the setup page asks to use it here ({a.inner_text('#form')[:80]!r})")
+    check(a.get_attribute('#form a.btn', 'href') == 'https://tabcat.ghyeok.com/explore', 'and below, find other servers')
+    with ctx.expect_page() as w: a.click('#form button.btn.primary')
+    cw = w.value; cw.wait_for_load_state()
+    check(until(lambda: cw.inner_text('#asked') == SERVER), f"Connect: tabcat's window asks about this server ({cw.url})")
+    cw.close(); a.close()
     c = ctx.new_page(); c.goto(f'{ext}/connect.html'); time.sleep(.3)
     c.evaluate(f"chrome.runtime.sendMessage({{ cmd: 'connectServer', args: {{ origin: '{SERVER}' }} }})")
     d.wait_for_selector('#username', timeout=15000)

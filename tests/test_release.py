@@ -57,7 +57,7 @@ with sync_playwright() as p:
             errors, failed = [], []
             pg = ctx.new_page()
             pg.on('pageerror', lambda e: errors.append(str(e)))
-            pg.on('requestfailed', lambda r: failed.append(r.url))
+            pg.on('requestfailed', lambda r: r.url.endswith('/api/hello') or failed.append(r.url))  # (allow.html asks whether a tabcat server's there: nothing at :1)
             pg.on('response', lambda r: r.status >= 400 and failed.append(r.url))
             pg.goto(f'{base}/{page}'); pg.wait_for_load_state('networkidle'); time.sleep(.3)
             check(not errors and not failed and pg.evaluate("document.body.innerText.trim().length > 0"), f'{os.path.basename(path)}: {page.split("?")[0]} shows, no errors {errors} {failed}')

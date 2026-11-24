@@ -401,7 +401,7 @@ def create_app(config) -> FastAPI:
     # (the server's own pages: their scripts and styles from here only (Google's fonts aside), nothing written into a
     # page run, nothing of theirs shown in another site's frame. The dashboard has its own, in its page)
     PAGE_CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
-                "font-src 'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; connect-src 'self'; "
+                "font-src 'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob: chrome-extension:; connect-src 'self'; "
                 "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'")
 
     def page(name: str) -> FileResponse:

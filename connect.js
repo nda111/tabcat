@@ -40,9 +40,34 @@ async function isTabcat(origin) {
   return (await r.json().catch(() => ({}))).name === 'tabcat';
 }
 
-// opened from a tabcat dashboard on a server (see background.js): its address, ready to connect
-const given = new URLSearchParams(location.search).get('address');
-if (given) $('#address').value = given.replace(/^https?:\/\//, '');
+// opened with a server's address (from the explore page, or a server's own page asking: see background.js), it's
+// asked about: connect to this one? (one click), another address still enterable. Opened by a web page itself
+// (a server's page not linked up, through the address of this window), only that page's own address is taken
+let given = new URLSearchParams(location.search).get('address');
+if (given && document.referrer && !document.referrer.startsWith(location.origin)) {
+  try { if (new URL(given).origin !== new URL(document.referrer).origin) given = null; } catch { given = null; }
+}
+if (given) {
+  $('#address').value = given.replace(/^https?:\/\//, '');
+  $('#address').hidden = true;
+  $('#asked').hidden = false;
+  $('#asked').textContent = given;
+  for (const [id, key] of [['#title', 'connectAskTitle'], ['#text', 'connectAskText']]) { $(id).dataset.i18n = key; $(id).textContent = t(key); }
+  $('#other').hidden = false;
+  $('#go').focus();
+  fitWindow();
+}
+$('#other').addEventListener('click', () => {
+  $('#asked').hidden = true; $('#other').hidden = true; $('#address').hidden = false;
+  for (const [id, key] of [['#title', 'connectTitle'], ['#text', 'connectText']]) { $(id).dataset.i18n = key; $(id).textContent = t(key); }
+  $('#address').select(); $('#address').focus();
+  fitWindow();
+});
+// finding one: the explore page (tabcat servers on this network and tailnet), where each connects from
+$('#explore').addEventListener('click', async () => {
+  await chrome.tabs.create({ url: 'https://tabcat.ghyeok.com/explore' }).catch(() => {});
+  window.close();
+});
 
 $('#form').addEventListener('submit', async (e) => {
   e.preventDefault();

@@ -622,3 +622,8 @@ select:hover { border-color: color-mix(in srgb, var(--border), var(--text) 18%);
 @keyframes err-in { from { opacity: 0; transform: translateY(8px) scale(.92); } }
 .err-card h1 { margin-top: 6px; }
 .err-card .row { flex-wrap: wrap; }
+
+/* not connected, tabcat installed: this server's address; connect to it, and below, find another */
+.notice .asked { font-weight: 600; overflow-wrap: anywhere; margin: 0 0 10px; }
+.notice .stack { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
+.notice .stack .btn { justify-content: center; text-align: center; text-decoration: none; }
