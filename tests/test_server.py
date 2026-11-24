@@ -32,36 +32,34 @@ with sync_playwright() as p:
     # the server's dashboard, before connecting: no extension there, and how to connect
     srv = ctx.new_page(); srv.on('pageerror', lambda e: errors.append(str(e)))
     srv.set_viewport_size({'width': 1300, 'height': 800})
-    srv.goto(SERVER + '/'); time.sleep(2)
-    # (here, the extension isn't the Chrome Web Store's, whose id the page looks for: as if not installed)
-    check(srv.is_visible('#no-ext') and srv.inner_text('#no-ext-title') == 'tabcat extension not found.' and srv.is_visible('#no-ext-already')
-          and not srv.is_visible('#no-ext-server'), f"before connecting, no tabcat found: installing it is what's said ({srv.inner_text('#no-ext-title')!r})")
-    check(local.locator('#no-ext-title').inner_text() == 'tabcat extension not found.' and not local.is_visible('#no-ext-already'), '(the browser\'s own dashboard says nothing of servers)')
-    # tabcat installed (the page told the store's id is this one's): connecting is asked, a click opening tabcat's
-    # connect window about this server, one click from connected; finding others below
+    srv.goto(SERVER + '/')
     ext = sw.url.rsplit('/', 1)[0]
-    me = ext.split('//')[1]
-    swap = "(() => { const d = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src'); Object.defineProperty(HTMLImageElement.prototype, 'src', { ...d, set(v) { d.set.call(this, String(v).replace('ojkddimicblompbmfelkfocpgmeflaib', '%s')); } }); const o = window.open; window.open = (u, ...a) => o.call(window, String(u).replace('ojkddimicblompbmfelkfocpgmeflaib', '%s'), ...a); })()" % (me, me)
-    ask = ctx.new_page(); ask.add_init_script(swap); ask.on('pageerror', lambda e: errors.append(str(e)))
-    ask.goto(SERVER + '/')
-    check(until(lambda: ask.is_visible('#no-ext-server')) and ask.inner_text('#no-ext-title') == 'Use tabcat on this server?'
-          and ask.inner_text('#no-ext-origin') == f'tabcat.localhost:{PORT}' and not ask.is_visible('#no-ext ol'),
-          f"tabcat installed: use it on this server? ({ask.inner_text('#no-ext-title')!r})")
-    check(ask.get_attribute('#no-ext-explore', 'href') == 'https://tabcat.ghyeok.com/explore', 'and below, find other servers (the explore page)')
-    with ctx.expect_page() as w: ask.click('#no-ext-connect')
+    # (the copy loaded here has the id of one installed by hand: see the key in the manifest)
+    check(ext.endswith('hfokoomgbkgbhioifhmcdgnkblnaidhl'), f'(the copy here: the id of one installed by hand, {ext})')
+    # tabcat installed: connecting to this server is all that's asked (nothing of installing), a click opening
+    # tabcat's connect window about it, one click from connected; finding others below
+    check(until(lambda: srv.is_visible('#no-ext-server')) and srv.inner_text('#no-ext-title') == 'Use tabcat on this server?'
+          and srv.inner_text('#no-ext-origin') == f'tabcat.localhost:{PORT}' and not srv.is_visible('#no-ext ol') and not srv.is_visible('.no-ext-manual'),
+          f"before connecting, tabcat installed: use it on this server? and nothing of installing ({srv.inner_text('#no-ext-title')!r})")
+    check(local.locator('#no-ext-title').inner_text() == 'tabcat extension not found.', "(the browser's own dashboard, its notice as ever)")
+    check(srv.get_attribute('#no-ext-explore', 'href') == 'https://tabcat.ghyeok.com/explore', 'and below, find other servers (the explore page)')
+    with ctx.expect_page() as w: srv.click('#no-ext-connect')
     cw = w.value; cw.wait_for_load_state()
     check(until(lambda: cw.inner_text('.brand') == 'Connect to this tabcat server?') and cw.inner_text('#asked') == SERVER and not cw.is_visible('#address'),
           f"Connect: tabcat's window asks about this server ({cw.url}, {cw.inner_text('.brand')!r})")
     cw.close()
     # opened by a page with another address than its own: not taken (a page asks only about itself)
-    ev = ctx.new_page(); ev.add_init_script(swap); ev.goto(SERVER + '/'); until(lambda: ev.is_visible('#no-ext-server'))
-    with ctx.expect_page() as w: ev.evaluate("window.open('chrome-extension://ojkddimicblompbmfelkfocpgmeflaib/connect.html?address=' + encodeURIComponent('http://evil.localhost:1'), 'x', 'popup')")
+    with ctx.expect_page() as w: srv.evaluate("window.open('chrome-extension://hfokoomgbkgbhioifhmcdgnkblnaidhl/connect.html?address=' + encodeURIComponent('http://evil.localhost:1'), 'x', 'popup')")
     cw = w.value; cw.wait_for_load_state(); time.sleep(.5)
     check(cw.is_visible('#address') and cw.input_value('#address') == '' and not cw.is_visible('#asked'), f"another page's address, from a page: not filled in ({cw.input_value('#address')!r})")
-    cw.close(); ev.close(); ask.close()
+    cw.close()
+    # no tabcat (a browser without it): installing it is all that's said, nothing of connecting
+    bare = p.chromium.launch(); b = bare.new_page(); b.goto(SERVER + '/')
+    check(until(lambda: b.is_visible('#no-ext ol')) and b.inner_text('#no-ext-title') == 'tabcat extension not found.' and not b.is_visible('#no-ext-server')
+          and 'connect' not in b.inner_text('#no-ext .no-ext-card').lower(), f"no tabcat: installing it, only ({b.inner_text('#no-ext .no-ext-card')[:120]!r})")
+    bare.close()
 
     # the connect window
-    ext = sw.url.rsplit('/', 1)[0]
     c = ctx.new_page(); c.on('pageerror', lambda e: errors.append(str(e)))
     c.goto(f'{ext}/connect.html'); time.sleep(.5)
     check(c.is_visible('#address'), 'connect.html shows its form')

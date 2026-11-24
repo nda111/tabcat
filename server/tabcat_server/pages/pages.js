@@ -244,20 +244,21 @@ export function connected(late = () => {}, wait = 200) {
   });
 }
 
-// Not connected: in place of the form, installing tabcat (as the dashboard's own notice has it); tabcat installed
-// (the Chrome Web Store's, which lets any page load a little picture of its own: see the extension's manifest),
-// connecting to this server, a click opening tabcat's connect window about it, or finding another (the explore
-// page). (Installed by hand, a copy the page can't tell is there: a line says how to connect.) The text is the
-// dashboard's, its links included (trusted: from strings.js).
-const STORE_ID = 'ojkddimicblompbmfelkfocpgmeflaib';
-const installed = () => new Promise((done) => {
+// Not connected: in place of the form, installing tabcat (as the dashboard's own notice has it) when it isn't here;
+// installed (a little picture of its own any page may load tells: see the extension's manifest), connecting to this
+// server only: a click opens tabcat's connect window about it; or finding another (the explore page). The text is
+// the dashboard's, its links included (trusted: from strings.js).
+const TABCAT_IDS = ['ojkddimicblompbmfelkfocpgmeflaib', 'hfokoomgbkgbhioifhmcdgnkblnaidhl'];
+// (the id of the tabcat installed here, or null)
+const installed = () => Promise.all(TABCAT_IDS.map((id) => new Promise((done) => {
   const img = new Image();
-  img.onload = () => done(true);
-  img.onerror = () => done(false);
-  setTimeout(() => done(false), 1500);
-  img.src = `chrome-extension://${STORE_ID}/icons/icon16.png`;
-});
+  img.onload = () => done(id);
+  img.onerror = () => done(null);
+  setTimeout(() => done(null), 1500);
+  img.src = `chrome-extension://${id}/icons/icon16.png`;
+}))).then((ids) => ids.find(Boolean) || null);
 export function showNotConnected(card) {
+  card.style.visibility = 'hidden'; // (shown once it's known which it says: installing tabcat, or connecting)
   const html = (tag, attrs, markup) => { const el = h(tag, attrs); el.innerHTML = markup; return el; };
   card.classList.add('notice');
   card.replaceChildren(
@@ -265,14 +266,14 @@ export function showNotConnected(card) {
     h('p', {}, t('notConnNeed')),
     h('ol', { class: 'steps' }, html('li', {}, t('notConnStoreHtml')), h('li', {}, t('notConnReload'))),
     html('p', { class: 'manual' }, t('notConnManualHtml')),
-    h('p', { class: 'muted' }, t('notConnAlready')),
     h('div', { class: 'row end' }, h('button', { type: 'button', class: 'btn primary', onclick: () => location.reload() }, t('notConnRetry'))));
   for (const a of card.querySelectorAll('a')) Object.assign(a, { target: '_blank', rel: 'noopener' });
   // (a page can't open chrome:// addresses: that one is copied instead, as on the dashboard)
   for (const a of card.querySelectorAll('a[data-copy]')) a.addEventListener('click', (e) => { e.preventDefault(); navigator.clipboard?.writeText(a.getAttribute('href')); });
   installed().then((here) => {
+    card.style.visibility = '';
     if (!here) return;
-    const connect = () => window.open(`chrome-extension://${STORE_ID}/connect.html?address=${encodeURIComponent(location.origin)}`, 'tabcat-connect', 'popup,width=440,height=300');
+    const connect = () => window.open(`chrome-extension://${here}/connect.html?address=${encodeURIComponent(location.origin)}`, 'tabcat-connect', 'popup,width=440,height=300');
     card.replaceChildren(
       h('h1', {}, t('askTitle')),
       h('p', { class: 'asked' }, location.host),

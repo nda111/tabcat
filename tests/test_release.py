@@ -42,6 +42,7 @@ for path, prefix in ((hand, 'tabcat/'), (store, '')):
 m = json.loads(zipfile.ZipFile(store).read('manifest.json'))
 check(not any('localhost' in x or '127.0.0.1' in x for e in m['content_scripts'] + m.get('web_accessible_resources', []) for x in e['matches']), "the store's: no localhost pages")
 check('localhost' in json.dumps(json.loads(zipfile.ZipFile(hand).read('tabcat/manifest.json'))['content_scripts']), "by hand: localhost pages kept (for a dashboard served here)")
+check('key' not in m and json.loads(zipfile.ZipFile(hand).read('tabcat/manifest.json')).get('key'), "the store's without the key (it gives its copy an id of its own); by hand, with it (an id of its own, the same everywhere)")
 
 with sync_playwright() as p:
     for path, prefix in ((hand, 'tabcat'), (store, '')):

@@ -53,6 +53,9 @@ def extension(out, worktree=False) -> list:
     version = manifest['version']
     hand = os.path.join(out, f'extension-v{version}.zip')
     write_zip(hand, files, prefix='tabcat/')  # (a tabcat/ folder: unzipped, the folder to load)
+    # (the key: a copy installed by hand, or loaded from the repository, has an id of its own, the same everywhere
+    # (UNPACKED_ID in the pages that look for tabcat), apart from the store's; the store gives its copy its own)
+    manifest.pop('key', None)
     for entry in manifest.get('content_scripts', []) + manifest.get('web_accessible_resources', []):
         entry['matches'] = [m for m in entry['matches'] if not m.startswith(LOCAL)]
     store = os.path.join(out, f'extension-v{version}-store.zip')
