@@ -5345,13 +5345,17 @@ function supportedBrowser() {
 // see the key in the extension's manifest)
 const TABCAT_IDS = ['ojkddimicblompbmfelkfocpgmeflaib', 'hfokoomgbkgbhioifhmcdgnkblnaidhl'];
 // (the id of the tabcat installed here, or null)
-const extensionInstalled = () => Promise.all(TABCAT_IDS.map((id) => new Promise((done) => {
-  const img = new Image();
-  img.onload = () => done(id);
-  img.onerror = () => done(null);
-  setTimeout(() => done(null), 1500);
-  img.src = `chrome-extension://${id}/icons/icon16.png`;
-}))).then((ids) => ids.find(Boolean) || null);
+// (as soon as one's there; none: once each has failed, or after a moment, as a missing one may not even fail)
+const extensionInstalled = () => new Promise((done) => {
+  let left = TABCAT_IDS.length;
+  setTimeout(() => done(null), 700);
+  for (const id of TABCAT_IDS) {
+    const img = new Image();
+    img.onload = () => done(id);
+    img.onerror = () => { if (--left === 0) done(null); };
+    img.src = `chrome-extension://${id}/icons/icon16.png`;
+  }
+});
 let installedId = null;
 function showNoExtension() {
   $('#no-ext').hidden = false;
@@ -5484,7 +5488,8 @@ async function init() {
     const showing = ['#no-ext-server', '#no-ext-allow', '#no-ext', '#no-browser', '#elsewhere'].find((sel) => { const el = $(sel); return el && !el.hidden; }) || 'board';
     let was = null;
     try { was = sessionStorage.getItem('tabcat:showing'); sessionStorage.setItem('tabcat:showing', showing); } catch { /* storage unavailable */ }
-    if (was !== showing) root.classList.remove('reloaded');
+    // (and a notice (not the board: installing tabcat, connecting to the server...) always: it rises in, reloaded or not)
+    if (was !== showing || showing !== 'board') root.classList.remove('reloaded');
     if (!root.classList.contains('reloaded')) { // (reloaded: no opening, see index.html)
       root.classList.add('opening');
       setTimeout(() => root.classList.remove('opening'), 700);
