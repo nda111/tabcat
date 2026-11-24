@@ -47,12 +47,17 @@ let menus = Promise.resolve();
 function buildMenus() {
   // chained: two overlapping rebuilds would create the same ids twice
   menus = menus.then(async () => {
-    // (on the toolbar button: connect to the user's own server, or disconnect from it. The button's menu shows
-    // at most ACTION_MENU_TOP_LEVEL_LIMIT (6) items, separators included: this is the sixth)
-    const serverItem = ['server', await serverItemTitle(), ['action']];
+    // (on the toolbar button, Server ▸: connect to the user's own server, or disconnect from it; below, find servers
+    // (the explore page), not while connected. The button's menu shows at most ACTION_MENU_TOP_LEVEL_LIMIT (6)
+    // items, separators included: Server is the sixth, the two in it don't count)
+    const title = await serverItemTitle();
+    const { server } = await S.loadSettings();
     await new Promise((done) => chrome.contextMenus.removeAll(() => {
-      for (const [id, key, contexts] of MENUS) chrome.contextMenus.create({ id, title: I.t(key), contexts }, () => void chrome.runtime.lastError);
-      chrome.contextMenus.create({ id: serverItem[0], title: serverItem[1], contexts: serverItem[2] }, () => void chrome.runtime.lastError);
+      const made = () => void chrome.runtime.lastError;
+      for (const [id, key, contexts] of MENUS) chrome.contextMenus.create({ id, title: I.t(key), contexts }, made);
+      chrome.contextMenus.create({ id: 'server-menu', title: I.t('menuServer'), contexts: ['action'] }, made);
+      chrome.contextMenus.create({ id: 'server', parentId: 'server-menu', title, contexts: ['action'] }, made);
+      chrome.contextMenus.create({ id: 'explore-servers', parentId: 'server-menu', title: I.t('menuExplore'), contexts: ['action'], enabled: !server }, made);
       done();
     }));
     gateMenus();
@@ -384,6 +389,9 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
       break;
     case 'dedupe':
       await closeDuplicates();
+      break;
+    case 'explore-servers':
+      if (!(await S.loadSettings()).server) await chrome.tabs.create({ url: 'https://tabcat.ghyeok.com/explore' });
       break;
     case 'server': {
       // (looking at a tabcat dashboard on some other server, as when it says to connect: its address, filled

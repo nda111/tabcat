@@ -57,12 +57,24 @@ if (given) {
   $('#go').focus();
   fitWindow();
 }
-$('#other').addEventListener('click', () => {
+// another address: the question gives way to the form, in place (the title and the text cross-fade, the address
+// asked about turns into the field holding it, rising into place), the window fitted to it after
+$('#other').addEventListener('click', async () => {
+  const out = [$('#title'), $('#text'), $('#asked'), $('#other')];
+  const fade = { duration: 140, easing: 'ease-in', fill: 'forwards' };
+  await Promise.all(out.map((el) => el.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateY(-3px)' }], fade).finished.catch(() => {})));
   $('#asked').hidden = true; $('#other').hidden = true; $('#address').hidden = false;
   for (const [id, key] of [['#title', 'connectTitle'], ['#text', 'connectText']]) { $(id).dataset.i18n = key; $(id).textContent = t(key); }
+  for (const el of out) el.getAnimations().forEach((a) => a.cancel());
+  const rise = { duration: 220, easing: 'cubic-bezier(.2, .8, .2, 1)' };
+  for (const [i, el] of [$('#title'), $('#text'), $('#address')].entries()) {
+    el.animate([{ opacity: 0, transform: 'translateY(5px)' }, { opacity: 1, transform: 'none' }], { ...rise, delay: i * 40, fill: 'backwards' });
+  }
   $('#address').select(); $('#address').focus();
-  fitWindow();
+  fitWindow({ ease: true });
 });
+// (connected already, another is connected to only once that one's disconnected: no finding others meanwhile)
+if (settings.server) $('#explore').hidden = true;
 // finding one: the explore page (tabcat servers on this network and tailnet), where each connects from
 $('#explore').addEventListener('click', async () => {
   await chrome.tabs.create({ url: 'https://tabcat.ghyeok.com/explore' }).catch(() => {});

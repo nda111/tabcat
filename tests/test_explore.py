@@ -66,6 +66,13 @@ with sync_playwright() as p:
     check(len(got) == 1 and got[0]['base'] == f'http://127.0.0.1:{SPORT}' and got[0]['version'] == __version__, f'the extension asked: what answered as tabcat ({got})')
     d.select_option('#doc-lang', 'ko'); settle(d)
     check('서버' in d.inner_text('#ex-status-text') and d.inner_text('#ex-again') == '다시 찾기', f"in another language ({d.inner_text('#ex-status-text')!r})")
+    # connected to a server: another is connected to once it's disconnected (said, Connect greyed)
+    sw.evaluate("chrome.storage.local.get('tabcat:settings').then(r => chrome.storage.local.set({ 'tabcat:settings': { ...(r['tabcat:settings'] || {}), server: 'http://some.server:8090' } }))")
+    d.goto(f'{URL}explore.html?hosts=127.0.0.1:{SPORT}&lang=en'); d.wait_for_selector('#ex-list .way', timeout=15000)
+    check(until(lambda: d.is_visible('#ex-install') and 'some.server:8090' in d.inner_text('#ex-install') and 'disconnect' in d.inner_text('#ex-install')),
+          f"connected: disconnect first, it says ({d.inner_text('#ex-install')!r})")
+    check(d.locator('.ex-connect').first.is_disabled(), 'and Connect is greyed')
+    sw.evaluate("chrome.storage.local.get('tabcat:settings').then(r => chrome.storage.local.set({ 'tabcat:settings': { ...r['tabcat:settings'], server: null } }))")
     # without tabcat: installing it is said, and each server opens (no Connect)
     bare = p.chromium.launch(); b = bare.new_page()
     b.goto(f'{URL}explore.html?hosts=127.0.0.1:{SPORT}&lang=en'); b.wait_for_selector('#ex-list .way', timeout=15000)

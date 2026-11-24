@@ -9,6 +9,7 @@ What changed in each release of the tabcat extension (the server's: [server/CHAN
 - Links opened from the dashboard open in the window it's in now, not the one it was in before you brought it over.
 - **The dashboard comes with you**: bring another browser window to the front and the pinned dashboard moves there (the tab you're on stays shown). There's only ever one: a second pinned dashboard closes.
 - A page on this computer (localhost) not allowed is asked about once: closed without allowing, the window doesn't come back as its pages load or the extension wakes up, until you click **Ask again** on the page. A tabcat server running on this computer is offered **Connect** there instead of Allow (allowed only, it showed the browser's own data, not the server's, with nothing to disconnect).
+- The toolbar button's menu has a **Server** menu: Connect to a server (or Disconnect, or Switch to), and below it **Find servers** (the explore page), greyed while connected. In the connect window, Enter another address turns the question into the form smoothly.
 - **Switch servers in one step**: connected to one server and looking at another's dashboard (which says it isn't connected), the toolbar button's menu says **Switch to** that server, rather than only disconnecting from the one you're on. **Connect to a server** fills in the address of a tabcat server on this computer (localhost) too, as it does for others.
 - A page on this computer you allowed can be allowed no longer: **Stop allowing this page** in its Settings (Data).
 - **Connect from the explore page**: a server found there connects in one click: the connect window asks "Connect to this tabcat server?" about it (another address can still be entered). The connect window has **Find servers nearby** below it, to the explore page.
@@ -21,6 +22,7 @@ Dashboard (live once deployed, no extension update needed):
 - A card dropped at the board's left edge takes the first column, pushing the others right.
 - Adding a link: the name fills in from the site's address ("Overleaf"), until you type your own.
 - **Find servers**: tabcat.ghyeok.com/explore lists the tabcat servers on your network and tailnet, searchable, as it opens. Add your own networks (a campus's) to look in; the extension asks the addresses the page can't.
+- On the explore page, connected to a server already, it says to disconnect first to connect to another (Connect greyed).
 - Emoji search in your language too ("고양이" finds 🐱), whatever the dashboard's language for Korean, Japanese and Chinese letters.
 - Flags in the symbol picker: search "flag" (or "국기"); on Windows, where flags show as two letters, they're drawn from a font of their own.
 - On a server, a dashboard whose sign-in ran out (after a laptop's sleep, say) goes to the sign-in page and says so.
