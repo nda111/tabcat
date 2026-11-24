@@ -4,6 +4,7 @@
 // originAllowed in background.js) and its pages loaded again.
 import * as S from './lib/store.js';
 import { localizePage, applyLook, fitWindow } from './lib/page.js';
+import { t } from './lib/i18n.js';
 
 const $ = (s) => document.querySelector(s);
 const settings = await S.loadSettings();
@@ -17,8 +18,30 @@ $('#go').focus();
 fitWindow(); // (the window as tall as what it holds, in this language)
 addEventListener('keydown', (e) => { if (e.key === 'Escape') window.close(); });
 $('#cancel').addEventListener('click', () => window.close());
+// A tabcat server running here (it says so: /api/hello): what's asked is connecting to it, as the connect window
+// does (allowed only, the page would show the browser's own data, apart from the server, with nothing to disconnect)
+const server = await fetch(`${origin}/api/hello`, { cache: 'no-store', signal: AbortSignal.timeout(1500) })
+  .then((r) => r.ok && r.json()).then((j) => j?.tabcat === true, () => false);
+if (server) {
+  for (const [id, key] of [['#title', 'allowServerTitle'], ['#text', 'allowServerText'], ['#go', 'allowServerButton']]) {
+    $(id).dataset.i18n = key;
+    $(id).textContent = t(key);
+  }
+  document.body.dataset.server = '';
+  fitWindow();
+}
 $('#form').addEventListener('submit', async (e) => {
   e.preventDefault();
-  await chrome.runtime.sendMessage({ cmd: 'allowOrigin', args: { origin } }).catch(() => {});
+  if (!server) {
+    await chrome.runtime.sendMessage({ cmd: 'allowOrigin', args: { origin } }).catch(() => {});
+    return window.close();
+  }
+  // (asked first, straight from the click: only a click may ask; as connect.js does)
+  const say = (key) => { $('#msg').textContent = t(key); $('#msg').classList.add('error'); };
+  const patterns = ['https', 'http'].map((p) => `${p}://${new URL(origin).hostname}/*`);
+  if (!(await chrome.permissions.request({ origins: patterns }).catch(() => false))) return say('connectDenied');
+  $('#go').disabled = true;
+  const r = await chrome.runtime.sendMessage({ cmd: 'connectServer', args: { origin } }).catch((err) => ({ error: String(err?.message || err) }));
+  if (!r || r.error) { $('#go').disabled = false; return say('connectFailed'); }
   window.close();
 });

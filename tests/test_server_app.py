@@ -39,6 +39,12 @@ with sync_playwright() as p:
     plain = ctx.new_page(); plain.goto(f'http://localhost:{harness.PORT}/'); plain.bring_to_front()
     check(until(lambda: (sw.evaluate('__titles') or [''])[-1].startswith('Disconnect')), f"the dashboard alone on localhost: not a server ({sw.evaluate('__titles')[-1:]})")
     loc.close(); plain.close()
+    # asked about a page on this computer: a tabcat server is offered connecting (allowed only, it'd show the
+    # browser's own data, with nothing to disconnect); the dashboard alone, allowing
+    for at, want in ((PORT, 'Connect to this tabcat server?'), (harness.PORT, 'Let this page use tabcat?')):
+        a = ctx.new_page(); a.goto(f"{ext}/allow.html?origin=http%3A%2F%2Flocalhost%3A{at}")
+        check(until(lambda: a.inner_text('.brand') == want), f"the allow window for localhost:{at}: {want!r} ({a.inner_text('.brand')!r}, {a.inner_text('#go')!r})")
+        a.close()
     # the toolbar popup: no saving before the server is set up (and signed in); what to do instead
     def popup():
         pp = ctx.new_page(); pp.goto(sw.url.replace('background.js', 'popup.html'))

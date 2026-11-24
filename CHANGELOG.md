@@ -8,7 +8,7 @@ What changed in each release of the tabcat extension (the server's: [server/CHAN
 - **Open tabcat** (toolbar, shortcut, menu) goes to your server's dashboard whenever you're connected to one.
 - Links opened from the dashboard open in the window it's in now, not the one it was in before you brought it over.
 - **The dashboard comes with you**: bring another browser window to the front and the pinned dashboard moves there (the tab you're on stays shown). There's only ever one: a second pinned dashboard closes.
-- A page on this computer (localhost) not allowed is asked about once: closed without allowing, the window doesn't come back as its pages load or the extension wakes up, until you click **Ask again** on the page.
+- A page on this computer (localhost) not allowed is asked about once: closed without allowing, the window doesn't come back as its pages load or the extension wakes up, until you click **Ask again** on the page. A tabcat server running on this computer is offered **Connect** there instead of Allow (allowed only, it showed the browser's own data, not the server's, with nothing to disconnect).
 - **Switch servers in one step**: connected to one server and looking at another's dashboard (which says it isn't connected), the toolbar button's menu says **Switch to** that server, rather than only disconnecting from the one you're on. **Connect to a server** fills in the address of a tabcat server on this computer (localhost) too, as it does for others.
 - **Connect from the explore page**: a server found there connects in one click (the connect window opens with its address in).
 

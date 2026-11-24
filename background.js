@@ -1080,6 +1080,9 @@ async function connectServer({ origin }) {
   if (before === origin) { await openDashboard(); return true; }
   if (before && new URL(before).hostname !== new URL(origin).hostname) await chrome.permissions.remove({ origins: hostPatterns(before) }).catch(() => {});
   await linkServer(origin);
+  // (a server on this computer allowed before only as a page: it's the server now; disconnected, it's asked about again)
+  const allowed = (await chrome.storage.local.get(ALLOWED_KEY))[ALLOWED_KEY] || [];
+  if (allowed.includes(origin)) await chrome.storage.local.set({ [ALLOWED_KEY]: allowed.filter((o) => o !== origin) });
   const { serverUser } = await S.loadSettings();
   await switchSpace(before ? spaceName(before, serverUser) : 'local', origin);
   await S.saveSettings({ server: origin, serverUser: null, dashboardUrl: `${origin}/` });
