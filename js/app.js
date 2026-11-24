@@ -5297,16 +5297,38 @@ function supportedBrowser() {
   return chromium && !mobile && !samsung;
 }
 
+// The extension from the Chrome Web Store (Whale and the other Chromium browsers install it from there too): a page
+// it hasn't linked up with can still tell it's installed, by loading the little picture it lets any page load
+// (see manifest.json), and open its connect window, asking about this page's own address
+const STORE_ID = 'ojkddimicblompbmfelkfocpgmeflaib';
+const extensionInstalled = () => new Promise((done) => {
+  const img = new Image();
+  img.onload = () => done(true);
+  img.onerror = () => done(false);
+  setTimeout(() => done(false), 1500);
+  img.src = `chrome-extension://${STORE_ID}/icons/icon16.png`;
+});
 function showNoExtension() {
   $('#no-ext').hidden = false;
-  // on the user's own server (not tabcat.ghyeok.com, nor this computer), the second step is connecting the
-  // extension to it (rather than reloading: connecting loads the page again itself)
+  // on the user's own server (not tabcat.ghyeok.com, nor this computer): tabcat installed, connecting to it is
+  // asked here; not, installing it is all that's said (installed by hand, a copy the page can't tell is there:
+  // a line says how to connect)
   const own = !['tabcat.ghyeok.com', 'localhost', '127.0.0.1'].includes(location.hostname);
-  // (there, what's missing is the link to the server: the extension's install is step one)
-  $('#no-ext-title').dataset.i18n = own ? 'noext.serverTitle' : 'noext.title';
-  $('#no-ext-step2').dataset.i18n = own ? 'noext.connect' : 'noext.step3';
-  for (const el of [$('#no-ext-title'), $('#no-ext-step2')]) el.textContent = t(el.dataset.i18n);
+  if (!own) return;
+  $('#no-ext-already').hidden = false;
+  extensionInstalled().then((here) => {
+    if (!here) return;
+    const card = $('#no-ext .no-ext-card');
+    for (const el of card.querySelectorAll(':scope > p, :scope > ol, :scope > menu')) el.hidden = true;
+    $('#no-ext-server').hidden = false;
+    $('#no-ext-origin').textContent = location.host;
+    $('#no-ext-title').dataset.i18n = 'noext.askTitle';
+    $('#no-ext-title').textContent = t('noext.askTitle');
+  });
 }
+$('#no-ext-connect').addEventListener('click', () => {
+  window.open(`chrome-extension://${STORE_ID}/connect.html?address=${encodeURIComponent(location.origin)}`, 'tabcat-connect', 'popup,width=440,height=300');
+});
 // A page on this computer the user hasn't let use tabcat yet: the extension asked, in a window of its own (allow.html),
 // and answers nothing else meanwhile. Said here (not an empty board); allowed, the extension loads this page again.
 function showNotAllowed() {

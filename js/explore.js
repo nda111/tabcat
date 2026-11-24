@@ -133,6 +133,8 @@ async function look() {
   servers.clear(); tried = 0; total = 0; busy = true; note = null;
   draw();
   ext ??= await B.connect(800);
+  extKnown = true;
+  installNote();
   if (mine !== run) return;
   const step = () => { tried++; status(); };
   const bases = (hosts) => hosts.flatMap((h) => (/:\d+$/.test(h) ? [h] : PORTS.map((p) => `${h}:${p}`))).map((h) => (/^https?:\/\//.test(h) ? h : `http://${h}`));
@@ -201,6 +203,14 @@ function status() {
   box.textContent = say;
   box.classList.toggle('bad', note === 'denied');
 }
+const canConnect = () => !!ext?.features?.includes('openConnect');
+// no tabcat (or one too old to connect from here): installing it is what's said, above the list
+let extKnown = false;
+function installNote() {
+  const tx = t();
+  $('#ex-install').hidden = !extKnown || canConnect(); // (said once it's known: not before the extension's had a chance to answer)
+  $('#ex-install').innerHTML = `${esc(tx.install)} <a href="https://chromewebstore.google.com/detail/tabcat/ojkddimicblompbmfelkfocpgmeflaib" target="_blank" rel="noopener">${esc(tx.installLink)}</a>`;
+}
 function draw(fresh = null) {
   const tx = t();
   const q = $('#ex-search').value.trim().toLowerCase();
@@ -213,8 +223,10 @@ function draw(fresh = null) {
       + `<h2 class="way-title">${esc(s.name)}${s.version ? `<span class="ex-version">${esc(fill(tx.version, { v: s.version }))}</span>` : ''}</h2>`
       + `<ul class="way-tags">${tags.map((g) => `<li>${esc(g)}</li>`).join('')}</ul>`
       + `<ul class="ex-where">${s.where.map((w) => `<li>${esc(w.url)}</li>`).join('')}</ul>`
-      + `<div class="way-actions"><a class="btn primary" href="${esc(go)}/" target="_blank" rel="noopener">${esc(tx.open)}${iconSvg('open', 13)}</a>`
-      + (ext?.features?.includes('openConnect') ? `<button type="button" class="btn ex-connect" data-url="${esc(go)}">${esc(tx.connect)}</button>` : '')
+      // (with tabcat installed, connecting is the one to click: it asks once, in tabcat's own window)
+      + `<div class="way-actions">`
+      + (canConnect() ? `<button type="button" class="btn primary ex-connect" data-url="${esc(go)}">${esc(tx.connect)}</button>` : '')
+      + `<a class="btn${canConnect() ? '' : ' primary'}" href="${esc(go)}/" target="_blank" rel="noopener">${esc(tx.open)}${iconSvg('open', 13)}</a>`
       + '</div></div></div></article>';
   });
   const none = servers.size && cards.every((c) => c.includes(' hidden '));
@@ -293,6 +305,7 @@ pick.addEventListener('change', () => {
   url.searchParams.set('lang', pick.value);
   history.replaceState(null, '', url);
   words();
+  installNote();
 });
 words();
 scrollFeel(document.documentElement, { inner: true });

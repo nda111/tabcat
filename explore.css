@@ -29,3 +29,7 @@
 .ex-nets li { display: inline-flex; align-items: center; gap: 4px; padding: 2px 4px 2px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--panel); font: 12px/1.6 ui-monospace, Menlo, Consolas, monospace; }
 .ex-nets button { display: grid; place-items: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--muted); cursor: pointer; }
 .ex-nets button:hover { background: var(--panel-2); color: var(--text); }
+
+/* no tabcat here: install it, to connect from this page */
+.ex-install { margin: 0 0 18px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--panel); }
+.ex-install a { color: var(--accent); font-weight: 600; }

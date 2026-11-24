@@ -937,6 +937,10 @@ dialog .field-label { display: block; font-weight: 600; }
 .no-ext-card h2 { margin: 0 0 6px; }
 .no-ext-card ol { padding-left: 20px; }
 .no-ext-card li { margin-bottom: 6px; }
+.no-ext-origin { margin: 4px 0 10px; font-weight: 600; overflow-wrap: anywhere; }
+/* connect to this server, and below it, find another (the explore page) */
+.no-ext-actions { display: flex; flex-direction: column; align-items: stretch; gap: 8px; margin-top: 16px; }
+.no-ext-actions .btn { justify-content: center; text-align: center; text-decoration: none; }
 /* Recently deleted: a row per deleted thing (its symbol, name, where it was and when), Restore and delete for good */
 #trash { width: 520px; }
 .trash-note { margin: -6px 0 12px; }
