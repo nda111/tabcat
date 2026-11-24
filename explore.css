@@ -20,6 +20,10 @@
 .ex-where { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; padding: 0; list-style: none; }
 .ex-where li { font: 12px/1.4 ui-monospace, Menlo, Consolas, monospace; padding: 2px 8px; border-radius: 6px; background: var(--panel-2); border: 1px solid var(--border); color: var(--muted); }
 .ex-where li:first-child { color: var(--text); }
+/* each address opens it, in a tab of its own */
+.ex-where a { color: inherit; text-decoration: none; }
+.ex-where li { transition: border-color .16s ease, background-color .16s ease, color .16s ease; }
+.ex-where li:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); color: var(--accent); }
 .ex-version { font-weight: 400; color: var(--muted); font-size: 12px; }
 .way[hidden] { display: none; }
 .ex-add { margin: 20px 2px 8px; }

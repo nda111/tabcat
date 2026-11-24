@@ -102,13 +102,25 @@ async function permission() {
   return null;
 }
 
+// A server's addresses, nearest first (the first is the one Open and Connect use): this computer's, the local
+// network's (tabcat.local, then its addresses), the tailnet's; within each, https before http, a name before numbers,
+// numbers in order (192.168.0.9 before 192.168.0.10)
+const NEAR = { here: 0, mdns: 1, lan: 2, net: 2, added: 2, tailnet: 3 };
+const ipKey = (host) => (/^\d+(\.\d+){3}$/.test(host) ? host.split('.').map((n) => n.padStart(3, '0')).join('.') : null);
+function byAddress(a, b) {
+  const ua = new URL(a.url), ub = new URL(b.url);
+  const ka = ipKey(ua.hostname), kb = ipKey(ub.hostname);
+  return (NEAR[a.src] ?? 2) - (NEAR[b.src] ?? 2)
+    || (ub.protocol === 'https:') - (ua.protocol === 'https:')
+    || (ka != null) - (kb != null)
+    || (ka ?? ua.hostname).localeCompare(kb ?? ub.hostname)
+    || (+ua.port || 0) - (+ub.port || 0);
+}
 function found(info, url, src) {
   const key = (info.name || url).toLowerCase();
   const s = servers.get(key) || { name: info.name || new URL(url).host, version: info.version || '', where: [] };
   if (!s.where.some((w) => w.url === url)) s.where.push({ url, src });
-  // (the address to open first: its tailnet HTTPS one, then the local network's, tabcat.local, this computer's)
-  const rank = { tailnet: 0, lan: 1, net: 1, added: 1, mdns: 2, here: 3 };
-  s.where.sort((a, b) => (a.url.startsWith('https:') ? -1 : 0) - (b.url.startsWith('https:') ? -1 : 0) || rank[a.src] - rank[b.src]);
+  s.where.sort(byAddress);
   const fresh = !servers.has(key);
   servers.set(key, s);
   draw(fresh ? key : null);
@@ -245,7 +257,7 @@ function draw(fresh = null) {
       + `<div class="way-head"><span class="way-icon">${iconSvg('server', 20)}</span><div class="way-body">`
       + `<h2 class="way-title">${esc(s.name)}${s.version ? `<span class="ex-version">${esc(fill(tx.version, { v: s.version }))}</span>` : ''}</h2>`
       + `<ul class="way-tags">${tags.map((g) => `<li>${esc(g)}</li>`).join('')}</ul>`
-      + `<ul class="ex-where">${s.where.map((w) => `<li>${esc(w.url)}</li>`).join('')}</ul>`
+      + `<ul class="ex-where">${s.where.map((w) => `<li><a href="${esc(w.url)}/" target="_blank" rel="noopener">${esc(w.url)}</a></li>`).join('')}</ul>`
       // (with tabcat installed, connecting is the one to click: it asks once, in tabcat's own window)
       + `<div class="way-actions">`
       + (canConnect() ? `<button type="button" class="btn primary ex-connect" data-url="${esc(go)}"${ext.server ? ' disabled' : ''}>${esc(tx.connect)}</button>` : '')
