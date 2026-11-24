@@ -22,6 +22,7 @@ Dashboard (live once deployed, no extension update needed):
 - Moving a card, link or category to another category or workspace, it flies there (and back when undone).
 - Holding a dragged card over a category's tab or a workspace for a second opens it, to drop it exactly where you want.
 - A card dropped at the board's left edge takes the first column, pushing the others right.
+- In an empty category, its New group card glides to its new size as the number of columns changes, as cards do.
 - Adding a link: the name fills in from the site's address ("Overleaf"), until you type your own.
 - **Find servers**: tabcat.ghyeok.com/explore lists the tabcat servers on your network and tailnet, searchable, as it opens. Add your own networks (a campus's) to look in; the extension asks the addresses the page can't.
 - The explore page's Connect works on a page on this computer not allowed (the explore page your server serves, say): opening the connect window is for any page, as it asks you itself.

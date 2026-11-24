@@ -21,6 +21,7 @@ python tests/test_tab_groups.py  # one
 | `test_look.py` | the logo in the accent colour, the logo symbol, symbol picking with Enter, flags, folder indent |
 | `test_column_edge.py` | a card dropped at the board's left edge: the first column, the others shifted right |
 | `test_travel.py` | moved to another category or workspace: it flies there, and back when undone; held over a tab while dragging, it opens |
+| `test_empty_columns.py` | an empty category, the columns changed: its New group card glides to its new size |
 | `test_explore.py` | the explore page: servers found, searched, Connect, an address checked by hand |
 | `test_local_server.py` | a server at localhost: connected, its dashboard has the Account button (the dashboard alone there, none) |
 | `test_link_name.py` | adding a link: its name follows the address (the site's name) until typed by hand |
