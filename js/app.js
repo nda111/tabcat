@@ -4145,6 +4145,7 @@ for (const input of document.querySelectorAll('#settings-form input[type=number]
 // typed into is left alone.)
 function fillSettings(s = settings) {
   const f = $('#settings-form');
+  $('#forget-row').hidden = !(extFeatures.has('forgetPage') && ['localhost', '127.0.0.1'].includes(location.hostname) && extServer !== location.origin);
   const typing = document.activeElement;
   const set = (el, k, v) => { if (el !== typing && el[k] !== v) el[k] = v; };
   set(f.closeOnSave, 'checked', s.closeOnSave);
@@ -4570,6 +4571,11 @@ const SETTINGS_IO = {
 // Settings > Data > Reset settings: every option above back to its default (after asking; the data is
 // not touched)
 const SETTINGS_DEFAULTS = { language: 'auto', closeOnSave: true, groupTabs: true, checkUpdates: true, autoSuspendMinutes: 0, theme: 'auto', accent: 'purple', columns: 5 };
+// (a page on this computer: allowed no longer, it loads again, saying so, with Ask again)
+$('#btn-forget-page').addEventListener('click', async () => {
+  if (!(await confirmDialog({ title: t('forget.title'), text: t('forget.text', { origin: location.origin }), ok: t('forget.ok'), danger: true }))) return;
+  await run(B.call('forgetPage'));
+});
 $('#btn-reset-settings').addEventListener('click', async () => {
   if (!(await confirmDialog({ title: t('reset.title'), text: t('reset.text'), ok: t('reset.ok'), danger: true }))) return;
   const s = await run(B.call('saveSettings', SETTINGS_DEFAULTS));
