@@ -22,6 +22,25 @@ const pick = (e) => ({ unicode: e.unicode, name: e.annotation || e.name || '' })
 const FLAGS = /^(flags?|국기|깃발|旗|国旗|旗帜|banderas?|flaggen?|drapeaux?|bandeiras?)$/i;
 const FLAG_GROUP = 9;
 
+// Countries as people call them, where the emoji data names them otherwise ("한국": 대한민국, "미국": 미합중국…):
+// typed in full or begun (two letters on), the flag comes first
+const ALIASES = {
+  '🇰🇷': ['한국', '남한', '코리아', 'korea', 'south korea', '韓国', '韩国', 'corea', 'corée', 'coreia', 'südkorea'],
+  '🇰🇵': ['북한', 'north korea', '北朝鮮', '朝鲜'],
+  '🇺🇸': ['미국', 'usa', 'america', 'united states', 'アメリカ', '美国', 'eeuu', 'estados unidos', 'amérique', 'amerika'],
+  '🇬🇧': ['영국', 'uk', 'britain', 'england', 'イギリス', '英国', 'reino unido', 'royaume-uni', 'großbritannien'],
+  '🇯🇵': ['일본', 'japan', '日本'],
+  '🇨🇳': ['중국', 'china', '中国'],
+  '🇹🇼': ['대만', 'taiwan', '台湾'],
+  '🇩🇪': ['독일', 'germany', 'deutschland', 'ドイツ', '德国'],
+  '🇫🇷': ['프랑스', 'france', 'フランス', '法国'],
+};
+const aliased = (query) => {
+  const q = query.trim().toLowerCase();
+  if ([...q].length < 2) return [];
+  return Object.entries(ALIASES).filter(([, names]) => names.some((n) => n.startsWith(q))).map(([unicode]) => unicode);
+};
+
 // In English and the dashboard's language (`lang`), what's found in its own language first
 export async function searchEmoji(query, limit = 80, lang = 'en') {
   if (FLAGS.test(query.trim())) return (await (await db()).getEmojiByGroup(FLAG_GROUP)).filter((e) => e.unicode).map(pick);
@@ -36,8 +55,9 @@ export async function searchEmoji(query, limit = 80, lang = 'en') {
     ...[...locales].map((l) => db(l).then((d) => d.getEmojiBySearchQuery(query)).catch(() => [])),
     db().then((d) => d.getEmojiBySearchQuery(query)),
   ]);
+  const flags = await Promise.all(aliased(query).map((u) => db().then((d) => d.getEmojiByUnicodeOrName(u)).catch(() => null)));
   const seen = new Set();
-  const found = lists.flat().filter((e) => e.unicode && !seen.has(e.unicode) && seen.add(e.unicode));
+  const found = [...flags.filter(Boolean), ...lists.flat()].filter((e) => e.unicode && !seen.has(e.unicode) && seen.add(e.unicode));
   return found.filter((e) => e.unicode).slice(0, limit).map(pick);
 }
 

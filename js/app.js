@@ -444,7 +444,7 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => {
   const root = document.documentElement;
   if (settings.theme !== 'auto' || root.dataset.theme || !document.startViewTransition) return;
   root.dataset.theme = e.matches ? 'light' : 'dark';
-  document.startViewTransition(() => { delete root.dataset.theme; }).ready.catch(() => {});
+  { const vt = document.startViewTransition(() => { delete root.dataset.theme; }); vt.ready.catch(() => {}); vt.finished.catch(() => {}); }
 });
 
 const currentWs = () => state.workspaces.find((w) => w.id === ui.ws) || state.workspaces[0] || null;
@@ -2489,7 +2489,31 @@ function symbolField(label, input, err, blankIcon = null) {
     input.classList.toggle('letter', T.isLetterSymbol(input.value));
     for (const b of grid.children) b.classList.toggle('selected', b.dataset.emoji === input.value);
   }
+  // A new list (a search, or back to the defaults): those in both slide to their new places, new ones pop in, those
+  // gone fade out where they were (copies laid over the grid), as the board's cards move (see animateMoves)
+  let shown = false;
   function show(list, note = '') {
+    const before = new Map();
+    if (shown && grid.isConnected) {
+      const box = grid.getBoundingClientRect();
+      for (const b of grid.children) {
+        const r = b.getBoundingClientRect();
+        if (r.bottom > box.top && r.top < box.bottom) before.set(b.dataset.emoji, { el: b, r });
+      }
+    }
+    const area = grid.parentElement;
+    const next = new Set(list.map((e) => e.unicode));
+    for (const [emoji, { el, r }] of before) {
+      if (next.has(emoji) || !area) continue;
+      const a = area.getBoundingClientRect();
+      const ghost = el.cloneNode(true);
+      ghost.classList.add('emoji-leaving');
+      Object.assign(ghost.style, { left: `${r.left - a.left}px`, top: `${r.top - a.top}px`, width: `${r.width}px`, height: `${r.height}px` });
+      area.append(ghost);
+      ghost.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.6)' }], { duration: 160, easing: 'ease-in', fill: 'forwards' })
+        .finished.catch(() => {}).then(() => ghost.remove());
+    }
+    grid.scrollTop = 0;
     grid.replaceChildren(...list.map((e) => h('button', {
       type: 'button', title: e.name || e.unicode, dataset: { emoji: e.unicode }, onclick: () => set(e.unicode),
       // Enter on a symbol (focused by the click that picked it) saves, rather than picking it again
@@ -2497,6 +2521,22 @@ function symbolField(label, input, err, blankIcon = null) {
     }, T.isLetterSymbol(e.unicode) || T.isLogoSymbol(e.unicode) ? symbolEl(e.unicode) : e.unicode)));
     status.textContent = note;
     sync();
+    if (shown && grid.isConnected) {
+      const box = grid.getBoundingClientRect();
+      let fresh = 0;
+      for (const b of grid.children) {
+        const r = b.getBoundingClientRect();
+        if (r.top >= box.bottom) break; // (out of sight below: nothing to show moving)
+        const was = before.get(b.dataset.emoji);
+        if (was) {
+          const dx = was.r.left - r.left, dy = was.r.top - r.top;
+          if (dx || dy) b.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.22, 1, .36, 1)' });
+        } else {
+          b.animate([{ opacity: 0, transform: 'scale(.6)' }, { opacity: 1, transform: 'none' }], { duration: 240, delay: 60 + Math.min(fresh++, 16) * 12, easing: SPRING, fill: 'backwards' });
+        }
+      }
+    }
+    shown = true;
   }
 
   // the logo first, in the accent colour (one: it follows the theme like the rest of the page)
@@ -2543,9 +2583,11 @@ function symbolField(label, input, err, blankIcon = null) {
   input.addEventListener('input', sync);
   showDefaults();
 
+  const area = h('div', { class: 'emoji-area' }, grid, status);
+  scrollFeel(grid, { inner: true }); // (tabcat's own scrollbar, drawn over the grid (in its area); its box stays put)
   // a div, not a label: clicks in the grid must not move focus to the symbol box
   return h('div', { class: 'field' }, h('span', { class: 'field-label' }, t('field.symbolHint', { label })),
-    h('div', { class: 'sym-row' }, wrap, search), h('div', { class: 'emoji-area' }, grid, status));
+    h('div', { class: 'sym-row' }, wrap, search), area);
 }
 
 const ICON_SIZE = 64;
@@ -4303,13 +4345,13 @@ function switchTheme(s) {
       fsVt = null; fsGoing = null;
       root.classList.remove('fs-vt');
       live.forEach((dlg) => { dlg.style.viewTransitionName = ''; dlg.style.viewTransitionClass = ''; });
-    });
+    }).catch(() => {}); // (cut short by the next one: tidied up all the same, nothing else to handle)
     return;
   }
   lookShown = look;
   const swap = () => { settings = s; applyTheme(); };
   // (a transition cut short by the next one rejects `ready`: nothing to handle, the new one takes over)
-  if (changed && document.startViewTransition) document.startViewTransition(swap).ready.catch(() => {});
+  if (changed && document.startViewTransition) { const vt = document.startViewTransition(swap); vt.ready.catch(() => {}); vt.finished.catch(() => {}); }
   else swap();
 }
 
@@ -4358,7 +4400,7 @@ async function switchLang(setting = 'auto', fade = true) {
   vt.finished.finally(() => named.forEach(([el]) => {
     el.style.viewTransitionName = '';
     el.style.viewTransitionClass = '';
-  }));
+  })).catch(() => {}); // (cut short by the next one: tidied up all the same)
 }
 
 // Words on the screen before a change of language: each element with words of its own (not only in what's in it), in
@@ -5316,22 +5358,27 @@ function showNoExtension() {
   // on the user's own server (not tabcat.ghyeok.com, nor this computer): tabcat installed, connecting to it is
   // all that's asked here; not, installing it is all that's said (the card shown once it's known which)
   const own = !['tabcat.ghyeok.com', 'localhost', '127.0.0.1'].includes(location.hostname);
-  if (!own) return;
-  const card = $('#no-ext .no-ext-card');
-  card.style.visibility = 'hidden';
-  extensionInstalled().then((id) => {
-    card.style.visibility = '';
-    if (!id) return;
-    installedId = id;
-    for (const el of card.querySelectorAll(':scope > p, :scope > ol, :scope > menu')) el.hidden = true;
-    $('#no-ext-server').hidden = false;
-    $('#no-ext-origin').textContent = location.host;
-    $('#no-ext-title').dataset.i18n = 'noext.askTitle';
-    $('#no-ext-title').textContent = t('noext.askTitle');
-  });
+  if (!own) return Promise.resolve();
+  // (known before the page shows: it opens on what it says, rising in as every opening does)
+  return extensionInstalled().then((id) => { if (id) showServerAsk(id); });
 }
+// Use tabcat on this server? (a server of the user's own, tabcat installed, not connected to it: as it's first come
+// to, and as it's left disconnected) Connect to this server, or find another
+function showServerAsk(id) {
+  installedId = id;
+  $('#no-ext').hidden = false;
+  const card = $('#no-ext .no-ext-card');
+  for (const el of card.querySelectorAll(':scope > p, :scope > ol, :scope > menu')) el.hidden = true;
+  $('#no-ext-server').hidden = false;
+  $('#no-ext-origin').textContent = location.host;
+  $('#no-ext-title').dataset.i18n = 'noext.askTitle';
+  $('#no-ext-title').textContent = t('noext.askTitle');
+}
+// (a tabcat server serving this page, on this computer: it says so at its own address, any version)
+const serverHere = () => fetch('/api/server', { cache: 'no-store' }).then((r) => r.ok && r.json()).then((j) => j?.tabcat === true, () => false);
 $('#no-ext-connect').addEventListener('click', () => {
-  window.open(`chrome-extension://${installedId}/connect.html?address=${encodeURIComponent(location.origin)}`, 'tabcat-connect', `popup,width=440,height=300,left=${Math.round(screenX + (outerWidth - 440) / 2)},top=${Math.round(screenY + (outerHeight - 300) / 2)}`) // (centred on this window);
+  // (centred on this window)
+  window.open(`chrome-extension://${installedId}/connect.html?address=${encodeURIComponent(location.origin)}`, 'tabcat-connect', `popup,width=440,height=300,left=${Math.round(screenX + (outerWidth - 440) / 2)},top=${Math.round(screenY + (outerHeight - 300) / 2)}`);
 });
 // A page on this computer the user hasn't let use tabcat yet: the extension asked, in a window of its own (allow.html),
 // and answers nothing else meanwhile. Said here (not an empty board); allowed, the extension loads this page again.
@@ -5432,6 +5479,12 @@ async function init() {
     void document.body.offsetWidth;
     const spun = +getComputedStyle(boot).opacity;
     root.classList.remove('booting');
+    // (reloaded, but onto something else than it showed (the board, now asking to connect: disconnected, say): it
+    // opens all the same, as coming to it)
+    const showing = ['#no-ext-server', '#no-ext-allow', '#no-ext', '#no-browser', '#elsewhere'].find((sel) => { const el = $(sel); return el && !el.hidden; }) || 'board';
+    let was = null;
+    try { was = sessionStorage.getItem('tabcat:showing'); sessionStorage.setItem('tabcat:showing', showing); } catch { /* storage unavailable */ }
+    if (was !== showing) root.classList.remove('reloaded');
     if (!root.classList.contains('reloaded')) { // (reloaded: no opening, see index.html)
       root.classList.add('opening');
       setTimeout(() => root.classList.remove('opening'), 700);
@@ -5451,7 +5504,7 @@ async function init() {
   // within half a second means it isn't there)
   const ext = await B.connect(500);
   if (!ext) {
-    showNoExtension();
+    await showNoExtension();
     show();
     // the extension may still answer (late, or loaded since): keep asking, and open the board when it does
     let started = false;
@@ -5461,7 +5514,10 @@ async function init() {
   }
   if (['localhost', '127.0.0.1'].includes(location.hostname)
     && await B.call('getSettings').then(() => false, (e) => e.message === 'not-allowed')) {
-    showNotAllowed();
+    // (a tabcat server on this computer, not connected to (never yet, or disconnected since): as anyone first
+    // coming to it, use tabcat on this server? Else a page asking to be allowed)
+    if (ext.extensionId && await serverHere()) showServerAsk(ext.extensionId);
+    else showNotAllowed();
     return show();
   }
   // (shown once the board's drawn: it rises in whole, not empty and then filled)

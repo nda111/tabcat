@@ -867,9 +867,10 @@ dialog input.emoji-search { flex: 1; min-width: 0; }
 /* the symbols' area keeps its size whatever a search finds (a few, none, still looking): the dialog doesn't jump;
    what's said (nothing found, offline) shows in it, over the empty grid */
 .emoji-area { position: relative; margin-top: 6px; }
+.emoji-area .emoji-leaving { position: absolute; margin: 0; pointer-events: none; z-index: 1; border: 0; border-radius: 6px; background: transparent; font-size: 20px; padding: 0; } /* (a symbol leaving: as the grid draws it) */
 .emoji-grid {
   display: grid; grid-template-columns: repeat(auto-fill, minmax(34px, 1fr)); grid-auto-rows: 34px; align-content: start; gap: 2px;
-  height: 156px; overflow-y: auto; padding: 2px; box-sizing: border-box;
+  height: 156px; overflow: hidden auto; padding: 2px; box-sizing: border-box; /* (up and down only: nothing sideways) */
 }
 .emoji-grid button {
   height: 34px; border: 0; border-radius: 6px; background: transparent; cursor: pointer; font-size: 20px; padding: 0;
@@ -1461,3 +1462,6 @@ body.ws-collapsed .ws-split { margin: 8px 4px 2px 6px; padding: 9px 0 8px 8px; }
 body.viewing :is(#board .edits, #board .add-group, #board .tools-split, #cat-bar .cat-add) { display: none !important; }
 body.viewing #board .gap-slot { visibility: hidden; pointer-events: none; } /* (their room kept: the space between the cards) */
 body.viewing #board .note { cursor: default; }
+
+/* selected text: in the theme's accent, not the browser's blue (the text keeps its own colour) */
+::selection { background: color-mix(in srgb, var(--accent) 30%, transparent); }
