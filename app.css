@@ -908,6 +908,18 @@ dialog .field-label { display: block; font-weight: 600; }
 #confirm { width: 380px; }
 #confirm-text { margin: 0; color: var(--muted); white-space: pre-line; }
 .btn.primary.danger { background: var(--danger); border-color: var(--danger); }
+/* the accent's own buttons answer the pointer too (their colour set over .btn's hover): a shade deeper (lighter in dark),
+   a soft glow under them; pressed, they give a little */
+.btn.primary:is(:hover, .hover):not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 84%, var(--text)); border-color: color-mix(in srgb, var(--accent) 84%, var(--text));
+  box-shadow: 0 2px 10px color-mix(in srgb, var(--accent) 32%, transparent);
+}
+.btn.primary.danger:is(:hover, .hover):not(:disabled) {
+  background: color-mix(in srgb, var(--danger) 84%, var(--text)); border-color: color-mix(in srgb, var(--danger) 84%, var(--text));
+  box-shadow: 0 2px 10px color-mix(in srgb, var(--danger) 30%, transparent);
+}
+.btn { transition: background-color .16s ease, color .16s ease, border-color .16s ease, opacity .16s ease, box-shadow .16s ease, scale .12s ease; }
+.btn:active:not(:disabled) { scale: .97; }
 .ctx-menu hr { border: 0; border-top: 1px solid var(--border); margin: 4px 0; }
 
 #toast {
