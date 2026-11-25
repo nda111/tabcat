@@ -23,6 +23,7 @@ python tests/test_tab_groups.py  # one
 | `test_travel.py` | moved to another category or workspace: it flies there, and back when undone; held over a tab while dragging, it opens |
 | `test_empty_columns.py` | an empty category, the columns changed: its New group card glides to its new size |
 | `test_explore.py` | the explore page: servers found, searched, Connect, an address checked by hand |
+| `test_lone_dashboard.py` | a window left with the dashboard alone closes (its last tab closed, or dragged away: pinned, the dashboard goes along); not when tabcat closed them |
 | `test_local_server.py` | a server at localhost: connected, its dashboard has the Account button (the dashboard alone there, none) |
 | `test_link_name.py` | adding a link: its name follows the address (the site's name) until typed by hand |
 | `test_history.py` | one undo / redo history across open dashboards |

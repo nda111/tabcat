@@ -67,7 +67,7 @@ function buildMenus() {
 
 // Closes tabs (or a whole window), remembered: undo opens them again where they were. Returns the
 // history entry's id (for the dashboard's toast), or true when there was nothing to remember.
-async function closeTabs(tabs, what, close = () => chrome.tabs.remove(tabs.map((t) => t.id))) {
+async function closeTabs(tabs, what, close = () => chrome.tabs.remove(A.ours(tabs.map((t) => t.id)))) {
   const keep = tabs.filter((t) => (t.url || t.pendingUrl) && !A.isDashboard(t.url || t.pendingUrl));
   const closed = await A.tabInfos(keep);
   await close();
@@ -202,7 +202,7 @@ async function retirePinnedDashboards() {
     const tabs = (await chrome.tabs.query({ pinned: true })).filter(isDashTab);
     for (const t of tabs.filter((t) => t.active)) await chrome.tabs.update(t.id, { pinned: false }).catch(() => {});
     const rest = tabs.filter((t) => !t.active).map((t) => t.id);
-    if (rest.length) await chrome.tabs.remove(rest).catch(() => {});
+    if (rest.length) await chrome.tabs.remove(A.ours(rest)).catch(() => {});
   }
   const { pinDashboard, ...kept } = s;
   await chrome.storage.local.set({ [S.SETTINGS_KEY]: kept });
@@ -261,7 +261,7 @@ async function followFocus(windowId) {
   const keep = dashes.find((t) => t.windowId === windowId) || dashes.find((t) => t.active) || dashes[0];
   const editing = await editingTabs();
   const extra = dashes.filter((t) => t !== keep && !editing.has(t.id)).map((t) => t.id);
-  if (extra.length) await chrome.tabs.remove(extra).catch(() => {});
+  if (extra.length) await chrome.tabs.remove(A.ours(extra)).catch(() => {});
   if (keep.windowId === windowId || tabs.filter((t) => t.windowId === keep.windowId).length < 2) return;
   for (let i = 0; i < 5; i++) { // (a tab being dragged meanwhile: tabs can't move, a moment later)
     if (await chrome.tabs.move(keep.id, { windowId, index: 0 }).then(() => true, () => false)) break;
@@ -302,6 +302,35 @@ chrome.tabs.onMoved.addListener((id, { windowId }) => keepDashboardFirst(windowI
 chrome.tabs.onAttached.addListener((id, { newWindowId }) => keepDashboardFirst(newWindowId));
 chrome.tabs.onUpdated.addListener((id, change, tab) => { if ('pinned' in change) keepDashboardFirst(tab.windowId); });
 chrome.tabs.onCreated.addListener((tab) => { if (tab.pinned) keepDashboardFirst(tab.windowId); });
+// A window left holding the dashboard alone (its other tabs closed, or dragged away) closes, as one left with no
+// tab does; pinned, the dashboard goes along to the window a tab was dragged to. Not one left so by tabcat (saved
+// and closed from the dashboard, say: you're looking at it), nor one where it's being edited in, nor the
+// installed app's window.
+async function closeLoneDashboard(windowId, dragged = null) {
+  A.setDashboardUrl((await S.loadSettings()).dashboardUrl);
+  // (what else goes with it, closed or moved too, gone by then; a tab dragged away: until it's dropped, tabs can't
+  // move. Each time, looked at again: dragged back, say, the window isn't alone any more)
+  for (let i = 0; i < 15; i++) {
+    await new Promise((r) => setTimeout(r, i ? 200 : 300));
+    const win = await chrome.windows.get(windowId, { populate: true }).catch(() => null);
+    if (!win || win.type !== 'normal' || win.tabs.length !== 1) return;
+    const [dash] = win.tabs;
+    if (!isDashTab(dash) || (await editingTabs()).has(dash.id)) return;
+    const to = dragged == null ? null : (await chrome.tabs.get(dragged).catch(() => null))?.windowId;
+    if (to == null || to === windowId || !(await pinning())) return void chrome.windows.remove(windowId).catch(() => {});
+    if (await chrome.tabs.move(dash.id, { windowId: to, index: 0 }).then(() => true, () => false)) {
+      await chrome.tabs.update(dash.id, { pinned: true }).catch(() => {});
+      return;
+    }
+  }
+  await chrome.windows.remove(windowId).catch(() => {});
+}
+chrome.tabs.onRemoved.addListener((tabId, { windowId, isWindowClosing }) => {
+  if (!isWindowClosing && !A.byTabcat.has(tabId)) closeLoneDashboard(windowId).catch(() => {});
+});
+chrome.tabs.onDetached.addListener((tabId, { oldWindowId }) => {
+  if (!A.byTabcat.has(tabId)) closeLoneDashboard(oldWindowId, tabId).catch(() => {});
+});
 // The window to bring it to: the tab's, unless that has no tab strip (a popup): the last browser window
 async function windowFor(tab) {
   if (tab && (await chrome.windows.get(tab.windowId)).type === 'normal') return tab.windowId;
@@ -356,7 +385,7 @@ chrome.tabs.onUpdated.addListener((tabId, change, tab) => {
       return;
     }
     await dashboardHere(tab.windowId, tabId);
-    if (wasNew) return void chrome.tabs.remove(tabId);
+    if (wasNew) return void chrome.tabs.remove(A.ours([tabId]));
     // (the visit is reported as it starts: there is a page to go back to only once it commits)
     let back = false;
     for (let i = 0; i < 15 && !back; i++) {
@@ -364,7 +393,7 @@ chrome.tabs.onUpdated.addListener((tabId, change, tab) => {
       if (!back) await new Promise((r) => setTimeout(r, 100));
     }
     if (back) await chrome.storage.session.set({ [CAME_FROM]: tabId }); // (the shortcut goes back there)
-    else await chrome.tabs.remove(tabId).catch(() => {});
+    else await chrome.tabs.remove(A.ours([tabId])).catch(() => {});
   });
   shownChain = step.catch(() => {});
 });
@@ -627,7 +656,7 @@ async function restore(entry) {
   if (entry.act) { out.act = { back: entry.act.forth, forth: entry.act.back }; out.run = entry.act.back; }
   if (entry.closed) out.opened = await A.reopenTabs(entry.closed);
   if (entry.opened) {
-    await chrome.tabs.remove(entry.opened.map((t) => t.id)).catch(() => {});
+    await chrome.tabs.remove(A.ours(entry.opened.map((t) => t.id))).catch(() => {});
     out.closed = entry.opened;
   }
   if (entry.data) {
@@ -980,6 +1009,7 @@ const handlers = {
   // move the given tabs, in order, into one new window
   async moveToNewWindow({ tabIds }) {
     if (!tabIds?.length) return null;
+    A.ours(tabIds);
     const win = await chrome.windows.create({ tabId: tabIds[0], focused: false });
     if (tabIds.length > 1) await chrome.tabs.move(tabIds.slice(1), { windowId: win.id, index: -1 });
     return win.id;
