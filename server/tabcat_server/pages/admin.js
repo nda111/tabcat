@@ -340,7 +340,9 @@ async function showBackups(got = null) {
     if (!list.length) return $('#backups').replaceChildren(h('tr', { 'data-key': 'none' }, h('td', { class: 'muted small' }, t('backupsNone'))));
     $('#backups').replaceChildren(...list.map((b) => h('tr', { 'data-key': b.name },
       h('td', {}, date(b.at)),
-      h('td', { class: 'muted small' }, `${t(KIND[b.kind])} · ${bytes(b.bytes)}`),
+      h('td', { class: 'muted small' }, `${t(KIND[b.kind])} · ${bytes(b.bytes)}`,
+        // (an automatic backup due since found nothing new: skipped, not missed; said by the one it's the same as)
+        b.unchanged ? h('div', { class: 'backup-same' }, t('backupUnchanged', { when: date(b.unchanged) })) : null),
       h('td', {}, h('div', { class: 'row' },
         h('a', { class: 'btn small', href: `/api/admin/backups/${encodeURIComponent(b.name)}`, download: b.name }, t('backupDownload')),
         h('button', { type: 'button', class: 'btn small', onclick: () => restoreBackup(b) }, t('backupRestore')),

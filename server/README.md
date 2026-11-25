@@ -230,6 +230,9 @@ Everything the server keeps is one SQLite file, `tabcat.db` in the data folder (
 database, the last 14 kept; both are set on the admin page (0 hours: none). Under **Backups** there, each can be
 downloaded, deleted, or **restored** while the server runs: a backup of how it is is made first (kept until you delete
 it, as are the ones you make with **Back up now**), and every browser takes the restored data as it next syncs.
+Each is gzipped (`tabcat-<date>-<time>-<kind>.db.gz`: `gunzip` it for the SQLite file). An automatic backup with
+nothing new since the newest one (sign-ins and the tabs browsers have open aside) isn't made; the admin page says so on
+that newest one (**No change since · checked** when), so a backup skipped is told from one missed.
 A restore puts back everything, accounts and sign-ins too. Keep a copy somewhere else as well: `backups/` is on the
 same disk.
 

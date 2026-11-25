@@ -13,7 +13,8 @@ from tabcat_server.app import create_app
 PORT = 8766
 SERVER = f'http://tabcat.localhost:{PORT}'
 WEB = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'web')
-srv = uvicorn.Server(uvicorn.Config(create_app(C.load(tempfile.mkdtemp(), dashboard=WEB)), host='127.0.0.1', port=PORT, log_level='warning'))
+DATA = tempfile.mkdtemp()
+srv = uvicorn.Server(uvicorn.Config(create_app(C.load(DATA, dashboard=WEB)), host='127.0.0.1', port=PORT, log_level='warning'))
 threading.Thread(target=srv.run, daemon=True).start()
 while not srv.started: time.sleep(.05)
 
@@ -137,6 +138,13 @@ with sync_playwright() as p:
     check('github' not in d.inner_text('#info').lower() and 'web' in d.inner_text('#info'), 'the server tells where its dashboard comes from')
     gap = d.evaluate("document.querySelector('#backup-now').getBoundingClientRect().top - document.querySelector('#backups').closest('table').getBoundingClientRect().bottom")
     check(gap >= 12, f'Backups: Back up now apart from the list above it ({gap}px)')
+    # an automatic backup skipped, nothing new since the newest: that one says so (told from one missed)
+    import json as _json
+    newest = d.locator('#backups tr').first.get_attribute('data-key')
+    st = os.path.join(DATA, 'backups', 'state.json'); state = _json.load(open(st))
+    state['skipped'] = {'at': time.time(), 'same': newest}; _json.dump(state, open(st, 'w'))
+    d.reload(); d.wait_for_selector('#backups tr .backup-same', timeout=10000)
+    check('No change since' in d.inner_text('#backups tr:first-child'), f"Backups: one skipped, the newest says nothing changed since ({d.inner_text('#backups tr:first-child')!r})")
     # the dashboard: linked up, the board; Settings has the account. (Going to its address in a tab, the
     # extension shows it in its own pinned tab, as on tabcat.ghyeok.com, and that tab goes back)
     with ctx.expect_page(lambda pg: pg.url.startswith(SERVER), timeout=15000) as opened:

@@ -4,6 +4,7 @@ The dashboard's own files are public (they are on GitHub anyway; the extension l
 a tabcat server answers), but the page itself opens only signed in: else the sign-in page (or, with no
 account yet, the page that makes the first one, an admin)."""
 import asyncio
+import gzip
 import ipaddress
 import os
 import json
@@ -54,43 +55,86 @@ def create_app(config) -> FastAPI:
 
     # Backups: a copy of the database now and then (backup_hours, the admin page's; 0: none), in a folder beside it
     # (backups/), the last backup_keep of them kept; one made by hand, or before putting one back, kept until deleted.
-    # Listed on the admin page, to download, delete, or put back.
-    BACKUP_NAME = re.compile(r'^tabcat-\d{8}-\d{6}(?:-\d+)?-(auto|manual|before)\.db$')
+    # Each gzipped (.db.gz; ones from before, plain .db, still listed and put back). An automatic one that would hold
+    # nothing new (the data the same as in the newest backup there) isn't made: that it was looked at and skipped is
+    # kept (backups/state.json, beside them: not in the database, which a restore replaces) and said on the admin
+    # page, by the backup it's the same as, so a backup skipped is told from one missed. Listed on the admin page, to
+    # download, delete, or put back.
+    BACKUP_NAME = re.compile(r'^tabcat-\d{8}-\d{6}(?:-(?P<n>\d+))?-(auto|manual|before)\.db(?:\.gz)?$')
     backups_dir = lambda: Path(db.path).parent / 'backups'
+
+    def backup_state() -> dict:
+        try:
+            return json.loads((backups_dir() / 'state.json').read_text())
+        except (OSError, ValueError):
+            return {}
+
+    def save_backup_state(state: dict):
+        f = backups_dir() / 'state.json'
+        part = f.with_suffix('.part')
+        part.write_text(json.dumps(state))
+        part.replace(f)
 
     def backups() -> list:
         folder = backups_dir()
         out = []
-        for f in folder.glob('tabcat-*.db') if folder.is_dir() else []:
+        for f in folder.glob('tabcat-*.db*') if folder.is_dir() else []:
             m = BACKUP_NAME.match(f.name)
             if m:
                 st = f.stat()
-                out.append({'name': f.name, 'kind': m.group(1), 'bytes': st.st_size, 'at': st.st_mtime})
-        return sorted(out, key=lambda b: (b['at'], b['name']), reverse=True)
+                out.append({'name': f.name, 'kind': m.group(2), 'bytes': st.st_size, 'at': st.st_mtime, 'n': int(m.group('n') or 1)})
+        out.sort(key=lambda b: (b['at'], b['name'][:22], b.pop('n')), reverse=True)  # (made in the same second: by their number)
+        skipped = backup_state().get('skipped')
+        for b in out:  # (the one an automatic backup skipped was the same as: when that was)
+            if skipped and skipped.get('same') == b['name']:
+                b['unchanged'] = skipped['at']
+        return out
 
-    def make_backup(kind: str) -> str:
+    def make_backup(kind: str, fp: str | None = None) -> str:
         folder = backups_dir()
         folder.mkdir(parents=True, exist_ok=True)
         stamp = time.strftime('%Y%m%d-%H%M%S')
-        name, n = f'tabcat-{stamp}-{kind}.db', 1
+        name, n = f'tabcat-{stamp}-{kind}.db.gz', 1
         while (folder / name).exists():
             n += 1
-            name = f'tabcat-{stamp}-{n}-{kind}.db'
-        part = folder / f'{name}.part'  # (whole, or not there: never listed half written)
-        db.backup_to(part)
-        part.replace(folder / name)
+            name = f'tabcat-{stamp}-{n}-{kind}.db.gz'
+        raw, part = folder / f'{name}.raw', folder / f'{name}.part'  # (whole, or not there: never listed half written)
+        try:
+            db.backup_to(raw)
+            with open(raw, 'rb') as src, gzip.open(part, 'wb', compresslevel=6) as dst:
+                shutil.copyfileobj(src, dst)
+            part.replace(folder / name)
+        finally:
+            raw.unlink(missing_ok=True)
+            part.unlink(missing_ok=True)
+        state = backup_state()
+        prints = state.get('prints', {})
+        prints[name] = fp or db.fingerprint()
         keep = int(db.setting('backup_keep') or 14)
         for b in [b for b in backups() if b['kind'] == 'auto'][keep:]:
             (folder / b['name']).unlink(missing_ok=True)
+        there = {b['name'] for b in backups()}
+        state['prints'] = {k: v for k, v in prints.items() if k in there}
+        state.pop('skipped', None)  # (a backup made: the newest, nothing skipped since)
+        save_backup_state(state)
         return name
 
     def backup_due():
         hours = float(db.setting('backup_hours') or 0)
         if hours <= 0:
             return
-        last = next((b['at'] for b in backups() if b['kind'] == 'auto'), 0)
-        if time.time() - last >= hours * 3600 - 60:  # (a minute's leeway: the hourly look a little early)
-            make_backup('auto')
+        state = backup_state()
+        listed = backups()
+        last = max([next((b['at'] for b in listed if b['kind'] == 'auto'), 0), (state.get('skipped') or {}).get('at', 0)])
+        if time.time() - last < hours * 3600 - 60:  # (a minute's leeway: the hourly look a little early)
+            return
+        fp = db.fingerprint()
+        newest = listed[0]['name'] if listed else None
+        if newest and state.get('prints', {}).get(newest) == fp:
+            state['skipped'] = {'at': time.time(), 'same': newest}
+            save_backup_state(state)
+            return
+        make_backup('auto', fp)
 
     def tidy_hourly():
         while True:
@@ -2010,10 +2054,19 @@ def create_app(config) -> FastAPI:
         me_ = need_admin(request)
         f = backup_file(name)
         before = make_backup('before')
+        tmp = None
         try:
+            if f.name.endswith('.gz'):  # (gzipped: put back from it unpacked, in the temporary folder a moment)
+                tmp = Path(tempfile.mkdtemp())
+                with gzip.open(f, 'rb') as src, open(tmp / 'restore.db', 'wb') as dst:
+                    shutil.copyfileobj(src, dst)
+                f = tmp / 'restore.db'
             db.restore_from(f)
         except Exception as e:
             raise HTTPException(400, f'could not put it back: {e}')
+        finally:
+            if tmp:
+                shutil.rmtree(tmp, ignore_errors=True)
         log('backup_restored', request, actor=me_, detail=f'{name} (before: {before})')
         # (every account's browsers: the data as it is now, at once (the server's head may be behind theirs: they
         # take the server's, see the extension's syncOnce); its pages, the sign-ins as they now are)

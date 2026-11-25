@@ -639,25 +639,25 @@ for _ in range(60):
 quiet.terminate(); quiet.wait(10)
 check(answered and answered.get('tabcat') and os.path.exists(os.path.join(quiet_dir, 'tabcat-server.log')), f'started with no console: it answers, its words in tabcat-server.log ({answered})')
 
-# backups: one made on starting (every 24 hours by default), in backups/ beside the database; made by hand, listed,
-# downloaded, put back (a copy of how it was first), deleted; only the last backup_keep automatic ones kept
+# backups: one made on starting (every 24 hours by default), in backups/ beside the database, gzipped; made by hand,
+# listed, downloaded, put back (a copy of how it was first), deleted; only the last backup_keep automatic ones kept
 bapp = create_app(C.load(tempfile.mkdtemp(), dashboard=WEB))  # (a server of its own: put back, its data goes back)
 c = TestClient(bapp, follow_redirects=False, client=('127.0.0.1', 50002)); c.post('/api/setup', json=J(username='boss', password='correct horse'))
 remote = TestClient(bapp, follow_redirects=False, client=('203.0.113.9', 50000))
 c.post('/api/admin/users', json=J(username='plain', password='plainpass9'))
 sp = TestClient(bapp, follow_redirects=False, client=('192.0.2.99', 1)); sp.post('/api/login', json=J(username='plain', password='plainpass9'))
 bk = c.get('/api/admin/backups').json()
-check([b['kind'] for b in bk['backups']] == ['auto'] and bk['folder'].endswith('backups'), f"a backup made on starting, beside the database ({bk})")
+check([b['kind'] for b in bk['backups']] == ['auto'] and bk['folder'].endswith('backups') and bk['backups'][0]['name'].endswith('-auto.db.gz'), f"a backup made on starting, beside the database, gzipped ({bk})")
 check(remote.get('/api/admin/backups').status_code in (401, 403) and sp.get('/api/admin/backups').status_code == 403, 'backups: admins only')
 c.put('/api/me/name', json={'name': 'Before'})
 made = c.post('/api/admin/backups').json()
-check(made['name'].endswith('-manual.db') and made['backups'][0]['name'] == made['name'], f"made by hand: listed first ({made['name']})")
+check(made['name'].endswith('-manual.db.gz') and made['backups'][0]['name'] == made['name'], f"made by hand: listed first ({made['name']})")
 r = c.get(f"/api/admin/backups/{made['name']}")
-check(r.status_code == 200 and r.content[:15] == b'SQLite format 3', 'downloaded: the database file')
+check(r.status_code == 200 and r.content[:2] == b'\x1f\x8b' and _gz.decompress(r.content)[:15] == b'SQLite format 3', 'downloaded: the database file, gzipped')
 check(all(c.get(f'/api/admin/backups/{x}').status_code == 404 for x in ('..%2Ftabcat.db', 'tabcat.db', 'tabcat-20260101-000000-auto.db')), 'only a backup of the list: nothing else of the folder or beyond')
 c.put('/api/me/name', json={'name': 'After'})
 rs = c.post(f"/api/admin/backups/{made['name']}/restore")
-check(rs.status_code == 200 and rs.json()['before'].endswith('-before.db'), f'put back: a copy of how it was kept first ({rs.json().get("before")})')
+check(rs.status_code == 200 and rs.json()['before'].endswith('-before.db.gz'), f'put back: a copy of how it was kept first ({rs.json().get("before")})')
 check(c.get('/api/me').json()['name'] == 'Before', 'and the data as it was then')
 check(c.post('/api/admin/backups/nope.db/restore').status_code == 404, 'a backup not there: refused')
 c.put('/api/admin/settings', json={'backup_keep': 1})
@@ -667,6 +667,37 @@ gone = c.delete(f"/api/admin/backups/{made['name']}").json()
 check(made['name'] not in [b['name'] for b in gone['backups']], 'deleted: gone from the list')
 kinds = [e['kind'] for e in c.get('/api/admin/events').json()['events']]
 check({'backup_made', 'backup_restored', 'backup_deleted'} <= set(kinds), 'each in the security record')
+# one from before backups were gzipped (a plain .db): listed, and put back
+plain_name = 'tabcat-20260101-000000-manual.db'
+with open(os.path.join(bk['folder'], plain_name), 'wb') as f: f.write(c.get('/api/admin/backup').content)
+c.put('/api/me/name', json={'name': 'Later'})
+check(plain_name in [b['name'] for b in c.get('/api/admin/backups').json()['backups']], 'a backup from before (not gzipped): listed')
+check(c.post(f'/api/admin/backups/{plain_name}/restore').status_code == 200 and c.get('/api/me').json()['name'] == 'Before', 'and put back')
+# an automatic backup due with nothing new since the newest (sign-ins aside): not made, and said so, by the one it's the
+# same as (skipped, not missed); something changed, one is made again
+sdir = tempfile.mkdtemp()
+def started():  # (the server started again: a backup due is looked at as it starts)
+    return TestClient(create_app(C.load(sdir, dashboard=WEB)), follow_redirects=False, client=('127.0.0.1', 50003))
+def aged():  # (the backups made, and the last look, two days earlier, in the order they were: one due again)
+    folder = os.path.join(sdir, 'backups'); back = 2 * 86400
+    for f in os.listdir(folder):
+        if f.startswith('tabcat-'): at = os.path.getmtime(os.path.join(folder, f)) - back; os.utime(os.path.join(folder, f), (at, at))
+    st = os.path.join(folder, 'state.json'); state = _js.load(open(st))
+    if state.get('skipped'): state['skipped']['at'] -= back
+    _js.dump(state, open(st, 'w'))
+s1 = started(); s1.post('/api/setup', json=J(username='boss', password='correct horse'))
+aged(); s2 = started()
+autos = lambda cl: [b for b in cl.get('/api/admin/backups').json()['backups'] if b['kind'] == 'auto']
+s2.post('/api/login', json=J(username='boss', password='correct horse'))
+check(len(autos(s2)) == 2 and not any('unchanged' in b for b in autos(s2)), 'due, the data changed since (an account made): one made')
+aged(); s3 = started(); s3.post('/api/login', json=J(username='boss', password='correct horse'))
+got = autos(s3)
+check(len(got) == 2 and got[0].get('unchanged', 0) > time.time() - 60 and 'unchanged' not in got[1],
+      f"due again, nothing new (signed in, that aside): none made; the newest says nothing changed since, looked at now ({got})")
+s3.put('/api/me/name', json={'name': 'Changed'})
+aged(); s4 = started(); s4.post('/api/login', json=J(username='boss', password='correct horse'))
+got = autos(s4)
+check(len(got) == 3 and not any('unchanged' in b for b in got), 'something changed: one made again, nothing said skipped')
 
 # being found: /api/hello says it's tabcat to any page (the explore page is another site), the local network's
 # browsers allowed to ask; the tailnet's other servers listed to asks from nearby only

@@ -1,4 +1,5 @@
 """The server's database: one SQLite file in the data folder (copy it to back up)."""
+import hashlib
 import re
 import sqlite3
 import threading
@@ -274,6 +275,24 @@ class DB:
             target = sqlite3.connect(dest)
             self.conn.backup(target)
             target.close()
+
+    # What the data says, as one hash: what a backup keeps that matters (every table but the sign-ins in use, the
+    # security record and the tabs browsers have open now, which change by themselves; and when each account was
+    # last seen), to tell a backup that would hold nothing new from the last one
+    VOLATILE = {'sessions', 'events', 'device_tabs'}
+
+    def fingerprint(self):
+        h = hashlib.sha256()
+        with self.lock:
+            tables = [r[0] for r in self.conn.execute("select name from sqlite_master where type = 'table' and name not like 'sqlite_%' order by name")]
+            for t in tables:
+                if t in self.VOLATILE:
+                    continue
+                cols = [r[1] for r in self.conn.execute(f'pragma table_info("{t}")') if not (t == 'users' and r[1] == 'last_seen')]
+                h.update(f'\0{t}\0'.encode())
+                for row in self.conn.execute(f'select {", ".join(chr(34) + c + chr(34) for c in cols)} from "{t}" order by rowid'):
+                    h.update(repr(tuple(row)).encode())
+        return h.hexdigest()
 
     # Put back from a copy (a backup): its version checked first (a newer server's isn't taken, nor a file that isn't
     # tabcat's), then copied in whole over what's here, and brought up to this version
