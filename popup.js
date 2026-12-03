@@ -119,7 +119,18 @@ async function showCounts() {
 // Emoji symbols show as text, letter/digit symbols as a badge, the logo in the accent colour.
 // (null: a folder's default, the line folder icon, as on the dashboard)
 const FOLDER_ICON = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>';
-function setSym(el, s) {
+// A picture ({ pic }: an image's address, an uploaded image, or site:<origin> for that site's icon) as an image,
+// falling back to the default symbol when it won't load.
+function setSym(el, s, fallback = '🗂️') {
+  el.classList.toggle('sym-pic', !!s?.pic);
+  if (s?.pic) {
+    el.classList.remove('sym-icon', 'sym-letter');
+    const img = document.createElement('img');
+    img.alt = '';
+    img.src = s.pic.startsWith('site:') ? S.faviconFor(s.pic.slice(5)) : s.pic;
+    img.addEventListener('error', () => setSym(el, fallback), { once: true });
+    return void el.replaceChildren(img);
+  }
   el.classList.toggle('sym-icon', s == null);
   if (s == null) { el.classList.remove('sym-letter'); el.innerHTML = FOLDER_ICON; return; }
   if (S.isLogoSymbol(s)) { el.classList.remove('sym-letter'); el.innerHTML = '<span class="logo"></span>'; return; }
@@ -145,14 +156,14 @@ function groupPicker(entries, initialId) {
   const list = $('#target-list');
   const headOf = ({ ws, cat }) => `${ws.symbol && !S.isLogoSymbol(ws.symbol) ? ws.symbol + ' ' : ''}${ws.name} › ${cat.name}`;
   const pathOf = (e) => [headOf(e), ...e.trail].join(' › ');
-  const symOf = (e) => e.node.symbol || (e.node.type === 'folder' ? null : '🗂️');
+  const symOf = (e) => e.node.symbol || (e.node.icon ? { pic: e.node.icon } : null) || (e.node.type === 'folder' ? null : '🗂️');
   const picker = { value: '' };
   let items = [];
   let active = -1;
 
   function show(entry) {
     picker.value = entry ? entry.node.id : '';
-    setSym($('#target-sym'), entry ? symOf(entry) : '📥');
+    setSym($('#target-sym'), entry ? symOf(entry) : '📥', entry?.node.type === 'folder' ? null : '🗂️');
     $('#target-name').textContent = entry ? entry.node.name : t('inboxNew');
     $('#target-path').textContent = entry ? pathOf(entry) : t('newGroupNote');
   }
@@ -182,7 +193,7 @@ function groupPicker(entries, initialId) {
       item.setAttribute('role', 'option');
       item.setAttribute('aria-selected', String(e.node.id === picker.value));
       item.innerHTML = '<span class="sym"></span><span class="name"></span><span class="where muted"></span>';
-      setSym(item.querySelector('.sym'), symOf(e));
+      setSym(item.querySelector('.sym'), symOf(e), e.node.type === 'folder' ? null : '🗂️');
       item.querySelector('.name').textContent = e.node.name;
       if (q && e.trail.length) item.querySelector('.where').textContent = e.trail.join(' › ');
       item.addEventListener('click', () => { show(e); close(); });

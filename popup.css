@@ -99,6 +99,8 @@ body.popup { display: block; width: 340px; padding: 12px; overflow: auto; }
 .picker-btn:hover, .picker-btn[aria-expanded="true"] { border-color: var(--accent); }
 .picker-btn .sym, .picker-item .sym { width: 18px; flex: none; text-align: center; font-size: 15px; }
 .sym.sym-icon { display: inline-grid; place-items: center; color: var(--muted); }
+.sym.sym-pic { display: inline-grid; place-items: center; }
+.sym.sym-pic img { width: 16px; height: 16px; object-fit: contain; border-radius: 3px; }
 .sym .logo { width: 1.15em; height: 1.15em; vertical-align: -.2em; } /* the logo as a symbol */
 .picker-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .picker-main > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

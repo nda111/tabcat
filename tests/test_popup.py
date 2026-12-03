@@ -62,6 +62,16 @@ with sync_playwright() as p:
     pp.goto(sw.url.replace('background.js', 'popup.html')); time.sleep(1); pp.click('#target-btn'); time.sleep(.4)
     names = pp.eval_on_selector_all('#target-list .picker-item .name', 'els => els.map(e => e.textContent)')
     check(names == ['B', 'D', 'A', 'C'], f'save targets in board order {names}')
+    # a picture as a group's symbol shows as that picture (an uploaded one, a site's icon); one that won't load, the default
+    PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg=='
+    gs = [{**group('P', [], column=0), 'icon': PNG}, {**group('S', [], column=0), 'icon': 'site:https://github.com'},
+          {**group('X', [], column=0), 'icon': f'http://127.0.0.1:{PORT}/missing.png'}, {**group('E', [], column=0), 'symbol': '🚀', 'icon': PNG}]
+    sw.evaluate("chrome.storage.local.get('tabcat').then(r => { const s = r.tabcat; s.workspaces = [%s]; return chrome.storage.local.set({tabcat: s}); })" % json.dumps(workspace('W', gs)))
+    pp = ctx.new_page(); pp.on('pageerror', lambda e: errors.append(str(e)))
+    pp.goto(sw.url.replace('background.js', 'popup.html')); time.sleep(1); pp.click('#target-btn'); time.sleep(.8)
+    syms = pp.eval_on_selector_all('#target-list .picker-item .sym', '''els => els.map(e => { const i = e.querySelector('img');
+      return i ? (i.src.startsWith('data:') ? 'png' : i.src.includes('_favicon') && i.src.includes('github.com') ? 'site' : 'img:' + i.naturalWidth) : e.textContent; })''')
+    check(syms == ['png', 'site', '🗂️', '🚀'], f'pictures as symbols: uploaded, a site\'s icon; one not loading the default; an emoji over a picture {syms}')
     check(not errors, f'no page errors {errors}')
     ctx.close()
 done()
