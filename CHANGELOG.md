@@ -19,6 +19,7 @@ What changed in each release of the tabcat extension (the server's: [server/CHAN
 
 Dashboard (live once deployed, no extension update needed):
 
+- **Any symbol for anything**: links, folders, groups and workspaces each take an emoji, a letter, the logo, or a picture: an image uploaded (the button beside the search), the image at an address, or a site's icon (paste an address into the search). A link left empty shows its page's icon as before.
 - The accent-coloured buttons answer the pointer too (a shade deeper, a soft glow), and buttons give a little when pressed; in the extension's windows and the server's pages as well.
 - Moving a card, link or category to another category or workspace, it flies there (and back when undone).
 - Holding a dragged card over a category's tab or a workspace for a second opens it, to drop it exactly where you want.

@@ -1,0 +1,66 @@
+# Whatever the kind, any symbol: a link an emoji (its page's icon until then, and again once cleared), a group the icon
+# of a site whose address is put in the search, a folder an image uploaded, a workspace the image at an address. One
+# of the two is kept: picking an emoji drops the picture.
+import base64, os, tempfile
+from harness import *
+
+ws = workspace('Any', [group('G', [link('a', 'https://example.com/'), folder('F', [link('b')])])])
+NODES = "chrome.storage.local.get('tabcat').then(r => { const out = {}; const walk = (n) => { out[n.id] = { symbol: n.symbol || '', icon: n.icon || '' }; (n.categories || n.groups || n.items || []).forEach(walk); }; r.tabcat.workspaces.filter(w => w.id === 'Any').forEach(walk); return out; })"
+PNG = os.path.join(tempfile.mkdtemp(), 'mine.png')
+open(PNG, 'wb').write(base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEklEQVR4nGP4z8CAFWEXHbQSACj/P8Fu7N9hAAAAAElFTkSuQmCC'))
+
+serve()
+errors = []
+with sync_playwright() as p:
+    ctx, sw = launch(p)
+    d = dashboard(ctx, errors)
+    seed(sw, d, ws)
+    def edit(sel):  # (its menu's Edit)
+        d.click(sel, button='right'); settle(d); d.keyboard.press('e'); d.wait_for_selector('dialog[open] .emoji-search'); settle(d)
+    def save(id_, want):
+        d.locator('dialog[open] .btn.primary').click()
+        check(until(lambda: sw.evaluate(NODES)[id_] == want, 5), f'saved: {sw.evaluate(NODES)[id_]}')
+    search = lambda: d.locator('dialog[open] .emoji-search')
+
+    # a link: an emoji, in its icon's place
+    edit('#board .link-row')
+    check(d.is_visible('dialog[open] .sym-wrap.blank .sym-default img'), "a link's box, empty: its page's icon, faint")
+    search().fill('rocket'); d.wait_for_selector('dialog[open] .emoji-grid button[data-emoji="🚀"]')
+    d.click('dialog[open] .emoji-grid button[data-emoji="🚀"]')
+    save('a', {'symbol': '🚀', 'icon': ''})
+    check(until(lambda: d.inner_text('#board .link-row > .sym') == '🚀'), 'its row: the emoji, where its icon was')
+
+    # a group: a site's icon, by its address in the search (the site's icon offered first)
+    edit('#board .group .group-head')
+    search().fill('github.com'); d.wait_for_selector('dialog[open] .emoji-grid button[data-emoji^="site:"]')
+    first = d.locator('dialog[open] .emoji-grid button').first.get_attribute('data-emoji')
+    check(first == 'site:https://github.com', f'an address: that site\'s icon, first ({first})')
+    d.locator('dialog[open] .emoji-grid button').first.click()
+    check(until(lambda: d.is_visible('dialog[open] .sym-wrap.is-pic .sym-pic-view img'), 2), 'in the box: the picture')
+    save('G', {'symbol': '', 'icon': 'site:https://github.com'})
+    check(until(lambda: d.is_visible('#board .group .node-sym .sym-pic img')), 'on its card: the picture')
+
+    # a folder: an image of your own, uploaded
+    edit('#board .folder-head')
+    d.set_input_files('dialog[open] .sym-row input[type=file]', PNG)
+    check(until(lambda: d.is_visible('dialog[open] .sym-wrap.is-pic')), 'uploaded: in the box')
+    d.locator('dialog[open] .btn.primary').click()
+    check(until(lambda: sw.evaluate(NODES)['F']['icon'].startswith('data:image/png'), 5) and sw.evaluate(NODES)['F']['symbol'] == '', 'saved: the image')
+    check(until(lambda: d.is_visible('#board .folder-head > .sym-pic img')), 'in its row: the image')
+
+    # the workspace: the image at an address (offered first, it being an image's), then an emoji instead: the picture goes
+    edit('.ws-item:has(.name:text-is("Any"))')
+    search().fill(URL + 'icons/icon32.png'); d.wait_for_selector('dialog[open] .emoji-grid button[data-pic-image]')
+    check(d.locator('dialog[open] .emoji-grid button').first.get_attribute('data-pic-image') == '', "an image's address: that image, first")
+    d.locator('dialog[open] .emoji-grid button').first.click()
+    search().fill(''); d.wait_for_selector('dialog[open] .emoji-grid button[data-emoji="⭐"]'); d.click('dialog[open] .emoji-grid button[data-emoji="⭐"]')
+    save('Any', {'symbol': '⭐', 'icon': ''})
+
+    # the link again: cleared, its page's icon again
+    edit('#board .link-row')
+    d.hover('dialog[open] .sym-wrap'); d.click('dialog[open] .sym-clear')
+    save('a', {'symbol': '', 'icon': ''})
+    check(until(lambda: d.locator('#board .link-row:has(.name:text-is("a")) > img.fav').count() == 1), "cleared: its page's icon again")
+    check(not errors, f'no page errors {errors}')
+    ctx.close()
+done()

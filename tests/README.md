@@ -12,6 +12,7 @@ python tests/test_tab_groups.py  # one
 | Test | Covers |
 |---|---|
 | `test_boot.py` | start-up: blank → spinner → board, the extension / browser notices |
+| `test_any_symbol.py` | any symbol for any kind: a link an emoji, a group a site's icon by its address, a folder an uploaded image, a workspace an image's address; one kept, cleared back to the page's icon |
 | `test_board.py` | collapse, select, delete, notes, category switches, search, language |
 | `test_tab_groups.py` | "Open all" as a tab group: title, colour, symbol, rename sync, setting |
 | `test_summon.py` | the dashboard comes to the current window: its address, the popup |
