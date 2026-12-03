@@ -52,7 +52,7 @@ const FIELDS = {
   category: [['name', 'text', true]],
   group: [['name', 'text', true], ['symbol', 'emoji'], ['color', 'color'], ['note', 'textarea']],
   folder: [['name', 'text', true], ['symbol', 'emoji']],
-  link: [['url', 'url', true], ['name', 'text', true], ['icon', 'icon'], ['description', 'textarea']],
+  link: [['url', 'url', true], ['name', 'text', true], ['symbol', 'emoji'], ['description', 'textarea']],
 };
 
 /* ================= utilities ================= */
@@ -141,6 +141,27 @@ function symbolEl(symbol, fallback = '') {
   return T.isLetterSymbol(s)
     ? h('span', { class: 'sym sym-letter' }, h('span', { class: 'sym-glyph' }, s))
     : h('span', { class: 'sym' }, s);
+}
+
+// What stands for a node, whatever kind it is: its symbol (an emoji, a letter, the logo), else its picture (`icon`: an
+// image, uploaded or by its address, or a site's icon, `site:<address>`), else, a link, its page's icon; else `fallback`.
+// (Each kind may have either: a link an emoji, a group a picture. The editor keeps one of the two.)
+const SITE_ICON = 'site:';
+const siteOfIcon = (icon) => (icon?.startsWith(SITE_ICON) ? icon.slice(SITE_ICON.length) : null);
+function nodeIcon(n, fallback = '') {
+  if (n.symbol && T.isValidSymbol(n.symbol)) return symbolEl(n.symbol);
+  if (n.icon) return pictureEl(n.icon, n.type === 'link' ? n.url : '');
+  if (n.type === 'link') return iconImg(n.url, '');
+  return symbolEl('', fallback);
+}
+// a picture: a site's icon (as links show theirs), or an image (a link's own falls back to its page's icon)
+function pictureEl(icon, url = '') {
+  const site = siteOfIcon(icon);
+  if (site != null) return h('span', { class: 'sym sym-pic' }, iconImg(site, ''));
+  if (url) return h('span', { class: 'sym sym-pic' }, iconImg(url, icon));
+  const img = h('img', { class: 'pic', alt: '', loading: 'lazy', draggable: 'false', src: icon });
+  img.addEventListener('error', () => { img.src = T.BLANK_ICON; }, { once: true });
+  return h('span', { class: 'sym sym-pic' }, img);
 }
 
 // A button without a tooltip; its label stays available to screen readers.
@@ -853,7 +874,7 @@ function renderSidebar() {
       ondblclick: () => editNode(orig),
       oncontextmenu: (e) => nodeMenu(e, orig),
     },
-    symbolEl(ws.symbol, '🗃️'),
+    nodeIcon(ws, '🗃️'),
     h('span', { class: 'name' }, ws.name),
     h('span', { class: 'count' }, T.countLinks(orig)));
   // (those shared with this account by others: apart, below a line with a small share icon)
@@ -873,7 +894,7 @@ function renderHead() {
   // symbol, name and description together open the workspace's editor; the space beside them is where
   // search opens
   head.replaceChildren(h('div', { class: 'ws-title', onclick: () => editNode(orig) },
-    h('h1', {}, ws.symbol && symbolEl(ws.symbol), ws.name),
+    h('h1', {}, (ws.symbol || ws.icon) && nodeIcon(ws), ws.name),
     ws.description && h('span', { class: 'desc' }, ws.description)));
   head.oncontextmenu = (e) => nodeMenu(e, orig);
   if (sharing()) shareButton(head, orig); // (who it's shared with: see "shared workspaces")
@@ -1175,7 +1196,7 @@ function renderGroup(g) {
       ondblclick: (e) => { if (e.target.closest('.name, .node-sym')) editNode(g); },
       oncontextmenu: (e) => nodeMenu(e, g),
     },
-    g.symbol && h('div', { class: 'node-sym' }, symbolEl(g.symbol)), // no symbol: the name and tools take the room
+    (g.symbol || g.icon) && h('div', { class: 'node-sym' }, nodeIcon(g)), // no symbol: the name and tools take the room
     h('div', { class: 'node-info' },
       h('div', { class: 'node-line' },
         h('span', { class: 'name' }, g.name),
@@ -1211,7 +1232,7 @@ function renderLink(l) {
       onauxclick: (e) => { if (e.button === 1) { e.preventDefault(); openLink(l, { ctrlKey: true }); } },
       oncontextmenu: (e) => nodeMenu(e, l),
     },
-    iconImg(l.url, l.icon),
+    nodeIcon(l),
     h('span', { class: 'name' }, l.name || l.url),
     l.description && h('span', { class: 'desc' }, l.description),
     h('span', { class: 'head-actions' },
@@ -1232,7 +1253,7 @@ function renderFolder(f, depth) {
       oncontextmenu: (e) => nodeMenu(e, f),
     },
     h('span', { class: 'twisty' }, icon('chevron', 13)),
-    symbolEl(f.symbol, icon('folder', 15)), // a folder's default: the line folder icon (no emoji, so none in its tab group)
+    nodeIcon(f, icon('folder', 15)), // a folder's default: the line folder icon (no emoji, so none in its tab group)
     h('span', { class: 'node-line' },
       h('span', { class: 'name' }, f.name),
       h('span', { class: 'count' }, T.countLinks(f))),
@@ -1302,9 +1323,9 @@ function renderSearchResults() {
     return el;
   };
   const linkRows = links.slice(0, 100).map((it) =>
-    row(it, iconImg(it.n.url, it.n.icon), [it.path, it.path && ' · ', highlight(it.n.url, q)], (e) => openLink(it.n, e)));
+    row(it, nodeIcon(it.n), [it.path, it.path && ' · ', highlight(it.n.url, q)], (e) => openLink(it.n, e)));
   const contRows = containers.slice(0, 100).map((it) =>
-    row(it, symbolEl(it.n.symbol, it.n.type === 'folder' ? icon('folder', 15) : { workspace: '🗃️', category: '🏷️', group: '🗂️' }[it.n.type]),
+    row(it, nodeIcon(it.n, it.n.type === 'folder' ? icon('folder', 15) : { workspace: '🗃️', category: '🏷️', group: '🗂️' }[it.n.type]),
       [t(`type.${it.n.type}`), it.path && ' · ' + it.path], () => reveal(it.n, it.anc)));
   const section = (title, rows) => (rows.length ? [h('h4', {}, title), ...rows] : []);
   const body = [...section(t('search.links', { n: links.length }), linkRows), ...section(t('search.containers', { n: containers.length }), contRows)];
@@ -2449,8 +2470,20 @@ function confirmDialog({ title, text = '', ok = t('common.ok'), cancel = t('comm
 
 // Symbol field: a square showing the emoji (clearable), a search box, and a grid that shows
 // recent/common emoji when the box is empty and live search results while typing.
-// `blankIcon`: shown faintly in the empty box (a folder's default icon), so an empty symbol reads as it.
-function symbolField(label, input, err, blankIcon = null) {
+// `blankIcon`: shown faintly in the empty box (a folder's default icon, a link's page's), so an empty symbol reads as it
+// (a function: drawn again as `pic.url` changes).
+// `pic`: { input, url }: a picture instead, whatever the kind (see nodeIcon): uploaded (the button beside the search),
+// or an address put in the search: the image there, or that site's icon. One of the two is kept: picking one clears
+// the other.
+const PIC_VALUE = /^(site:|https?:\/\/|data:image\/)/;
+const IMAGE_ADDRESS = /^data:image\/|\.(png|jpe?g|gif|webp|svg|ico|avif|bmp)([?#].*)?$/i;
+// an address typed in the search (with or without https://), or null
+function addressIn(q) {
+  if (/\s/.test(q)) return null;
+  if (/^(https?:\/\/|data:image\/)/i.test(q)) return q;
+  return /^[\w-]+(\.[\w-]+)+(:\d+)?(\/\S*)?$/.test(q) && /\.[a-z]{2,}(:\d+)?(\/|$)/i.test(q) ? `https://${q}` : null;
+}
+function symbolField(label, input, err, blankIcon = null, pic = null) {
   input.classList.add('sym-box');
   input.maxLength = 16;
   input.addEventListener('input', () => {
@@ -2462,16 +2495,29 @@ function symbolField(label, input, err, blankIcon = null) {
   const search = h('input', { type: 'search', class: 'emoji-search', placeholder: t('emoji.search'), autocomplete: 'off' });
   const clear = h('button', { type: 'button', class: 'sym-clear', title: t('emoji.remove'), onclick: () => set('') }, icon('close', 11));
   const logoView = h('span', { class: 'sym-logo-view', 'aria-hidden': 'true' }, h('span', { class: 'logo' })); // (the box holds its code)
-  const wrap = h('div', { class: 'sym-wrap' }, input, logoView, blankIcon && h('span', { class: 'sym-default', 'aria-hidden': 'true' }, blankIcon), clear);
+  const picView = h('span', { class: 'sym-pic-view', 'aria-hidden': 'true' }); // (a picture: drawn over the empty box)
+  const blankView = blankIcon && h('span', { class: 'sym-default', 'aria-hidden': 'true' });
+  const drawBlank = () => blankView?.replaceChildren(typeof blankIcon === 'function' ? blankIcon() : blankIcon);
+  const wrap = h('div', { class: 'sym-wrap' }, input, logoView, picView, blankView, clear, pic?.input);
+  const picUrl = () => pic?.url?.() || '';
+  const drawPic = () => picView.replaceChildren(...(pic?.input.value ? [pictureEl(pic.input.value, picUrl())] : []));
+  const current = () => input.value || pic?.input.value || '';
+  const isPic = (v) => PIC_VALUE.test(v);
+  drawBlank(); drawPic();
 
+  // an emoji (a letter, the logo), or with `pic`, a picture (see PIC_VALUE); '' clears either
   function set(em) {
-    const old = input.value;
+    const old = current();
     const { fontSize, fontWeight, color } = getComputedStyle(input); // (before sync() restyles a letter)
-    input.value = em;
+    const picked = pic && isPic(em);
+    input.value = picked ? '' : em;
+    if (pic) pic.input.value = picked ? em : '';
     err.textContent = '';
+    drawPic();
+    if (pic) pic.input.dispatchEvent(new Event('input', { bubbles: true }));
     input.dispatchEvent(new Event('input', { bubbles: true })); // (syncs the grid; a live preview hears it too)
     if (em !== old) popSymbol(old, { fontSize, fontWeight, color });
-    if (em && !T.isLogoSymbol(em)) recordEmoji(em);
+    if (em && !picked && !T.isLogoSymbol(em)) recordEmoji(em);
   }
   // Picked or cleared (not typed): the old symbol shrinks away over the box while the new one springs
   // in, the box itself staying put. Both are copies laid over the box (inside the dialog, which sits
@@ -2480,6 +2526,11 @@ function symbolField(label, input, err, blankIcon = null) {
   // glyph sits exactly where the box draws it. The box's own text is hidden while the new copy grows.
   let popping = null; // { anim, copy }
   const overBox = (text, look) => {
+    if (isPic(text)) { // a picture: drawn too
+      const copy = h('span', { class: 'sym-copy sym-pic-copy', 'aria-hidden': 'true', style: `left: ${input.offsetLeft}px; top: ${input.offsetTop}px` }, pictureEl(text, picUrl()));
+      wrap.append(copy);
+      return copy;
+    }
     if (T.isLogoSymbol(text)) { // the logo: drawn, not typed
       const copy = h('span', { class: 'sym-copy sym-logo-copy', 'aria-hidden': 'true', style: `left: ${input.offsetLeft}px; top: ${input.offsetTop}px` }, h('span', { class: 'logo' }));
       wrap.append(copy);
@@ -2496,8 +2547,8 @@ function symbolField(label, input, err, blankIcon = null) {
   };
   function popSymbol(old, was) {
     if (popping) { popping.anim.cancel(); popping.copy.remove(); popping = null; input.style.fontSize = ''; wrap.classList.remove('popping'); }
-    if (input.value) {
-      const copy = overBox(input.value, getComputedStyle(input));
+    if (current()) {
+      const copy = overBox(current(), getComputedStyle(input));
       input.style.fontSize = '0px';
       wrap.classList.add('popping'); // (the box's own logo hides too)
       const anim = copy.animate([{ opacity: 0, transform: 'scale(.55)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: SPRING });
@@ -2516,10 +2567,11 @@ function symbolField(label, input, err, blankIcon = null) {
       .finished.catch(() => {}).then(() => copy.remove());
   }
   function sync() {
-    wrap.classList.toggle('blank', !input.value);
+    wrap.classList.toggle('blank', !current());
     wrap.classList.toggle('is-logo', T.isLogoSymbol(input.value));
+    wrap.classList.toggle('is-pic', !input.value && !!pic?.input.value);
     input.classList.toggle('letter', T.isLetterSymbol(input.value));
-    for (const b of grid.children) b.classList.toggle('selected', b.dataset.emoji === input.value);
+    for (const b of grid.children) b.classList.toggle('selected', b.dataset.emoji === current());
   }
   // A new list (a search, or back to the defaults): those in both slide to their new places, new ones pop in, those
   // gone fade out where they were (copies laid over the grid), as the board's cards move (see animateMoves)
@@ -2547,10 +2599,12 @@ function symbolField(label, input, err, blankIcon = null) {
     }
     grid.scrollTop = 0;
     grid.replaceChildren(...list.map((e) => h('button', {
-      type: 'button', title: e.name || e.unicode, dataset: { emoji: e.unicode }, onclick: () => set(e.unicode),
+      type: 'button', title: e.name || e.unicode, dataset: e.image ? { emoji: e.unicode, picImage: '' } : { emoji: e.unicode }, onclick: () => set(e.unicode),
       // Enter on a symbol (focused by the click that picked it) saves, rather than picking it again
       onkeydown: (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); set(e.unicode); input.form?.requestSubmit(); } },
-    }, T.isLetterSymbol(e.unicode) || T.isLogoSymbol(e.unicode) ? symbolEl(e.unicode) : e.unicode)));
+    }, isPic(e.unicode) ? pictureEl(e.unicode) : T.isLetterSymbol(e.unicode) || T.isLogoSymbol(e.unicode) ? symbolEl(e.unicode) : e.unicode)));
+    // (an image at an address that turns out not to be one: not offered)
+    for (const img of grid.querySelectorAll('button[data-pic-image] img')) img.addEventListener('error', () => img.closest('button')?.remove(), { once: true });
     status.textContent = note;
     sync();
     if (shown && grid.isConnected) {
@@ -2590,6 +2644,15 @@ function symbolField(label, input, err, blankIcon = null) {
     clearTimeout(timer);
     const q = search.value.trim();
     if (!q) return void showDefaults();
+    // an address: the image there, and that site's icon (the likelier first), no emoji search
+    const address = pic && addressIn(q);
+    if (address) {
+      let site = '';
+      try { site = new URL(address).origin; } catch { /* data: */ }
+      const image = { unicode: address, name: t('icon.image'), image: true };
+      const siteIcon = site && { unicode: SITE_ICON + site, name: t('icon.site', { site: new URL(site).host }) };
+      return void show((IMAGE_ADDRESS.test(address) || !siteIcon ? [image, siteIcon] : [siteIcon, image]).filter(Boolean));
+    }
     // a single letter or digit is offered as a letter symbol, ahead of any emoji matches
     const letter = /^[a-z0-9]$/i.test(q) ? [{ unicode: q.toUpperCase(), name: t('emoji.letter', { c: q.toUpperCase() }) }] : [];
     timer = setTimeout(async () => {
@@ -2613,13 +2676,26 @@ function symbolField(label, input, err, blankIcon = null) {
     if (e.key === 'Escape' && search.value) { e.preventDefault(); search.value = ''; showDefaults(); }
   });
   input.addEventListener('input', sync);
+  pic?.input.addEventListener('input', sync);
+  pic?.redraw && (pic.redraw.fn = () => { drawBlank(); drawPic(); });
   showDefaults();
+
+  // with `pic`: an image of your own, uploaded (made small: see imageToDataUrl)
+  const file = pic && h('input', { type: 'file', accept: 'image/*', hidden: true });
+  file?.addEventListener('change', async () => {
+    const f = file.files[0];
+    file.value = '';
+    if (!f) return;
+    try { set(await imageToDataUrl(f)); } catch { err.textContent = t('icon.bad'); }
+  });
+  const upload = pic && h('button', { class: 'btn field-btn sym-upload', type: 'button', title: t('icon.upload'), 'aria-label': t('icon.upload'), onclick: () => file.click() }, icon('upload', 16));
+  if (pic) search.placeholder = t('emoji.searchOrAddress');
 
   const area = h('div', { class: 'emoji-area' }, grid, status);
   scrollFeel(grid, { inner: true }); // (tabcat's own scrollbar, drawn over the grid (in its area); its box stays put)
   // a div, not a label: clicks in the grid must not move focus to the symbol box
   return h('div', { class: 'field' }, h('span', { class: 'field-label' }, t('field.symbolHint', { label })),
-    h('div', { class: 'sym-row' }, wrap, search), area);
+    h('div', { class: 'sym-row' }, wrap, search, upload, file), area);
 }
 
 const ICON_SIZE = 64;
@@ -2717,6 +2793,7 @@ function openEditor(type, data = {}, title, onPreview = null) {
   $('#editor-title').textContent = title || t(`edit.${type}`);
   err.textContent = '';
   const inputs = {};
+  const picRedraw = { fn: null }; // (a link's address changed: its icon in the symbol box drawn again)
   // a new workspace / category / group / folder may be left unnamed: it gets the suggested name,
   // shown faintly in the empty field so you see what you'll get
   const suggestion = !data.id && NAMED_BY_DEFAULT.has(type) ? suggestName(type) : '';
@@ -2732,28 +2809,15 @@ function openEditor(type, data = {}, title, onPreview = null) {
     input.value = data[key] || '';
     if (key === 'name' && suggestion) input.placeholder = suggestion;
     inputs[key] = input;
-    if (kind === 'emoji') return symbolField(label, input, err, type === 'folder' ? icon('folder', 20) : null);
-    if (kind === 'color') return colorField(label, input);
-    if (kind === 'icon') {
-      const preview = iconImg(data.url || '', data.icon || '');
-      input.placeholder = t('icon.placeholder');
-      input.addEventListener('input', () => preview.retry(input.value || T.faviconFor(inputs.url.value)));
-      const file = h('input', { type: 'file', accept: 'image/*', hidden: true });
-      file.addEventListener('change', async () => {
-        const f = file.files[0];
-        file.value = '';
-        if (!f) return;
-        try {
-          input.value = await imageToDataUrl(f);
-          input.dispatchEvent(new Event('input', { bubbles: true }));
-          err.textContent = '';
-        } catch { err.textContent = t('icon.bad'); }
-      });
-      const fieldBtn = (name, label, fn) => h('button', { class: 'btn field-btn', type: 'button', title: label, 'aria-label': label, onclick: fn }, icon(name, 16));
-      return h('label', {}, label, h('div', { class: 'icon-preview' }, preview, input, file,
-        fieldBtn('upload', t('icon.upload'), () => file.click()),
-        fieldBtn('close', t('icon.clear'), () => { input.value = ''; input.dispatchEvent(new Event('input', { bubbles: true })); })));
+    if (kind === 'emoji') {
+      // whatever the kind, an emoji or a picture (see nodeIcon): the picture kept beside it, in `icon`
+      const picInput = inputs.icon = h('input', { type: 'hidden', name: 'icon' });
+      picInput.value = data.icon || '';
+      // (an emoji a link had kept in `icon` (none could be, until now): no)
+      const blank = type === 'folder' ? icon('folder', 20) : type === 'link' ? () => iconImg(T.normalizeUrl(inputs.url?.value || '') || data.url || '', '') : null;
+      return symbolField(label, input, err, blank, { input: picInput, url: () => (type === 'link' ? T.normalizeUrl(inputs.url?.value || '') : ''), redraw: picRedraw });
     }
+    if (kind === 'color') return colorField(label, input);
     return h('label', {}, label + (required ? ' *' : ''), input);
   }));
   // (open on something already there: its fields follow what's saved elsewhere meanwhile, each not edited here)
@@ -2771,6 +2835,7 @@ function openEditor(type, data = {}, title, onPreview = null) {
     inputs.name.addEventListener('input', () => { if (!inputs.name.value) auto = ''; });
     inputs.url.addEventListener('blur', () => {
       if (!inputs.name.value.trim() && inputs.url.value.trim()) inputs.name.value = T.normalizeUrl(inputs.url.value);
+      picRedraw.fn?.();
     });
   }
   return new Promise((resolve) => {
@@ -2867,19 +2932,20 @@ function showPreview(id, fields) {
     // a folder's symbol or a link's icon that changed springs in like a group's symbol
     const now = document.querySelector(`#board .item[data-id="${CSS.escape(id)}"]`);
     const el = now && now !== item && itemMark(now);
-    if (el && el.key !== mark.key) el.el.animate([{ opacity: 0, transform: 'scale(.6)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: SPRING });
+    if (el && el.key !== mark?.key) el.el.animate([{ opacity: 0, transform: 'scale(.6)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: SPRING });
   });
 }
 // a workspace's symbol where it shows (its sidebar row; the heading, when it's the one open), and what it shows
 function wsSymbols(id) {
-  const mark = (el) => el && { el, key: el.className + el.textContent };
+  const mark = (el) => { const img = el?.querySelector('img'); return el && { el, key: el.className + el.textContent + (img ? img.dataset.want || img.getAttribute('src') : '') }; };
   const head = currentWs()?.id === id ? $('#ws-head h1 > .sym') : null;
   return { side: mark(document.querySelector(`#ws-list .ws-item[data-id="${CSS.escape(id)}"] > .sym`)), head: mark(head) };
 }
 // the icon of a link row / the symbol of a folder row, and what it shows
 function itemMark(item) {
-  const el = item.querySelector(':scope > .link-row > img.fav, :scope > .folder-head > .sym');
-  return el && { el, key: el.tagName === 'IMG' ? el.getAttribute('src') : el.textContent };
+  const el = item.querySelector(':scope > .link-row > :is(img.fav, .sym), :scope > .folder-head > .sym');
+  const img = el && (el.tagName === 'IMG' ? el : el.querySelector('img'));
+  return el && { el, key: img ? img.dataset.want || img.getAttribute('src') : el.className + el.textContent };
 }
 
 // A redrawn card eases from how it looked (see showPreview). Like a note (holdNote), it is held at
@@ -4249,7 +4315,7 @@ function fillDefaultGroup(s = settings) {
     if (!cat.groups?.length) continue;
     // (each group set in under its workspace and category, its symbol before its name, or the room for one)
     opts.push(h('optgroup', { label: `${ws.name} › ${cat.name}` }, cat.groups.map((g) => h('option', { value: g.id, class: 'group-opt' },
-      h('span', { class: 'opt-sym' }, g.symbol ? symbolEl(g.symbol) : ''), h('span', { class: 'opt-name' }, g.name || t('noun.group'))))));
+      h('span', { class: 'opt-sym' }, g.symbol || g.icon ? nodeIcon(g) : ''), h('span', { class: 'opt-name' }, g.name || t('noun.group'))))));
   }
   const before = sel.value;
   sel.replaceChildren(...opts);
@@ -4538,7 +4604,7 @@ function pickNodes({ title, ok, workspaces, initial = () => true }) {
       kids.length ? Object.assign(btn('▾', t('picker.toggle'), () => li.classList.toggle('closed')), { className: 'icon-btn twisty' })
         : h('span', { class: 'twisty-gap' }),
       h('label', {}, box,
-        symbolEl(node.symbol, node.type === 'category' ? '🏷️' : node.type === 'workspace' ? '🗃️' : '🗂️'),
+        nodeIcon(node, node.type === 'category' ? '🏷️' : node.type === 'workspace' ? '🗃️' : '🗂️'),
         h('span', { class: 'name' }, node.name || t('name.untitled')),
         h('span', { class: 'count' }, T.countLinks(node)))));
     if (kids.length) li.append(h('ul', {}, kids.map((k) => build(k, entry))));
@@ -4766,7 +4832,7 @@ async function renderTrash() {
 }
 function trashRow(e) {
   const n = e.node;
-  const sym = n.type === 'link' ? iconImg(n.url, n.icon) : symbolEl(n.symbol, icon(n.type === 'workspace' ? 'columns' : n.type, 16));
+  const sym = nodeIcon(n, icon(n.type === 'workspace' ? 'columns' : n.type, 16));
   const where = e.trail.map((a) => `${T.textSymbol(a.symbol) ? T.textSymbol(a.symbol) + ' ' : ''}${a.name}`).join(' › ');
   const links = n.type === 'link' ? 0 : T.countLinks(n);
   const about = [where, links ? t('trash.links', { n: links }) : ''].filter(Boolean).join(' · ');
@@ -5292,7 +5358,7 @@ function arrivingFrom(id) {
 // Renamed, or a new symbol, elsewhere (another browser, through sync; another dashboard): the old name and symbol
 // fade out where they were as the new ones fade in. Called before the new state's drawn, with it: what's to fade,
 // pictured as it is now; the returned function, after, fades it.
-const LABEL = (n) => JSON.stringify([n.name, n.symbol, n.name ? '' : n.url]);
+const LABEL = (n) => JSON.stringify([n.name, n.symbol, n.icon || '', n.name ? '' : n.url]);
 function relabel(a, b) {
   const was = new Map();
   T.walk(a.workspaces, (n) => was.set(n.id, LABEL(n)));
@@ -6363,9 +6429,9 @@ const SHARE_ROWS = 5;
 function shareTitle(animate) {
   const ws = state?.workspaces.find((w) => w.id === shareWs), el = $('#share-title');
   if (!ws) return;
-  const key = JSON.stringify([ws.symbol, ws.name, getLang()]);
+  const key = JSON.stringify([ws.symbol, ws.icon, ws.name, getLang()]);
   if (el.dataset.look === key) return;
-  const change = () => { el.dataset.look = key; el.replaceChildren(...fillIn(t('share.title'), { ws: [ws.symbol ? symbolEl(ws.symbol) : null, h('span', { class: 'share-ws' }, ws.name)].filter(Boolean) })); };
+  const change = () => { el.dataset.look = key; el.replaceChildren(...fillIn(t('share.title'), { ws: [ws.symbol || ws.icon ? nodeIcon(ws) : null, h('span', { class: 'share-ws' }, ws.name)].filter(Boolean) })); };
   if (animate && el.dataset.look) crossfade(el, change); else change();
 }
 // (`info`: the share as an answer just had it, rather than asked again)

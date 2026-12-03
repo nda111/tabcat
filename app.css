@@ -409,6 +409,12 @@ body.select-mode #board :is(.gap-slot, .add-group) { pointer-events: none; }
 .sym-logo .logo { width: 1.15em; height: 1.15em; }
 .node-sym .sym-logo .logo { width: 40px; height: 40px; }
 .group-head .node-sym .sym-logo .logo { width: 38.5px; height: 38.5px; }
+/* a picture in place of a symbol (an image, a site's icon: see nodeIcon), about an emoji's size where it sits, a letter
+   badge's on a card */
+.sym-pic { display: inline-grid; place-items: center; vertical-align: -.2em; }
+.sym-pic img { width: 1.15em; height: 1.15em; object-fit: contain; border-radius: 3px; }
+.node-sym .sym-pic img { width: 36px; height: 36px; border-radius: 8px; }
+.group-head .node-sym .sym-pic img { width: 34px; height: 34px; }
 .node-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .node-line { display: flex; align-items: baseline; gap: 6px; min-height: 22px; } /* count sits on the name's baseline */
 /* the collapse button takes no more height than the name, so the header keeps its height when a group
@@ -524,6 +530,11 @@ img.fav.fav-blank {
    chevron (the line is the 1px just before them) */
 .folder-head > .sym { font-size: 15px; flex: none; width: 16px; height: 18px; display: inline-grid; place-items: center; }
 .folder-head > .sym-letter { font-size: 11px; border-radius: 5px; }
+.folder-head > .sym-pic img { width: 16px; height: 16px; }
+/* a link's emoji (letter, logo) in its icon's slot */
+.link-row > .sym { flex: none; width: 16px; height: 16px; display: inline-grid; place-items: center; font-size: 14px; line-height: 1; }
+.link-row > .sym-letter { font-size: 10px; border-radius: 4px; }
+.link-row > .sym-logo .logo { width: 16px; height: 16px; }
 .items { --fold-mid: 13px; }
 .sym.sym-icon { display: inline-grid; place-items: center; color: var(--icon); } /* a default line icon in place of a symbol */
 .folder-head .node-line { flex: 1; min-width: 0; min-height: 0; }
@@ -850,6 +861,15 @@ dialog input.sym-box.letter { font-weight: 600; color: var(--accent); }
 .sym-logo-view { left: 0; top: 4px; visibility: hidden; }
 .sym-wrap.is-logo:not(.popping) .sym-logo-view { visibility: visible; }
 :is(.sym-logo-view, .sym-logo-copy) .logo { width: 26px; height: 26px; }
+/* a picture: shown over the empty box (hidden while a copy grows in) */
+.sym-pic-view, .sym-pic-copy { position: absolute; width: 40px; height: 40px; display: grid; place-items: center; pointer-events: none; }
+.sym-pic-view { left: 0; top: 4px; }
+.sym-wrap.popping .sym-pic-view { visibility: hidden; }
+:is(.sym-pic-view, .sym-pic-copy, .sym-default) :is(.sym-pic img, > img) { width: 24px; height: 24px; }
+.emoji-grid .sym-pic img { width: 22px; height: 22px; }
+/* upload a picture: a square as tall as the boxes beside it */
+.sym-row .sym-upload { flex: none; width: 40px; height: 40px; margin-top: 4px; padding: 0; display: grid; place-items: center; color: var(--muted); }
+.sym-row .sym-upload:hover { color: var(--text); }
 /* letter / digit symbols: a square badge about the size of an emoji */
 .sym-letter {
   display: inline-grid; place-items: center; width: 1.6em; height: 1.6em; border-radius: .35em; flex: none;
