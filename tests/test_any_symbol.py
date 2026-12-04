@@ -52,6 +52,18 @@ with sync_playwright() as p:
     size = d.evaluate("src => new Promise(r => { const i = new Image(); i.onload = () => r([i.naturalWidth, i.naturalHeight, src.length]); i.src = src; })", sw.evaluate(NODES)['F']['icon'])
     check(size[:2] == [128, 128] and size[2] < 20000, f'a photo shrunk to a 128 px square, a few KB {size}')
     check(until(lambda: d.is_visible('#board .folder-head > .sym-pic img')), 'in its row: the image')
+    # an SVG stays one (the logo, 6 KB); a big, busy one becomes a WebP when that's smaller
+    LOGO = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'icons', 'logo.svg')
+    BUSY = os.path.join(os.path.dirname(PNG), 'busy.svg')
+    import random; random.seed(1)
+    open(BUSY, 'w').write('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">' + ''.join(
+        f'<circle cx="{random.randint(0,512)}" cy="{random.randint(0,512)}" r="{random.randint(4,40)}" fill="#{random.randint(0,0xffffff):06x}"/>' for _ in range(2000)) + '</svg>')
+    for path, kind, what in [(LOGO, 'svg+xml', 'an SVG kept as it is'), (BUSY, 'webp', 'a big SVG (%d KB) as a WebP' % (os.path.getsize(BUSY) // 1024))]:
+        edit('#board .folder-head')
+        d.set_input_files('dialog[open] .sym-row input[type=file]', path)
+        d.wait_for_selector('dialog[open] .sym-wrap.is-pic'); d.locator('dialog[open] .btn.primary').click()
+        check(until(lambda: sw.evaluate(NODES)['F']['icon'].startswith(f'data:image/{kind}'), 5), f"{what} ({sw.evaluate(NODES)['F']['icon'][:24]}, {len(sw.evaluate(NODES)['F']['icon'])})")
+        settle(d)
 
     # the workspace: the image at an address (offered first, it being an image's), then an emoji instead: the picture goes
     edit('.ws-item:has(.name:text-is("Any"))')
