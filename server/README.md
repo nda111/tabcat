@@ -33,9 +33,10 @@ A change shows in the account's other browsers within a second or so while their
 
 tabcat server works with the tabcat extension 1.1.0 or later:
 
-| Extension | Without a server (tabcat.ghyeok.com, or the dashboard hosted yourself) | tabcat server 1.0.0 |
+| Extension | Without a server (tabcat.ghyeok.com, or the dashboard hosted yourself) | tabcat server 1.0.0 – 1.1.0 |
 |---|:-:|:-:|
-| 1.1.0 | ✅ | ✅ |
+| 1.2.0 | ✅ | ✅ |
+| 1.1.0 | ✅ | ✅ (connecting from the server's own pages needs 1.2.0) |
 | 1.0.0 – 1.0.4 | ✅ | ❌ (no *Connect to a server*: update the extension) |
 
 It's released apart from the extension, tagged
@@ -46,7 +47,7 @@ It's released apart from the extension, tagged
 
 ```sh
 python3 -m venv ~/tabcat-server && cd ~/tabcat-server
-bin/pip install https://github.com/nda111/tabcat/releases/download/server-v1.0.0/tabcat_server-1.0.0-py3-none-any.whl
+bin/pip install https://github.com/nda111/tabcat/releases/download/server-v1.1.0/tabcat_server-1.1.0-py3-none-any.whl
 bin/tabcat-server --port 8080
 ```
 

@@ -126,9 +126,10 @@ browser's own tabcat, as it was.
 The extension and the server have version numbers of their own (tagged `extension-v…` and `server-v…`). The dashboard
 has none: tabcat.ghyeok.com is always the newest, and a server fetches the newest every day.
 
-| Extension | Without a server (tabcat.ghyeok.com, or the dashboard hosted yourself) | tabcat server 1.0.0 |
+| Extension | Without a server (tabcat.ghyeok.com, or the dashboard hosted yourself) | tabcat server 1.0.0 – 1.1.0 |
 |---|:-:|:-:|
-| 1.1.0 | ✅ | ✅ |
+| 1.2.0 | ✅ | ✅ |
+| 1.1.0 | ✅ | ✅ (connecting from the server's own pages needs 1.2.0) |
 | 1.0.0 – 1.0.4 | ✅ | ❌ (no *Connect to a server*: update the extension) |
 
 ## Your data

@@ -2,10 +2,10 @@
 
 What changed in each release of the tabcat extension (the server's: [server/CHANGELOG.md](server/CHANGELOG.md)). The full notes, with how to install and update, are on [GitHub Releases](https://github.com/nda111/tabcat/releases).
 
-## Unreleased
+## 1.2.0
 
 - **Installed by hand? Export first.** From this version, a copy installed by hand (unzipped, Load unpacked) has an id of its own, the same everywhere, so it is a new extension to Chrome and doesn't see the old copy's data. Before replacing the folder: Settings (Data) → **Export data** (and **Export settings**, for your look and language); after reloading: **Import data** (and **Import settings**) from those files. Connected to a server, connect again and your data comes back from it. Installed from the Chrome Web Store: nothing to do, it updates with everything kept.
-- **Your data is never wiped by a crash**: if the browser's storage reads empty after a crash, tabcat no longer fills it with the starter data and sends that to the server as "everything deleted"; connected to a server, it takes back what was synced. The starter data is put in only on a first install.
+- **Safer recovery after a crash**: if the browser's storage reads empty after a crash, tabcat no longer fills it with the starter data or sends that to the server as "everything deleted"; connected to a server, it takes back what was synced. The starter data is put in only on a first install.
 - **Open tabcat** (toolbar, shortcut, menu) goes to your server's dashboard whenever you're connected to one.
 - Links opened from the dashboard open in the window it's in now, not the one it was in before you brought it over.
 - **The dashboard comes with you**: bring another browser window to the front and the pinned dashboard moves there (the tab you're on stays shown). There's only ever one: a second pinned dashboard closes. Rather have it a plain tab? Turn off **Keep the dashboard as a pinned tab** in Settings (Tabs): it then stays where it is, brought to the front there when you open it (this browser's own setting).

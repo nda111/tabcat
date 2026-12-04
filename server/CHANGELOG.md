@@ -2,7 +2,7 @@
 
 What changed in each release of tabcat server (tagged `server-v<version>`; the extension's: [../CHANGELOG.md](../CHANGELOG.md)). The full notes, with how to install, are on [GitHub Releases](https://github.com/nda111/tabcat/releases?q=server-v).
 
-## Unreleased
+## 1.1.0
 
 - **Automatic backups**: every 24 hours by default, the last 14 kept (both set on the admin page), into `backups/`
   beside the database. The admin page lists them, makes one now, and downloads, deletes or
