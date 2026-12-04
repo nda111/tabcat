@@ -185,6 +185,8 @@ with sync_playwright() as p:
     check(until(lambda: order() == was[::-1]), f'the list: a row dragged below another, put there ({was} -> {order()})')
     check(bd.evaluate("[...document.querySelectorAll('#devices-list input')].every(i => i.checked)"), 'and not ticked or unticked by it')
     bd.keyboard.press('Escape'); settle(bd)
+    # (the list's dialog gone, its fade out too: a press on the panel then is the panel's)
+    until(lambda: not bd.locator('#devices[open]').count()); settle(bd)
     # in the panel: dropped anywhere below the last one, it goes last
     was = order()
     wb = bd.locator('#windows').bounding_box(); hb = bd.locator('.devs .dev-head').nth(0).bounding_box()
