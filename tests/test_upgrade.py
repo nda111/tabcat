@@ -1,5 +1,7 @@
 # Updating from 1.0.x: the real 1.0.4 (from its git tag) used for a while, then replaced by this version in the same
-# folder and profile, as the Chrome Web Store or a hand update does. Everything kept: the groups, Recently deleted,
+# folder and profile, as the Chrome Web Store does (its package without the manifest's key: the id stays the store's).
+# (A copy installed by hand gets the key's id from 1.1.1 on: a new one, its data not found; the release notes say to
+# export before updating and import after.) Everything kept: the groups, Recently deleted,
 # the settings (the look, the language...), the tab groups' links; the dashboard shows it, nothing sent anywhere
 # (no server), and the browser's data is still what a server account starts from when connecting later.
 import io, json, os, shutil, subprocess, tarfile, tempfile
@@ -44,6 +46,7 @@ with sync_playwright() as p:
         'tabcat:tabGroupLinks': { reading: 7 },
     }))""", [ws, gone])
     before = sw.evaluate("chrome.storage.local.get(null)")
+    old_id = sw.evaluate('chrome.runtime.id')
     ctx.close()
 
     # this version in its place (the same folder: the same extension, its data where it was)
@@ -52,8 +55,11 @@ with sync_playwright() as p:
         path = os.path.join(ext, name)
         shutil.rmtree(path) if os.path.isdir(path) else os.remove(path)
     shutil.copytree(new, ext, dirs_exist_ok=True)
+    m = json.load(open(os.path.join(ext, 'manifest.json'))); m.pop('key', None)  # (as tools/release.py packs it for the store)
+    json.dump(m, open(os.path.join(ext, 'manifest.json'), 'w'))
 
     ctx, sw = start(p, ext, prof)
+    check(sw.evaluate('chrome.runtime.id') == old_id, 'the same extension (its id kept)')
     version = sw.evaluate('chrome.runtime.getManifest().version')
     check(version == json.load(open(os.path.join(ROOT, 'manifest.json')))['version'], f'updated in place ({version})')
     sw.evaluate(f"chrome.storage.local.set({{ 'tabcat:allowedOrigins': ['http://localhost:{PORT}'] }})")
