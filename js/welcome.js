@@ -9,7 +9,7 @@ import { scrollFeel } from './scroll-feel.js';
 import * as B from './bridge.js';
 
 // (each step's command, in order of its {copy}; the server's release is the one these notes go with)
-const SERVER_WHEEL = 'https://github.com/nda111/tabcat/releases/download/server-v1.0.0/tabcat_server-1.0.0-py3-none-any.whl';
+const SERVER_WHEEL = 'https://github.com/nda111/tabcat/releases/download/server-v1.1.0/tabcat_server-1.1.0-py3-none-any.whl';
 const COMMANDS = {
   self: ['git clone -b pages https://github.com/nda111/tabcat.git tabcat-dashboard', 'cd tabcat-dashboard && python3 -m http.server 8080'],
   server: [`pip install ${SERVER_WHEEL}`, 'tabcat-server --port 8080'],
