@@ -42,10 +42,15 @@ with sync_playwright() as p:
 
     # a folder: an image of your own, uploaded
     edit('#board .folder-head')
-    d.set_input_files('dialog[open] .sym-row input[type=file]', PNG)
+    # (a photo: a 400x300 JPEG, made in the page)
+    jpeg = d.evaluate("(() => { const c = document.createElement('canvas'); c.width = 400; c.height = 300; const x = c.getContext('2d'); x.fillStyle = '#c63'; x.fillRect(0, 0, 400, 300); x.fillStyle = '#36c'; x.fillRect(100, 75, 200, 150); return c.toDataURL('image/jpeg', .9).split(',')[1]; })()")
+    JPEG = os.path.join(os.path.dirname(PNG), 'photo.jpg'); open(JPEG, 'wb').write(base64.b64decode(jpeg))
+    d.set_input_files('dialog[open] .sym-row input[type=file]', JPEG)
     check(until(lambda: d.is_visible('dialog[open] .sym-wrap.is-pic')), 'uploaded: in the box')
     d.locator('dialog[open] .btn.primary').click()
-    check(until(lambda: sw.evaluate(NODES)['F']['icon'].startswith('data:image/png'), 5) and sw.evaluate(NODES)['F']['symbol'] == '', 'saved: the image')
+    check(until(lambda: sw.evaluate(NODES)['F']['icon'].startswith('data:image/webp'), 5) and sw.evaluate(NODES)['F']['symbol'] == '', 'saved: the image, as WebP')
+    size = d.evaluate("src => new Promise(r => { const i = new Image(); i.onload = () => r([i.naturalWidth, i.naturalHeight, src.length]); i.src = src; })", sw.evaluate(NODES)['F']['icon'])
+    check(size[:2] == [128, 128] and size[2] < 20000, f'a photo shrunk to a 128 px square, a few KB {size}')
     check(until(lambda: d.is_visible('#board .folder-head > .sym-pic img')), 'in its row: the image')
 
     # the workspace: the image at an address (offered first, it being an image's), then an emoji instead: the picture goes
