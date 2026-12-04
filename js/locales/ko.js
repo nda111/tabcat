@@ -79,7 +79,7 @@ export default {
   'field.url': 'URL', 'field.icon': '아이콘', 'field.symbolHint': '{label} (이모지, 글자, 숫자 또는 그림, 선택)',
   'field.ctrlEnter': 'Ctrl+Enter로 저장',
   'icon.placeholder': '이미지 URL을 넣거나 파일을 올리세요. 비우면 사이트 파비콘', 'icon.bad': '이미지를 읽을 수 없습니다.',
-  'icon.upload': '올리기', 'icon.image': '이 주소의 이미지', 'icon.site': '{site}의 아이콘', 'icon.clear': '지우기',
+  'icon.upload': '올리기 (이미지를 여기로 끌어 놓아도 돼요)', 'icon.again': '이미 쓰는 그림', 'icon.image': '이 주소의 이미지', 'icon.site': '{site}의 아이콘', 'icon.clear': '지우기',
   'err.urlRequired': 'URL을 입력하세요.', 'err.urlInvalid': '올바른 URL이 아닙니다.', 'err.nameRequired': '이름을 입력하세요.', 'err.groupClash': '이름과 심볼이 같은 그룹이 이미 있습니다.',
   'err.symbol': '심볼은 이모지, 글자, 숫자 중 하나여야 합니다.',
   'emoji.search': '이모지 검색 (영어), 또는 글자 / 숫자 입력', 'emoji.searchOrAddress': '이모지 검색 (영어), 글자 / 숫자 입력, 또는 이미지·사이트 주소 붙여넣기', 'emoji.remove': '심볼 지우기', 'emoji.letter': '글자 {c}',

@@ -2626,15 +2626,17 @@ function symbolField(label, input, err, blankIcon = null, pic = null) {
   }
 
   // the logo first, in the accent colour (one: it follows the theme like the rest of the page)
-  const defaults = () => [...(canLogoSymbol() ? [{ unicode: T.LOGO_SYMBOL, name: 'tabcat' }] : []), ...EMOJIS.map((unicode) => ({ unicode }))];
+  // then (with `pic`) the pictures already in use, to use again
+  const defaults = () => [...(canLogoSymbol() ? [{ unicode: T.LOGO_SYMBOL, name: 'tabcat' }] : []),
+    ...(pic ? picturesInUse().map((unicode) => ({ unicode, name: t('icon.again') })) : []), ...EMOJIS.map((unicode) => ({ unicode }))];
   async function showDefaults() {
     show(defaults());
     try {
       const recent = await favoriteEmoji(16);
       if (search.value.trim()) return;
       const seen = new Set();
-      const all = defaults(), logo = all.filter((e) => T.isLogoSymbol(e.unicode)), rest = all.filter((e) => !T.isLogoSymbol(e.unicode));
-      show([...logo, ...recent, ...rest].filter((e) => !seen.has(e.unicode) && seen.add(e.unicode)).slice(0, 40));
+      const all = defaults(), first = all.filter((e) => T.isLogoSymbol(e.unicode) || isPic(e.unicode)), rest = all.filter((e) => !first.includes(e));
+      show([...first, ...recent, ...rest].filter((e) => !seen.has(e.unicode) && seen.add(e.unicode)).slice(0, 40 + first.length));
     } catch { /* offline: keep the built-in list */ }
   }
 
@@ -2694,8 +2696,17 @@ function symbolField(label, input, err, blankIcon = null, pic = null) {
   const area = h('div', { class: 'emoji-area' }, grid, status);
   scrollFeel(grid, { inner: true }); // (tabcat's own scrollbar, drawn over the grid (in its area); its box stays put)
   // a div, not a label: clicks in the grid must not move focus to the symbol box
-  return h('div', { class: 'field' }, h('span', { class: 'field-label' }, t('field.symbolHint', { label })),
+  const field = h('div', { class: 'field' }, h('span', { class: 'field-label' }, t('field.symbolHint', { label })),
     h('div', { class: 'sym-row' }, wrap, search, upload, file), area);
+  if (pic) dropPictures(field, async (f) => {
+    try { set(await imageToDataUrl(f)); } catch { err.textContent = t('icon.bad'); }
+  }, (address) => {
+    // an image dragged from a page: that image; any other address: what it offers (its image, its site's icon)
+    search.value = address;
+    search.dispatchEvent(new Event('input'));
+    search.focus();
+  });
+  return field;
 }
 
 // 128 px: sharp at the largest it's drawn (36 px) on a screen of up to three times the pixels.
@@ -2724,6 +2735,46 @@ async function imageToDataUrl(file) {
     };
     img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('bad image')); };
     img.src = url;
+  });
+}
+
+// The pictures given to things (uploaded, at an address, a site's icon), the most used first. A link's own
+// icon counts only when uploaded: the others are mostly its page's, filled in by tabcat.
+const PICTURES_SHOWN = 12;
+function picturesInUse() {
+  const count = new Map();
+  if (state) T.walk(state.workspaces, (n) => {
+    const v = n.icon;
+    if (!v || !PIC_VALUE.test(v) || (n.type === 'link' && !v.startsWith('data:'))) return;
+    count.set(v, (count.get(v) || 0) + 1);
+  });
+  return [...count].sort((a, b) => b[1] - a[1]).slice(0, PICTURES_SHOWN).map(([v]) => v);
+}
+
+// Images dropped on `el`: a file to `onFile`; one dragged from a page (or an address) to `onAddress`
+function dropPictures(el, onFile, onAddress) {
+  const wanted = (e) => e.dataTransfer && ['Files', 'text/uri-list', 'text/html'].some((k) => e.dataTransfer.types.includes(k)) && !drag;
+  let depth = 0;
+  const off = () => { depth = 0; el.classList.remove('drop-on'); };
+  el.addEventListener('dragenter', (e) => { if (!wanted(e)) return; e.preventDefault(); depth++; el.classList.add('drop-on'); });
+  el.addEventListener('dragleave', () => { if (--depth <= 0) off(); });
+  el.addEventListener('dragover', (e) => {
+    if (!wanted(e)) return;
+    e.preventDefault();
+    e.stopPropagation(); // (not the board's: see the document's dragover)
+    e.dataTransfer.dropEffect = 'copy';
+  });
+  el.addEventListener('drop', (e) => {
+    if (!wanted(e)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    off();
+    const dt = e.dataTransfer;
+    const f = [...dt.files].find((x) => x.type.startsWith('image/') || /\.svg$/i.test(x.name));
+    if (f) return void onFile(f);
+    const img = new DOMParser().parseFromString(dt.getData('text/html') || '', 'text/html').querySelector('img[src]')?.src;
+    const address = img && /^(https?:|data:image\/)/.test(img) ? img : dt.getData('text/uri-list').split(/\r?\n/).find((l) => l && !l.startsWith('#'));
+    if (address) onAddress(address.trim());
   });
 }
 

@@ -92,7 +92,7 @@ export default {
   'field.url': 'URL', 'field.icon': 'Icon', 'field.symbolHint': '{label} (emoji, letter, digit or picture, optional)',
   'field.ctrlEnter': 'Ctrl+Enter to save',
   'icon.placeholder': 'Image URL, or upload a file. Empty: site favicon', 'icon.bad': 'Could not read that image.',
-  'icon.upload': 'Upload', 'icon.image': 'The image at this address', 'icon.site': '{site}\'s icon', 'icon.clear': 'Clear',
+  'icon.upload': 'Upload (or drop an image here)', 'icon.again': 'Used already', 'icon.image': 'The image at this address', 'icon.site': '{site}\'s icon', 'icon.clear': 'Clear',
   'err.urlRequired': 'URL is required.', 'err.urlInvalid': 'URL is not valid.', 'err.nameRequired': 'Name is required.', 'err.groupClash': 'A group with this name and symbol already exists.',
   'err.symbol': 'Symbol must be one emoji, letter or digit.',
   'emoji.search': 'Search emoji, or type a letter / digit', 'emoji.searchOrAddress': 'Search emoji, type a letter / digit, or paste an image or site address', 'emoji.remove': 'Remove symbol', 'emoji.letter': 'Letter {c}',

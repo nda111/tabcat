@@ -79,7 +79,7 @@ export default {
   'field.url': 'URL', 'field.icon': 'アイコン', 'field.symbolHint': '{label} (絵文字、文字、数字、画像、任意)',
   'field.ctrlEnter': 'Ctrl+Enter で保存',
   'icon.placeholder': '画像の URL、またはファイルをアップロード。空欄ならサイトのファビコン', 'icon.bad': '画像を読み込めませんでした。',
-  'icon.upload': 'アップロード', 'icon.image': 'このアドレスの画像', 'icon.site': '{site} のアイコン', 'icon.clear': 'クリア',
+  'icon.upload': 'アップロード（画像をここにドロップしても可）', 'icon.again': '使用中の画像', 'icon.image': 'このアドレスの画像', 'icon.site': '{site} のアイコン', 'icon.clear': 'クリア',
   'err.urlRequired': 'URL を入力してください。', 'err.urlInvalid': 'URL が正しくありません。', 'err.nameRequired': '名前を入力してください。', 'err.groupClash': '同じ名前とシンボルのグループがすでにあります。',
   'err.symbol': 'シンボルは絵文字、文字、数字のいずれか 1 つです。',
   'emoji.search': '絵文字を検索 (英語)、または文字 / 数字を入力', 'emoji.searchOrAddress': '絵文字を検索 (英語)、文字 / 数字を入力、または画像やサイトのアドレスを貼り付け', 'emoji.remove': 'シンボルを削除', 'emoji.letter': '文字 {c}',
