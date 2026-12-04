@@ -2698,9 +2698,11 @@ function symbolField(label, input, err, blankIcon = null, pic = null) {
     h('div', { class: 'sym-row' }, wrap, search, upload, file), area);
 }
 
-const ICON_SIZE = 64;
+// 128 px: sharp at the largest it's drawn (36 px) on a screen of up to three times the pixels.
+const ICON_SIZE = 128;
 
-// Downscales an uploaded image to a small square PNG data URL, so it stays cheap to store and sync.
+// Downscales an uploaded image (a photo, a JPEG, any size) to a square WebP data URL of at most ICON_SIZE,
+// so it stays cheap to store and sync.
 function imageToDataUrl(file) {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file);
@@ -2713,7 +2715,8 @@ function imageToDataUrl(file) {
       const canvas = document.createElement('canvas');
       canvas.width = canvas.height = Math.max(w, ht);
       canvas.getContext('2d').drawImage(img, (canvas.width - w) / 2, (canvas.height - ht) / 2, w, ht);
-      resolve(canvas.toDataURL('image/png'));
+      // WebP keeps transparency and holds a photo in a few KB (a browser without it gives PNG)
+      resolve(canvas.toDataURL('image/webp', 0.9));
     };
     img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('bad image')); };
     img.src = url;
