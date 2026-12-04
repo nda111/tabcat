@@ -101,6 +101,27 @@ with sync_playwright() as p:
           f'an image from a page: its address in the search, the image first ({search().input_value()})')
     d.keyboard.press('Escape'); d.keyboard.press('Escape'); settle(d)  # (the first clears the search)
 
+    # the picker's tabs: the suggested as it opens; pictures in use; letters; the emoji's groups. A search: none chosen,
+    # and a tab chosen clears it
+    edit('#board .link-row')
+    tab = lambda: d.eval_on_selector('dialog[open] .emoji-tabs button.on', 'b => b.dataset.tab') if d.locator('dialog[open] .emoji-tabs button.on').count() else None
+    grid = lambda: d.eval_on_selector_all('dialog[open] .emoji-grid button', 'els => els.map(e => e.dataset.emoji)')
+    keys = d.eval_on_selector_all('dialog[open] .emoji-tabs button', 'els => els.map(e => e.dataset.tab)')
+    check(keys[:3] == ['suggested', 'pictures', 'letters'] and keys[-1] == 'flags' and tab() == 'suggested', f'tabs {keys}, the suggested chosen')
+    d.click('dialog[open] .emoji-tabs button[data-tab="pictures"]')
+    check(until(lambda: grid() and all(e.startswith(('data:', 'site:', 'http')) for e in grid())), f'pictures: those in use {[e[:20] for e in grid()]}')
+    d.click('dialog[open] .emoji-tabs button[data-tab="letters"]')
+    check(until(lambda: 'A' in grid() and '9' in grid()), 'letters: A to Z, 0 to 9')
+    d.click('dialog[open] .emoji-tabs button[data-tab="nature"]')
+    check(until(lambda: '🐶' in grid() and '😀' not in grid(), 10), f'animals and nature ({len(grid())})')
+    search().fill('rocket')
+    check(until(lambda: '🚀' in grid()) and tab() is None, 'a search: its finds, no tab chosen')
+    d.click('dialog[open] .emoji-tabs button[data-tab="flags"]')
+    check(until(lambda: '🇰🇷' in grid(), 10) and search().input_value() == '' and tab() == 'flags', 'a tab chosen: the search cleared, the flags')
+    d.click('dialog[open] .emoji-tabs button[data-tab="suggested"]')
+    check(until(lambda: grid()[:1] == [':tabcat:'] or 'site:https://github.com' in grid()), 'back to the suggested')
+    d.keyboard.press('Escape'); settle(d)
+
     # the link again: cleared, its page's icon again
     edit('#board .link-row')
     d.hover('dialog[open] .sym-wrap'); d.click('dialog[open] .sym-clear')
