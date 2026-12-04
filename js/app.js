@@ -2677,15 +2677,15 @@ function symbolField(label, input, err, blankIcon = null, pic = null) {
     }
     if (e.key === 'Escape' && search.value) { e.preventDefault(); search.value = ''; showDefaults(); }
   });
-  // Tabs over the grid: the suggested (as it opens), the pictures in use, letters and digits, and each of the
+  // Tabs over the grid (line icons, in the text's colour): the suggested (as it opens), the pictures in use, letters and digits, and each of the
   // emoji's groups. A search shows its own finds, no tab chosen; choosing one clears the search.
   const LETTERS = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'];
   const TABS = [
-    { key: 'suggested', mark: '⭐', show: () => showDefaults() },
-    ...(pic && picturesInUse().length ? [{ key: 'pictures', mark: '🖼️', show: () => show(picturesInUse().map((unicode) => ({ unicode, name: t('icon.again') }))) }] : []),
-    { key: 'letters', mark: '🔤', show: () => show([...(canLogoSymbol() ? [{ unicode: T.LOGO_SYMBOL, name: 'tabcat' }] : []), ...LETTERS.map((c) => ({ unicode: c, name: t('emoji.letter', { c }) }))]) },
-    ...[['smileys', '😀', 0], ['people', '👋', 1], ['nature', '🐻', 3], ['food', '🍔', 4], ['travel', '✈️', 5],
-      ['activities', '⚽', 6], ['objects', '💡', 7], ['symbols', '🔣', 8], ['flags', '🏁', 9]].map(([key, mark, group]) => ({ key, mark, show: async () => {
+    { key: 'suggested', mark: 'star', show: () => showDefaults() },
+    ...(pic && picturesInUse().length ? [{ key: 'pictures', mark: 'image', show: () => show(picturesInUse().map((unicode) => ({ unicode, name: t('icon.again') }))) }] : []),
+    { key: 'letters', mark: 'letters', show: () => show([...(canLogoSymbol() ? [{ unicode: T.LOGO_SYMBOL, name: 'tabcat' }] : []), ...LETTERS.map((c) => ({ unicode: c, name: t('emoji.letter', { c }) }))]) },
+    ...[['smileys', 'smile', 0], ['people', 'user', 1], ['nature', 'leaf', 3], ['food', 'food', 4], ['travel', 'place', 5],
+      ['activities', 'ball', 6], ['objects', 'bulb', 7], ['symbols', 'hash', 8], ['flags', 'flag', 9]].map(([key, mark, group]) => ({ key, mark, show: async () => {
       const mine = ++seq;
       try {
         const list = await emojiGroup(group);
@@ -2698,7 +2698,7 @@ function symbolField(label, input, err, blankIcon = null, pic = null) {
   const tabs = h('div', { class: 'emoji-tabs', role: 'tablist' }, ...TABS.map((tab) => h('button', {
     type: 'button', role: 'tab', title: t(`emoji.tab.${tab.key}`), 'aria-label': t(`emoji.tab.${tab.key}`), dataset: { tab: tab.key },
     onclick: () => { clearTimeout(timer); ++seq; search.value = ''; choose(tab.key); tab.show(); },
-  }, tab.mark)));
+  }, icon(tab.mark, 16))));
   function choose(key) {
     for (const b of tabs.children) {
       b.classList.toggle('on', b.dataset.tab === key);
