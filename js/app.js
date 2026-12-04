@@ -2702,8 +2702,10 @@ function symbolField(label, input, err, blankIcon = null, pic = null) {
 const ICON_SIZE = 128;
 
 // Downscales an uploaded image (a photo, a JPEG, any size) to a square WebP data URL of at most ICON_SIZE,
-// so it stays cheap to store and sync.
-function imageToDataUrl(file) {
+// so it stays cheap to store and sync; an SVG is kept as it is when that's no bigger (or small anyway).
+const SVG_MAX = 16 * 1024; // (an SVG data URL this long is kept even when its WebP would be shorter)
+async function imageToDataUrl(file) {
+  const svg = file.type === 'image/svg+xml' || /\.svg$/i.test(file.name) ? await svgDataUrl(file) : null;
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file);
     const img = new Image();
@@ -2716,11 +2718,21 @@ function imageToDataUrl(file) {
       canvas.width = canvas.height = Math.max(w, ht);
       canvas.getContext('2d').drawImage(img, (canvas.width - w) / 2, (canvas.height - ht) / 2, w, ht);
       // WebP keeps transparency and holds a photo in a few KB (a browser without it gives PNG)
-      resolve(canvas.toDataURL('image/webp', 0.9));
+      const webp = canvas.toDataURL('image/webp', 0.9);
+      // an SVG stays one (sharp at any size, a logo in less), unless its picture comes out the bigger
+      resolve(svg && svg.length <= Math.max(webp.length, SVG_MAX) ? svg : webp);
     };
     img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('bad image')); };
     img.src = url;
   });
+}
+
+// An SVG file as a data URL, as it is (drawn by an <img>, its scripts never run)
+async function svgDataUrl(file) {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return `data:image/svg+xml;base64,${btoa(bin)}`;
 }
 
 // Friendly two-word names for things created without a name ("Quiet Otter", "Amber Comet", ...),
