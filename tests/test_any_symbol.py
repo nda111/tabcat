@@ -19,7 +19,7 @@ with sync_playwright() as p:
         d.click(sel, button='right'); settle(d); d.keyboard.press('e'); d.wait_for_selector('dialog[open] .emoji-search'); settle(d)
     def save(id_, want):
         d.locator('dialog[open] .btn.primary').click()
-        check(until(lambda: sw.evaluate(NODES)[id_] == want, 5), f'saved: {sw.evaluate(NODES)[id_]}')
+        check(until(lambda: sw.evaluate(NODES)[id_] == want, 5), f'saved: { {k: v[:40] for k, v in sw.evaluate(NODES)[id_].items()} }')
     search = lambda: d.locator('dialog[open] .emoji-search')
 
     # a link: an emoji, in its icon's place
@@ -72,6 +72,34 @@ with sync_playwright() as p:
     d.locator('dialog[open] .emoji-grid button').first.click()
     search().fill(''); d.wait_for_selector('dialog[open] .emoji-grid button[data-emoji="⭐"]'); d.click('dialog[open] .emoji-grid button[data-emoji="⭐"]')
     save('Any', {'symbol': '⭐', 'icon': ''})
+
+    # pictures in use, offered again: right after the logo, before the emoji
+    edit('.ws-item:has(.name:text-is("Any"))')
+    folder_pic = sw.evaluate(NODES)['F']['icon']
+    marks = d.eval_on_selector_all('dialog[open] .emoji-grid button', 'els => els.slice(0, 3).map(e => e.dataset.emoji)')
+    check(set(marks[1:3]) == {folder_pic, 'site:https://github.com'} and d.is_visible('dialog[open] .emoji-grid button[data-emoji^="data:"] img'),
+          f'the pictures in use, after the logo {[m[:24] for m in marks]}')
+    d.locator('dialog[open] .emoji-grid button[data-emoji^="data:"]').click()
+    save('Any', {'symbol': '', 'icon': folder_pic})
+
+    # dropped on the symbol field: a file is uploaded; an image dragged from a page, its address offered
+    DROP = '''([sel, kind, data]) => { const dt = new DataTransfer();
+      if (kind === 'file') dt.items.add(new File([Uint8Array.from(atob(data), c => c.charCodeAt(0))], 'dropped.png', { type: 'image/png' }));
+      else dt.setData('text/html', data);
+      const el = document.querySelector(sel), r = el.getBoundingClientRect(), at = { bubbles: true, cancelable: true, dataTransfer: dt, clientX: r.x + 5, clientY: r.y + 5 };
+      el.dispatchEvent(new DragEvent('dragenter', at)); el.dispatchEvent(new DragEvent('dragover', at));
+      const on = el.closest('.field').classList.contains('drop-on'); el.dispatchEvent(new DragEvent('drop', at)); return on; }'''
+    edit('#board .group .group-head')
+    on = d.evaluate(DROP, ['dialog[open] .emoji-search', 'file', base64.b64encode(open(PNG, 'rb').read()).decode()])
+    check(on and until(lambda: d.is_visible('dialog[open] .sym-wrap.is-pic')), 'a file dragged over: the field shows it takes it; dropped: in the box')
+    check(not d.locator('dialog[open] .field.drop-on').count(), 'and the field plain again')
+    d.locator('dialog[open] .btn.primary').click()
+    check(until(lambda: sw.evaluate(NODES)['G']['icon'].startswith('data:image/'), 5), 'the dropped file saved as the picture')
+    edit('#board .group .group-head')
+    d.evaluate(DROP, ['dialog[open] .sym-wrap', 'html', f'<a href="https://example.com/"><img src="{URL}icons/icon48.png"></a>'])
+    check(until(lambda: search().input_value() == URL + 'icons/icon48.png' and d.locator('dialog[open] .emoji-grid button').first.get_attribute('data-pic-image') == ''),
+          f'an image from a page: its address in the search, the image first ({search().input_value()})')
+    d.keyboard.press('Escape'); d.keyboard.press('Escape'); settle(d)  # (the first clears the search)
 
     # the link again: cleared, its page's icon again
     edit('#board .link-row')
