@@ -61,6 +61,11 @@ export async function searchEmoji(query, limit = 80, lang = 'en') {
   return found.filter((e) => e.unicode).slice(0, limit).map(pick);
 }
 
+// The emoji of one of emojibase's groups (0 smileys … 9 flags), up to `version` (newer ones many systems can't draw yet)
+export async function emojiGroup(group, version = 15) {
+  return (await (await db()).getEmojiByGroup(group)).filter((e) => e.unicode && !(e.version > version)).map(pick);
+}
+
 export async function favoriteEmoji(limit) {
   return (await (await db()).getTopFavoriteEmoji(limit)).filter((e) => e.unicode).map(pick);
 }

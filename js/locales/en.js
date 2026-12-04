@@ -96,6 +96,7 @@ export default {
   'err.urlRequired': 'URL is required.', 'err.urlInvalid': 'URL is not valid.', 'err.nameRequired': 'Name is required.', 'err.groupClash': 'A group with this name and symbol already exists.',
   'err.symbol': 'Symbol must be one emoji, letter or digit.',
   'emoji.search': 'Search emoji, or type a letter / digit', 'emoji.searchOrAddress': 'Search emoji, type a letter / digit, or paste an image or site address', 'emoji.remove': 'Remove symbol', 'emoji.letter': 'Letter {c}',
+  'emoji.tab.suggested': 'Suggested', 'emoji.tab.pictures': 'Pictures in use', 'emoji.tab.letters': 'Letters and digits', 'emoji.tab.smileys': 'Smileys', 'emoji.tab.people': 'People', 'emoji.tab.nature': 'Animals and nature', 'emoji.tab.food': 'Food and drink', 'emoji.tab.travel': 'Travel and places', 'emoji.tab.activities': 'Activities', 'emoji.tab.objects': 'Objects', 'emoji.tab.symbols': 'Symbols', 'emoji.tab.flags': 'Flags',
   'emoji.none': 'No emoji found.', 'emoji.offline': 'Could not load the emoji list (offline?). You can still paste an emoji into the box.',
   'del.workspace': 'Delete workspace “{name}”?', 'del.category': 'Delete category “{name}”?', 'del.group': 'Delete group “{name}”?',
   'del.folder': 'Delete folder “{name}”?', 'del.link': 'Delete link “{name}”?',

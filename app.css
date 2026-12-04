@@ -894,6 +894,15 @@ dialog input.sym-box.letter { font-weight: 600; color: var(--accent); }
 dialog input.emoji-search { flex: 1; min-width: 0; }
 /* the symbols' area keeps its size whatever a search finds (a few, none, still looking): the dialog doesn't jump;
    what's said (nothing found, offline) shows in it, over the empty grid */
+/* the symbols' tabs: the suggested, pictures, letters, then the emoji's groups */
+.emoji-tabs { display: flex; gap: 2px; margin-top: 8px; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--border); }
+.emoji-tabs button {
+  flex: 1 0 30px; height: 30px; padding: 0; border: 0; border-bottom: 2px solid transparent; border-radius: 6px 6px 0 0;
+  background: transparent; cursor: pointer; font-size: 16px; opacity: .55; filter: grayscale(.6);
+  transition: opacity .15s, filter .15s, border-color .15s, background .15s;
+}
+.emoji-tabs button:hover { opacity: .9; filter: none; background: var(--hover); }
+.emoji-tabs button.on { opacity: 1; filter: none; border-bottom-color: var(--accent); }
 .emoji-area { position: relative; margin-top: 6px; }
 .emoji-area .emoji-leaving { position: absolute; margin: 0; pointer-events: none; z-index: 1; border: 0; border-radius: 6px; background: transparent; font-size: 20px; padding: 0; } /* (a symbol leaving: as the grid draws it) */
 .emoji-grid {

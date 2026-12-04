@@ -83,6 +83,7 @@ export default {
   'err.urlRequired': 'URL을 입력하세요.', 'err.urlInvalid': '올바른 URL이 아닙니다.', 'err.nameRequired': '이름을 입력하세요.', 'err.groupClash': '이름과 심볼이 같은 그룹이 이미 있습니다.',
   'err.symbol': '심볼은 이모지, 글자, 숫자 중 하나여야 합니다.',
   'emoji.search': '이모지 검색 (영어), 또는 글자 / 숫자 입력', 'emoji.searchOrAddress': '이모지 검색 (영어), 글자 / 숫자 입력, 또는 이미지·사이트 주소 붙여넣기', 'emoji.remove': '심볼 지우기', 'emoji.letter': '글자 {c}',
+  'emoji.tab.suggested': '추천', 'emoji.tab.pictures': '쓰고 있는 그림', 'emoji.tab.letters': '글자와 숫자', 'emoji.tab.smileys': '표정', 'emoji.tab.people': '사람', 'emoji.tab.nature': '동물과 자연', 'emoji.tab.food': '음식', 'emoji.tab.travel': '여행과 장소', 'emoji.tab.activities': '활동', 'emoji.tab.objects': '사물', 'emoji.tab.symbols': '기호', 'emoji.tab.flags': '국기',
   'emoji.none': '찾은 이모지가 없습니다.', 'emoji.offline': '이모지 목록을 불러올 수 없습니다 (오프라인?). 이모지를 상자에 직접 붙여 넣을 수는 있습니다.',
   'del.workspace': '워크스페이스 “{name}”을(를) 삭제할까요?', 'del.category': '카테고리 “{name}”을(를) 삭제할까요?', 'del.group': '그룹 “{name}”을(를) 삭제할까요?',
   'del.folder': '폴더 “{name}”을(를) 삭제할까요?', 'del.link': '링크 “{name}”을(를) 삭제할까요?',

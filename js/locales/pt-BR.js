@@ -85,6 +85,7 @@ export default {
   'err.urlRequired': 'A URL é obrigatória.', 'err.urlInvalid': 'A URL não é válida.', 'err.nameRequired': 'O nome é obrigatório.', 'err.groupClash': 'Já existe um grupo com este nome e símbolo.',
   'err.symbol': 'O símbolo deve ser um emoji, uma letra ou um dígito.',
   'emoji.search': 'Pesquise um emoji (em inglês), ou digite uma letra / dígito', 'emoji.searchOrAddress': 'Pesquise um emoji (em inglês), digite uma letra / dígito ou cole o endereço de uma imagem ou site', 'emoji.remove': 'Remover símbolo', 'emoji.letter': 'Letra {c}',
+  'emoji.tab.suggested': 'Sugeridos', 'emoji.tab.pictures': 'Imagens em uso', 'emoji.tab.letters': 'Letras e números', 'emoji.tab.smileys': 'Carinhas', 'emoji.tab.people': 'Pessoas', 'emoji.tab.nature': 'Animais e natureza', 'emoji.tab.food': 'Comida e bebida', 'emoji.tab.travel': 'Viagens e lugares', 'emoji.tab.activities': 'Atividades', 'emoji.tab.objects': 'Objetos', 'emoji.tab.symbols': 'Símbolos', 'emoji.tab.flags': 'Bandeiras',
   'emoji.none': 'Nenhum emoji encontrado.', 'emoji.offline': 'Não foi possível carregar a lista de emojis (sem conexão?). Você ainda pode colar um emoji na caixa.',
   'del.workspace': 'Excluir o espaço de trabalho “{name}”?', 'del.category': 'Excluir a categoria “{name}”?', 'del.group': 'Excluir o grupo “{name}”?',
   'del.folder': 'Excluir a pasta “{name}”?', 'del.link': 'Excluir o link “{name}”?',

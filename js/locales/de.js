@@ -85,6 +85,7 @@ export default {
   'err.urlRequired': 'Die URL ist erforderlich.', 'err.urlInvalid': 'Die URL ist ungültig.', 'err.nameRequired': 'Der Name ist erforderlich.', 'err.groupClash': 'Es gibt schon eine Gruppe mit diesem Namen und Symbol.',
   'err.symbol': 'Das Symbol muss ein Emoji, ein Buchstabe oder eine Ziffer sein.',
   'emoji.search': 'Emoji suchen (auf Englisch) oder Buchstaben / Ziffer eingeben', 'emoji.searchOrAddress': 'Emoji suchen (auf Englisch), Buchstaben / Ziffer eingeben oder Bild- bzw. Website-Adresse einfügen', 'emoji.remove': 'Symbol entfernen', 'emoji.letter': 'Buchstabe {c}',
+  'emoji.tab.suggested': 'Vorschläge', 'emoji.tab.pictures': 'Verwendete Bilder', 'emoji.tab.letters': 'Buchstaben und Ziffern', 'emoji.tab.smileys': 'Smileys', 'emoji.tab.people': 'Menschen', 'emoji.tab.nature': 'Tiere und Natur', 'emoji.tab.food': 'Essen und Trinken', 'emoji.tab.travel': 'Reisen und Orte', 'emoji.tab.activities': 'Aktivitäten', 'emoji.tab.objects': 'Objekte', 'emoji.tab.symbols': 'Symbole', 'emoji.tab.flags': 'Flaggen',
   'emoji.none': 'Keine Emojis gefunden.', 'emoji.offline': 'Die Emoji-Liste konnte nicht geladen werden (offline?). Du kannst trotzdem ein Emoji in das Feld einfügen.',
   'del.workspace': 'Arbeitsbereich „{name}“ löschen?', 'del.category': 'Kategorie „{name}“ löschen?', 'del.group': 'Gruppe „{name}“ löschen?',
   'del.folder': 'Ordner „{name}“ löschen?', 'del.link': 'Link „{name}“ löschen?',

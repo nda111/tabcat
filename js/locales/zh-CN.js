@@ -83,6 +83,7 @@ export default {
   'err.urlRequired': '请输入网址。', 'err.urlInvalid': '网址无效。', 'err.nameRequired': '请输入名称。', 'err.groupClash': '已存在名称和符号相同的分组。',
   'err.symbol': '符号必须是一个表情、字母或数字。',
   'emoji.search': '搜索表情 (英文)，或输入字母 / 数字', 'emoji.searchOrAddress': '搜索表情 (英文)，输入字母 / 数字，或粘贴图片、网站地址', 'emoji.remove': '移除符号', 'emoji.letter': '字母 {c}',
+  'emoji.tab.suggested': '推荐', 'emoji.tab.pictures': '已在使用的图片', 'emoji.tab.letters': '字母和数字', 'emoji.tab.smileys': '笑脸', 'emoji.tab.people': '人物', 'emoji.tab.nature': '动物和自然', 'emoji.tab.food': '食物', 'emoji.tab.travel': '旅行和地点', 'emoji.tab.activities': '活动', 'emoji.tab.objects': '物品', 'emoji.tab.symbols': '符号', 'emoji.tab.flags': '旗帜',
   'emoji.none': '未找到表情。', 'emoji.offline': '无法加载表情列表 (离线？)。你仍可以把表情粘贴到框中。',
   'del.workspace': '删除工作区“{name}”？', 'del.category': '删除类别“{name}”？', 'del.group': '删除分组“{name}”？',
   'del.folder': '删除文件夹“{name}”？', 'del.link': '删除链接“{name}”？',

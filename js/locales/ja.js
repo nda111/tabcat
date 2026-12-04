@@ -83,6 +83,7 @@ export default {
   'err.urlRequired': 'URL を入力してください。', 'err.urlInvalid': 'URL が正しくありません。', 'err.nameRequired': '名前を入力してください。', 'err.groupClash': '同じ名前とシンボルのグループがすでにあります。',
   'err.symbol': 'シンボルは絵文字、文字、数字のいずれか 1 つです。',
   'emoji.search': '絵文字を検索 (英語)、または文字 / 数字を入力', 'emoji.searchOrAddress': '絵文字を検索 (英語)、文字 / 数字を入力、または画像やサイトのアドレスを貼り付け', 'emoji.remove': 'シンボルを削除', 'emoji.letter': '文字 {c}',
+  'emoji.tab.suggested': 'おすすめ', 'emoji.tab.pictures': '使用中の画像', 'emoji.tab.letters': '文字と数字', 'emoji.tab.smileys': '顔', 'emoji.tab.people': '人', 'emoji.tab.nature': '動物と自然', 'emoji.tab.food': '食べ物', 'emoji.tab.travel': '旅行と場所', 'emoji.tab.activities': 'アクティビティ', 'emoji.tab.objects': 'もの', 'emoji.tab.symbols': '記号', 'emoji.tab.flags': '旗',
   'emoji.none': '絵文字が見つかりません。', 'emoji.offline': '絵文字リストを読み込めませんでした (オフライン?)。絵文字をボックスに直接貼り付けることはできます。',
   'del.workspace': 'ワークスペース「{name}」を削除しますか?', 'del.category': 'カテゴリ「{name}」を削除しますか?', 'del.group': 'グループ「{name}」を削除しますか?',
   'del.folder': 'フォルダ「{name}」を削除しますか?', 'del.link': 'リンク「{name}」を削除しますか?',

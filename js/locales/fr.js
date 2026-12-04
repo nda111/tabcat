@@ -85,6 +85,7 @@ export default {
   'err.urlRequired': 'L’URL est obligatoire.', 'err.urlInvalid': 'L’URL n’est pas valide.', 'err.nameRequired': 'Le nom est obligatoire.', 'err.groupClash': 'Un groupe avec ce nom et ce symbole existe déjà.',
   'err.symbol': 'Le symbole doit être un emoji, une lettre ou un chiffre.',
   'emoji.search': 'Rechercher un emoji (en anglais), ou taper une lettre / un chiffre', 'emoji.searchOrAddress': 'Rechercher un emoji (en anglais), taper une lettre / un chiffre, ou coller l’adresse d’une image ou d’un site', 'emoji.remove': 'Retirer le symbole', 'emoji.letter': 'Lettre {c}',
+  'emoji.tab.suggested': 'Suggestions', 'emoji.tab.pictures': 'Images utilisées', 'emoji.tab.letters': 'Lettres et chiffres', 'emoji.tab.smileys': 'Smileys', 'emoji.tab.people': 'Personnes', 'emoji.tab.nature': 'Animaux et nature', 'emoji.tab.food': 'Nourriture', 'emoji.tab.travel': 'Voyages et lieux', 'emoji.tab.activities': 'Activités', 'emoji.tab.objects': 'Objets', 'emoji.tab.symbols': 'Symboles', 'emoji.tab.flags': 'Drapeaux',
   'emoji.none': 'Aucun emoji trouvé.', 'emoji.offline': 'Impossible de charger la liste des emojis (hors ligne ?). Vous pouvez quand même coller un emoji dans la case.',
   'del.workspace': 'Supprimer l’espace de travail « {name} » ?', 'del.category': 'Supprimer la catégorie « {name} » ?', 'del.group': 'Supprimer le groupe « {name} » ?',
   'del.folder': 'Supprimer le dossier « {name} » ?', 'del.link': 'Supprimer le lien « {name} » ?',

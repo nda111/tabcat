@@ -2,7 +2,7 @@ import * as B from './bridge.js';
 import * as T from './tree.js';
 import { renderMarkdown, toggleTask } from './markdown.js';
 import { typesetMath, mathReady } from './math.js';
-import { searchEmoji, favoriteEmoji, recordEmoji } from './emoji.js';
+import { searchEmoji, favoriteEmoji, recordEmoji, emojiGroup } from './emoji.js';
 import { icon, hydrateIcons } from './icons.js';
 import { LANGS, setLang, getLang, t, translateDom, randomName } from './i18n.js';
 import { sampleWorkspaces } from './sample.js';
@@ -2677,6 +2677,39 @@ function symbolField(label, input, err, blankIcon = null, pic = null) {
     }
     if (e.key === 'Escape' && search.value) { e.preventDefault(); search.value = ''; showDefaults(); }
   });
+  // Tabs over the grid: the suggested (as it opens), the pictures in use, letters and digits, and each of the
+  // emoji's groups. A search shows its own finds, no tab chosen; choosing one clears the search.
+  const LETTERS = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'];
+  const TABS = [
+    { key: 'suggested', mark: '⭐', show: () => showDefaults() },
+    ...(pic && picturesInUse().length ? [{ key: 'pictures', mark: '🖼️', show: () => show(picturesInUse().map((unicode) => ({ unicode, name: t('icon.again') }))) }] : []),
+    { key: 'letters', mark: '🔤', show: () => show([...(canLogoSymbol() ? [{ unicode: T.LOGO_SYMBOL, name: 'tabcat' }] : []), ...LETTERS.map((c) => ({ unicode: c, name: t('emoji.letter', { c }) }))]) },
+    ...[['smileys', '😀', 0], ['people', '👋', 1], ['nature', '🐻', 3], ['food', '🍔', 4], ['travel', '✈️', 5],
+      ['activities', '⚽', 6], ['objects', '💡', 7], ['symbols', '🔣', 8], ['flags', '🏁', 9]].map(([key, mark, group]) => ({ key, mark, show: async () => {
+      const mine = ++seq;
+      try {
+        const list = await emojiGroup(group);
+        if (mine === seq) show(list);
+      } catch {
+        if (mine === seq) show([], t('emoji.offline'));
+      }
+    } })),
+  ];
+  const tabs = h('div', { class: 'emoji-tabs', role: 'tablist' }, ...TABS.map((tab) => h('button', {
+    type: 'button', role: 'tab', title: t(`emoji.tab.${tab.key}`), 'aria-label': t(`emoji.tab.${tab.key}`), dataset: { tab: tab.key },
+    onclick: () => { clearTimeout(timer); ++seq; search.value = ''; choose(tab.key); tab.show(); },
+  }, tab.mark)));
+  function choose(key) {
+    for (const b of tabs.children) {
+      b.classList.toggle('on', b.dataset.tab === key);
+      b.setAttribute('aria-selected', String(b.dataset.tab === key));
+    }
+  }
+  choose('suggested');
+  search.addEventListener('input', () => choose(search.value.trim() ? null : 'suggested'));
+  // (Escape back to the suggested)
+  search.addEventListener('keydown', (e) => { if (e.key === 'Escape') choose('suggested'); });
+
   input.addEventListener('input', sync);
   pic?.input.addEventListener('input', sync);
   pic?.redraw && (pic.redraw.fn = () => { drawBlank(); drawPic(); });
@@ -2697,7 +2730,7 @@ function symbolField(label, input, err, blankIcon = null, pic = null) {
   scrollFeel(grid, { inner: true }); // (tabcat's own scrollbar, drawn over the grid (in its area); its box stays put)
   // a div, not a label: clicks in the grid must not move focus to the symbol box
   const field = h('div', { class: 'field' }, h('span', { class: 'field-label' }, t('field.symbolHint', { label })),
-    h('div', { class: 'sym-row' }, wrap, search, upload, file), area);
+    h('div', { class: 'sym-row' }, wrap, search, upload, file), tabs, area);
   if (pic) dropPictures(field, async (f) => {
     try { set(await imageToDataUrl(f)); } catch { err.textContent = t('icon.bad'); }
   }, (address) => {
