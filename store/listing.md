@@ -400,7 +400,7 @@ tabcat saves the user's tabs into groups on a board, and opens them again when t
 
 `tabs`
 ```
-To save tabs, tabcat reads the title and URL of the user's open tabs: the current tab when the user saves it from the toolbar or context menu, or a window's tabs when the user saves the window. The dashboard lists open tabs so they can be dragged into groups, and tabcat opens, closes, moves and discards (puts to sleep) tabs when the user asks. Titles and URLs never leave the user's computer.
+To save tabs, tabcat reads the title and URL of the user's open tabs: the current tab when the user saves it from the toolbar or context menu, or a window's tabs when the user saves the window. The dashboard lists open tabs so they can be dragged into groups, and tabcat opens, closes, moves and discards (puts to sleep) tabs when the user asks. Titles and URLs stay on the user's computer unless the user connects tabcat to a tabcat server of their choice; then saved tabs and the list of open tabs are sent to that server only, never to the developer.
 ```
 
 `tabGroups`
@@ -420,7 +420,7 @@ Users save hundreds or thousands of links with notes and icons; without it, chro
 
 `contextMenus`
 ```
-Adds tabcat's actions to the right-click menu: on a page, save this tab or this window and put other tabs to sleep; on a link, save the link; on the toolbar button, also open the dashboard and close duplicate tabs.
+Adds tabcat's actions to the right-click menu: on a page, save this tab or this window and put other tabs to sleep; on a link, save the link; on the toolbar button, also open the dashboard and close duplicate tabs. The toolbar button's menu also has a Server submenu to connect to, switch or disconnect from the user's tabcat server, and to find servers.
 ```
 
 `alarms`
@@ -445,7 +445,7 @@ Optional: not granted on install. When the user connects tabcat to their own tab
 
 **Host permissions / content script** (`https://tabcat.ghyeok.com/*`)
 ```
-The content script runs only on tabcat's own dashboard (https://tabcat.ghyeok.com), and on the user's own tabcat server once they connect to it, where it passes messages between the dashboard page and the extension. It runs on no other site and reads no page content.
+The content script runs only on tabcat's own dashboard (https://tabcat.ghyeok.com), and on the user's own tabcat server once they connect to it, where it passes messages between the dashboard page and the extension. It runs on no other site and reads no page content. When the user looks for tabcat servers on the explore page, the extension requests /api/hello at the addresses being checked, without credentials, to see whether a tabcat server answers. No user data is sent.
 ```
 
 **Remote code**: "No, I am not using remote code."
