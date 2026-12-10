@@ -54,6 +54,12 @@ def extension(out, worktree=False) -> list:
     # (what any page may read of it, for the CSW Studio family's apps (lib/family.js's hello): its version always the
     # manifest's, whatever the file in the repository says; tests/test_family.py checks they're the same there too)
     files['hello.json'] = json.dumps({'app': 'tabcat', 'version': version, 'protocol': 1, 'caps': ['hello']}).encode() + b'\n'
+    # (the family's apps may message it from *.ghyeok.com only, in both packages: localhost there would let any page on
+    # the computer; the tests add it themselves)
+    if 'externally_connectable' in manifest:
+        hand_manifest = json.loads(files['manifest.json'])
+        hand_manifest['externally_connectable']['matches'] = [m for m in hand_manifest['externally_connectable']['matches'] if not m.startswith(LOCAL)]
+        files['manifest.json'] = json.dumps(hand_manifest, indent=2, ensure_ascii=False).encode() + b'\n'
     hand = os.path.join(out, f'extension-v{version}.zip')
     write_zip(hand, files, prefix='tabcat/')  # (a tabcat/ folder: unzipped, the folder to load)
     # (the key: a copy installed by hand, or loaded from the repository, has an id of its own, the same everywhere

@@ -1087,7 +1087,8 @@ async function familyAsked(message) {
   if (type === 'hello') return F.hello(chrome.runtime.getManifest().version);
   return { ok: false, reason: 'unknown' };
 }
-// (localhost too, where the manifest lists it: working on the apps; the store's package doesn't, see tools/release.py)
+// (localhost too, only where the manifest is changed to list it: the tests, or working on the apps. Never in what's
+// released, or any page on this computer could talk to it: tools/release.py leaves it out, tests/test_release.py checks)
 const LOCAL_FAMILY = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
 chrome.runtime.onMessageExternal.addListener((message, sender, respond) => {
   const origin = sender.origin || (sender.url ? new URL(sender.url).origin : '');

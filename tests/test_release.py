@@ -41,7 +41,9 @@ for path, prefix in ((hand, 'tabcat/'), (store, '')):
     check(not stray, f'{os.path.basename(path)}: nothing else ({stray[:5]})')
 m = json.loads(zipfile.ZipFile(store).read('manifest.json'))
 check(not any('localhost' in x or '127.0.0.1' in x for e in m['content_scripts'] + m.get('web_accessible_resources', []) + [m['externally_connectable']] for x in e['matches']), "the store's: no localhost pages")
-check(m['externally_connectable']['matches'] == ['https://*.ghyeok.com/*'], "the store's: only the family's apps at *.ghyeok.com message it")
+for z, name in ((hand, 'tabcat/manifest.json'), (store, 'manifest.json')):
+    said = json.loads(zipfile.ZipFile(z).read(name))['externally_connectable']['matches']
+    check(said == ['https://*.ghyeok.com/*'], f"{name}: only the family's apps at *.ghyeok.com message it, no page on this computer ({said})")
 for z, name in ((hand, 'tabcat/hello.json'), (store, 'hello.json')):
     said = json.loads(zipfile.ZipFile(z).read(name))
     check(said == {'app': 'tabcat', 'version': m['version'], 'protocol': 1, 'caps': ['hello']}, f"hello.json, its version the manifest's ({name}: {said})")
