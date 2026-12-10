@@ -26,3 +26,13 @@ setTimeout(() => document.body?.removeAttribute('data-checking'), 4000);
 // Reloaded: the browser holds the page as it was until this one draws, so it comes as it ends up, not rising in
 // (rising from nothing, it would blink: there, then gone, then back). Coming from elsewhere, it rises in.
 if (performance.getEntriesByType?.('navigation')[0]?.type === 'reload') document.documentElement.classList.add('reloaded');
+
+// tabcat has no service worker: one another app left at this address (a port that was bibcat's, say) would hand the
+// dashboard that app's files from its cache. Any there goes, with what it kept (as js/no-workers.js does on the
+// dashboard), and the page loads once more, from the server.
+(async () => {
+  const workers = await navigator.serviceWorker?.getRegistrations() || [];
+  await Promise.all(workers.map((w) => w.unregister()));
+  for (const name of await globalThis.caches?.keys() || []) await caches.delete(name); // (tabcat keeps nothing there)
+  if (workers.length) location.reload();
+})().catch(() => {});
