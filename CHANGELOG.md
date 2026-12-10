@@ -2,13 +2,18 @@
 
 What changed in each release of the tabcat extension (the server's: [server/CHANGELOG.md](server/CHANGELOG.md)). The full notes, with how to install and update, are on [GitHub Releases](https://github.com/nda111/tabcat/releases).
 
-## Unreleased
+## 1.3.0
 
 - **The CSW Studio family**: pdfcat, bibcat and tabcat find each other without updating the extension. Their pages at
   *.ghyeok.com ask tabcat whether it's installed and what it can do; on a server of your own, an app asks once to be
   linked (**Link this app with tabcat?**). **Server ▸ Linked addresses** on the toolbar button's menu links the site
   you're on, finds the family's apps through the servers you've linked or connected to, and lists them (ignore or
   unlink any). Nothing you keep in tabcat is shared with them.
+
+Dashboard (live once deployed, no extension update needed):
+
+- At an address another app used before (a server's port that was bibcat's, say), its leftover service worker no
+  longer hands the dashboard that app's files (its icon in the tab, and tabcat's own files kept as they were).
 
 ## 1.2.0
 

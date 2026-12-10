@@ -100,7 +100,10 @@ def main(argv=None):
     # see family.py)
     from . import family, tailscale
     ts = tailscale.status(cfg.port, cfg.tailscale_port) if not cfg.public_url else {}
-    unregister = family.register(cfg.port, cfg.public_url or (ts.get('url') if ts.get('serving') else '') or '')
+    # (in a container, the port inside isn't the one published, nor is Tailscale there: written in only when told its
+    # address, TABCAT_PUBLIC_URL; see DOCKER.md)
+    boxed = os.path.exists('/.dockerenv') or os.path.exists('/run/.containerenv')
+    unregister = family.register(cfg.port, cfg.public_url or (ts.get('url') if ts.get('serving') else '') or '') if cfg.public_url or not boxed else None
     try:
         serve(a, cfg, common)
     finally:

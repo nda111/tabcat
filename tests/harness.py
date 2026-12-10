@@ -48,8 +48,9 @@ def settle(page, at_most=3):
     """Waits for what moves on the page to stop (its animations ended, endless ones aside), at most `at_most` seconds:
     in place of a fixed pause for an animation to play out."""
     _sleep(.05)  # (one that's about to start: started)
-    try: page.wait_for_function("!document.getAnimations().some(a => a.playState === 'running' && a.effect?.getTiming().iterations !== Infinity)", timeout=at_most * 1000 / WAIT)
-    except Exception: pass
+    # (asked by evaluate, not wait_for_function: a page's Content-Security-Policy (a tabcat server's, in a page the
+    # extension opened, where bypass_csp doesn't reach) keeps that from running, and the wait ended at once)
+    until(lambda: page.evaluate("() => !document.getAnimations().some(a => a.playState === 'running' && a.effect?.getTiming().iterations !== Infinity)"), at_most, .03)
 
 def check(cond, msg):
     print(('PASS ' if cond else 'FAIL ') + msg, flush=True)

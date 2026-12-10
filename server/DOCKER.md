@@ -69,6 +69,25 @@ By environment, with `-e NAME=value` (see [Settings](README.md#settings)): `TABC
 `TABCAT_SETUP_FROM`, `TABCAT_ADMIN_FROM`, `TABCAT_TRUSTED_PROXIES`. The port inside the container is 8080; publish it
 on any port outside (`-p 127.0.0.1:9000:8080`). The rest is on the admin page.
 
+## The CSW Studio family's apps
+
+On one computer, tabcat, pdfcat and bibcat servers find each other through a folder they share, `~/.csw-studio/apps/`
+(see [Finding it on the network](README.md#finding-it-on-the-network)). A container has its own: by default the
+server in it leaves this out, and the rest works as ever. To have it among them, give it that folder, its address as
+others reach it (`TABCAT_PUBLIC_URL`: the port inside the container isn't the one you publish), and run it as your
+own user, who owns the folder (then `/data` must be yours too: a folder of yours, not a volume):
+
+```sh
+mkdir -p ~/.csw-studio/apps ~/tabcat-data
+docker run -d --name tabcat --restart unless-stopped --user "$(id -u):$(id -g)" \
+  -p 127.0.0.1:9000:8080 -v ~/tabcat-data:/data \
+  -v ~/.csw-studio:/csw-studio -e CSW_STUDIO_HOME=/csw-studio \
+  -e TABCAT_PUBLIC_URL=https://my-computer.my-tailnet.ts.net:10000 nda111/tabcat-server:latest
+```
+
+Each server says it's running by writing the time into its file every minute, not by its process id (which a
+container's can't be checked by): one silent for three minutes is taken for stopped.
+
 ## Health
 
 The image asks the server every 30 seconds whether it answers: `docker ps` shows `healthy` (or `unhealthy`).

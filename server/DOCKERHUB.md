@@ -36,6 +36,8 @@ Both for `linux/amd64` and `linux/arm64`.
 - It runs as the user **`tabcat` (uid 10001)**, not root. A folder of yours as `/data` must be theirs:
   `chown -R 10001:10001 <folder>`.
 - A **health check** asks the server every 30 seconds (`docker ps`: `healthy`).
+- With **pdfcat and bibcat** on the same computer, it joins them only when given their shared folder and its own
+  address (`TABCAT_PUBLIC_URL`): see [DOCKER.md](https://github.com/nda111/tabcat/blob/main/server/DOCKER.md#the-csw-studio-familys-apps).
 - **Publish the port on this computer only** (`-p 127.0.0.1:...`): this computer's browser and a proxy on it reach
   the server through Docker's network, which the image lets set it up and whose `X-Forwarded-For` it believes.
 - Port **8080**. Settings by environment: `TABCAT_SETUP_FROM`, `TABCAT_ADMIN_FROM`, `TABCAT_TRUSTED_PROXIES`,

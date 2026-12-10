@@ -66,8 +66,15 @@ with sync_playwright() as p:
     n = until(lambda: (c := d.locator('dialog[open] .emoji-grid button').count()) > 200 and c, 15)
     kr = d.locator('dialog[open] .emoji-grid button[data-emoji="\U0001F1F0\U0001F1F7"]').count()
     check(n and kr == 1, f'"국기": every flag to pick from ({n}, South Korea among them: {kr})')
-    font = d.evaluate("document.fonts.load('20px \"Country Flags\"', '\\u{1F1F0}\\u{1F1F7}').then(f => [document.documentElement.classList.contains('flag-font'), f.length])")
-    check(font[0] and font[1] >= 1, f'flags not drawn here: their font comes in ({font})')
+    # (whether this browser draws a flag in colour itself: Windows doesn't, nor a Linux without a colour emoji font)
+    drawn = d.evaluate("""() => { const c = document.createElement('canvas'); c.width = c.height = 24; const g = c.getContext('2d', { willReadFrequently: true });
+        g.font = '20px sans-serif'; g.textBaseline = 'top'; g.fillText('\\u{1F1F0}\\u{1F1F7}', 0, 0); const px = g.getImageData(0, 0, 24, 24).data;
+        for (let i = 0; i < px.length; i += 4) if (px[i + 3] && (px[i] !== px[i + 1] || px[i + 1] !== px[i + 2])) return true; return false; }""")
+    if drawn:
+        check(not d.evaluate("document.documentElement.classList.contains('flag-font')"), 'flags drawn here: no font of them comes in')
+    else:
+        font = d.evaluate("document.fonts.load('20px \"Country Flags\"', '\\u{1F1F0}\\u{1F1F7}').then(f => [document.documentElement.classList.contains('flag-font'), f.length])")
+        check(font[0] and font[1] >= 1, f'flags not drawn here: their font comes in ({font})')
     # in other languages: "고양이" (Korean, whatever the dashboard's language)
     d.locator('dialog[open] .emoji-search').fill('고양이')
     cat = until(lambda: d.locator('dialog[open] .emoji-grid button[data-emoji="\U0001F431"]').count(), 20)

@@ -314,7 +314,7 @@ from tabcat_server import updates as U
 U._cache.update(release='server-v9.9.9', checked=10**12)
 rel = c.get('/api/admin/info').json()['release']
 check(rel['latest'] == 'v9.9.9' and rel['newer'] is True and rel['install'] in ('pip', 'checkout', 'docker'), f'info says a newer release is out, and how this server was installed ({rel})')
-check(U.newer('server-v1.1.1') and U.newer('server-v1.2.0') and not U.newer('server-v1.1.0') and not U.newer('server-v1.0.9'), 'a release after this one (1.1.0) is newer; 1.1.0 itself and before are not')
+check(U.newer('server-v1.2.1') and U.newer('server-v1.3.0') and not U.newer('server-v1.2.0') and not U.newer('server-v1.1.9'), 'a release after this one (1.2.0) is newer; 1.2.0 itself and before are not')
 rels = [{'tag_name': 'extension-v1.2.0'}, {'tag_name': 'server-v1.0.10'}, {'tag_name': 'server-v1.1.0', 'draft': True}, {'tag_name': 'server-v2.0.0', 'prerelease': True},
         {'tag_name': 'v1.0.4'}, {'tag_name': 'server-v1.0.9'}, {'tag_name': 'server-vx'}]
 check(U.newest_tag(rels, 'server-v') == 'server-v1.0.10', "the server's newest release found by its tag (not the extension's, a draft or a prerelease; 1.0.10 after 1.0.9)")
@@ -772,7 +772,7 @@ check(C.load(tempfile.mkdtemp()).tailscale_port == 443 and C.load(tempfile.mkdte
 # so an extension linked with this server finds the rest
 os.environ['CSW_STUDIO_HOME'] = tempfile.mkdtemp()
 from tabcat_server import family as F
-gone = F.register(8080, 'https://desk.example.ts.net:10000/')
+gone = F.register(8080, 'https://desk.example.ts.net:10000/', beat=False)
 there = F.folder()
 check(oct(there.stat().st_mode & 0o777) == '0o700' and [p.name for p in there.iterdir()] == ['tabcat-8080.json'], f'written in, the folder its own ({[p.name for p in there.iterdir()]})')
 (there / 'bibcat-8090.json').write_text(json.dumps({'app': 'bibcat', 'version': '0.1.0', 'port': 8090, 'scheme': 'http', 'address': 'https://desk.example.ts.net:10002', 'pid': os.getpid()}))
@@ -781,11 +781,36 @@ fam = remote.get('/.well-known/csw-studio.json')
 check(fam.status_code == 200 and fam.headers.get('access-control-allow-origin') == '*' and fam.headers.get('cache-control') == 'no-store', f'open to whoever may find it, not kept ({fam.status_code})')
 check(fam.json() == {'apps': [{'app': 'bibcat', 'version': '0.1.0', 'address': 'https://desk.example.ts.net:10002', 'port': 8090, 'scheme': 'http'},
                               {'app': 'tabcat', 'version': F.__version__, 'address': 'https://desk.example.ts.net:10000', 'port': 8080, 'scheme': 'http'}]}, f'those running, no pids ({fam.json()})')
-check(not (there / 'old-1.json').exists(), "one whose server isn't running: taken out")
+check('old' not in [a['app'] for a in fam.json()['apps']] and (there / 'old-1.json').exists(), "one whose pid isn't running, from before (no seen): not said, but left (that pid may be alive elsewhere)")
+(there / 'old-1.json').unlink()
 F.readdress('')
 check('address' not in json.loads((there / 'tabcat-8080.json').read_text()), 'no longer served at its HTTPS address: none said')
+# heard from, rather than its pid (in Docker, a container's pids aren't the host's): `seen` written anew each minute
+mine = json.loads((there / 'tabcat-8080.json').read_text())
+check(abs(mine['seen'] - time.time()) < 5 and mine['token'] and mine['pid'] == os.getpid(), f'it says when it was seen, and which process it is ({mine})')
+(there / 'tabcat-8080.json').write_text(json.dumps({**mine, 'seen': mine['seen'] - 600}))
+F.heartbeat()
+check(abs(json.loads((there / 'tabcat-8080.json').read_text())['seen'] - time.time()) < 5, 'its heartbeat: seen now again')
+now = int(time.time())
+(there / 'boxed-9000.json').write_text(json.dumps({'app': 'boxed', 'version': '1', 'port': 9000, 'pid': 2 ** 22 + 7, 'seen': now - 30}))
+(there / 'quiet-9001.json').write_text(json.dumps({'app': 'quiet', 'version': '1', 'port': 9001, 'pid': os.getpid(), 'seen': now - 600}))
+(there / 'host-9002.json').write_text(json.dumps({'app': 'host', 'version': '1', 'port': 9002, 'pid': 2 ** 22 + 9}))
+said = [a['app'] for a in remote.get('/.well-known/csw-studio.json').json()['apps']]
+check('boxed' in said and 'quiet' not in said and 'host' not in said, f'one heard from lately is there, its pid not seen here (in a container); one long unheard from is not, whatever its pid; one from before goes by its pid ({said})')
+check(not (there / 'quiet-9001.json').exists() and (there / 'host-9002.json').exists(),
+      "the long unheard-from taken out; one judged by its pid only left (alive elsewhere, maybe: a container's, or the host's, sharing the folder)")
+(there / 'host-9002.json').unlink(); (there / 'boxed-9000.json').unlink()
+# another process on the same port since (a container's, its pid the same): not taken out by this one stopping
+(there / 'tabcat-8080.json').write_text(json.dumps({**mine, 'token': 'another', 'seen': now}))
 gone()
+check((there / 'tabcat-8080.json').exists(), "another's on the port since: left as it is")
+(there / 'tabcat-8080.json').unlink()
+gone2 = F.register(8080, '', beat=False); gone2()
 check(not (there / 'tabcat-8080.json').exists(), 'out again as it stops')
+# no folder it may write to (a container without one mounted, or the host's not its user's): only this goes missing
+blocked = tempfile.mkdtemp(); os.chmod(blocked, 0o500); os.environ['CSW_STUDIO_HOME'] = blocked + '/inner'
+check(F.register(8080, '', beat=False) is None and remote.get('/.well-known/csw-studio.json').json() == {'apps': []}, 'no folder to write to: not written in, nothing said, nothing broken')
+os.chmod(blocked, 0o700)
 # hello_from: kept to some networks (a campus's public ones, say); to others, no such thing here
 import pathlib
 camp = tempfile.mkdtemp(); pathlib.Path(camp, 'config.toml').write_text('hello_from = "163.160.0.0/16, 163.180.0.0/16"\n')

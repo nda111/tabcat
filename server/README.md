@@ -33,11 +33,14 @@ A change shows in the account's other browsers within a second or so while their
 
 tabcat server works with the tabcat extension 1.1.0 or later:
 
-| Extension | Without a server (tabcat.ghyeok.com, or the dashboard hosted yourself) | tabcat server 1.0.0 – 1.1.0 |
+| Extension | Without a server (tabcat.ghyeok.com, or the dashboard hosted yourself) | tabcat server 1.0.0 – 1.2.0 |
 |---|:-:|:-:|
+| 1.3.0 | ✅ | ✅ |
 | 1.2.0 | ✅ | ✅ |
 | 1.1.0 | ✅ | ✅ (connecting from the server's own pages needs 1.2.0) |
 | 1.0.0 – 1.0.4 | ✅ | ❌ (no *Connect to a server*: update the extension) |
+
+The CSW Studio family (extension 1.3.0, finding pdfcat and bibcat) needs no server; through a server before 1.2.0, **Find** finds nothing.
 
 It's released apart from the extension, tagged
 `server-v<version>` on [GitHub Releases](https://github.com/nda111/tabcat/releases?q=server-v); what changed is in
@@ -47,7 +50,7 @@ It's released apart from the extension, tagged
 
 ```sh
 python3 -m venv ~/tabcat-server && cd ~/tabcat-server
-bin/pip install https://github.com/nda111/tabcat/releases/download/server-v1.1.0/tabcat_server-1.1.0-py3-none-any.whl
+bin/pip install https://github.com/nda111/tabcat/releases/download/server-v1.2.0/tabcat_server-1.2.0-py3-none-any.whl
 bin/tabcat-server --port 8080
 ```
 
@@ -227,7 +230,7 @@ local network (allow it). Nothing leaves your network: the page asks the address
   writes itself into `~/.csw-studio/apps/tabcat-<port>.json` (its name, version, port and the address it's reached
   at: `--public-url`, else its Tailscale HTTPS address) and takes itself out as it stops; `/.well-known/csw-studio.json`
   lists those running (to whoever `hello_from` allows). An extension of the family linked with this server finds the
-  others there. (`CSW_STUDIO_HOME` moves the folder.)
+  others there. (`CSW_STUDIO_HOME` moves the folder. In Docker: see [DOCKER.md](DOCKER.md#the-csw-studio-familys-apps).)
 - A network that isn't a usual home one (a campus's, say) is added on the page, and looked in from then on in that
   browser (up to /22). Its addresses beyond the local network over http are asked by the extension for the page,
   if it's installed: an https page may not ask them itself.

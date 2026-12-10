@@ -52,10 +52,18 @@ with sync_playwright() as p:
     check(who() == 'kid' and 'BossOnly' not in names(), f"signed in as kid beside boss: kid's dashboard ({who()}, {names()})")
     d.click('#account-more')
     check(until(lambda: [n.split('\n')[0] for n in d.locator('.account-other .account-name').all_inner_texts()] == ['boss']), 'boss is among the other accounts')
+    # (what the page's root is through the switch, recorded as it changes, in this page and the one loaded in its
+    # place (kept in sessionStorage): some of it lasts a moment only. Asked by evaluate, not wait_for_function, which the
+    # server's Content-Security-Policy keeps from running in a page the extension opened)
+    record = """(() => { const note = () => { const root = document.documentElement, boot = document.querySelector('#boot'); if (!root) return;
+        const all = JSON.parse(sessionStorage.getItem('__classes') || '[]'); all.push([root.className, boot ? getComputedStyle(boot).opacity : '']);
+        sessionStorage.setItem('__classes', JSON.stringify(all.slice(-400))); };
+      new MutationObserver(note).observe(document, { attributes: true, subtree: true, attributeFilter: ['class'] }); setInterval(note, 16); })()"""
+    d.add_init_script(record); d.evaluate(f"() => {{ sessionStorage.removeItem('__classes'); {record}; }}")
     d.click('.account-other .account-pick')
-    d.wait_for_function("document.documentElement.classList.contains('booting') && getComputedStyle(document.querySelector('#boot')).opacity === '1'", timeout=5000)
-    check(True, 'switching: the spinner comes up as the dashboard goes')
-    d.wait_for_function("document.documentElement.classList.contains('opening')", timeout=15000)
+    seen = lambda: d.evaluate("JSON.parse(sessionStorage.getItem('__classes') || '[]')")
+    check(until(lambda: any('booting' in c.split() and float(o or 0) > .95 for c, o in seen()), 5), 'switching: the spinner comes up as the dashboard goes')
+    check(until(lambda: any('opening' in c.split() for c, _ in seen()), 15), 'and the dashboard opens again')
     check(not d.evaluate("document.documentElement.classList.contains('reloaded')"), 'and the dashboard opens as another account would come, not as a reload')
     d.wait_for_selector('.ws-item', timeout=15000); until(lambda: who() == 'boss' and 'BossOnly' in names()); settle(d)
     d.click('#btn-account'); settle(d)

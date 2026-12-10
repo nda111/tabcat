@@ -433,14 +433,14 @@ When the user turns on automatic sleep in Settings, a one-minute alarm checks fo
 Shows each saved link's and open tab's icon on the dashboard and in the toolbar popup, from Chrome's own favicon cache (chrome-extension://…/_favicon/), without fetching icons from the web.
 ```
 
-`scripting` (*new in 1.1.0*)
+`scripting` (*new in 1.1.0; linked addresses added in 1.3.0*)
 ```
-Only when the user connects tabcat to a tabcat server of their own (from the toolbar button's menu): tabcat registers its content script for that server's address, so the dashboard the server hosts can talk to the extension as tabcat.ghyeok.com does. Disconnecting unregisters it. No script is injected into any other page, and no code is executed from strings.
+Only when the user connects tabcat to a tabcat server of their own (from the toolbar button's menu): tabcat registers its content script for that server's address, so the dashboard the server hosts can talk to the extension as tabcat.ghyeok.com does. Disconnecting unregisters it. Likewise, only for an address the user links (Linked addresses), a small script is registered there that passes the page's requests on to the extension. No script is injected into any other page, and no code is executed from strings.
 ```
 
 **Optional host permissions** `http://*/*`, `https://*/*` (*new in 1.1.0*)
 ```
-Optional: not granted on install. When the user connects tabcat to their own tabcat server, tabcat asks Chrome for access to that one server's address only (Chrome shows the prompt), to run its content script there and to send the user's saved tabs to it for sync. The user's server can be at any address of theirs, so the optional permission can't name one in advance. Disconnecting removes the permission again.
+Optional: not granted on install. When the user connects tabcat to their own tabcat server, tabcat asks Chrome for access to that one server's address only (Chrome shows the prompt), to run its content script there and to send the user's saved tabs to it for sync. The same goes for an address the user links (Linked addresses: another app of the same developer running on the user's own server). The user's server can be at any address of theirs, so the optional permission can't name one in advance. Disconnecting or unlinking removes the permission again.
 ```
 
 **Host permissions / content script** (`https://tabcat.ghyeok.com/*`)
@@ -463,6 +463,21 @@ All of the extension's JavaScript is in the package. The dashboard at tabcat.ghy
 **Privacy policy URL**: https://tabcat.ghyeok.com/privacy
 
 ---
+
+### If the reviewer asks (1.3.0)
+
+Nothing to fill in for these: no permission is new. `externally_connectable` (`https://*.ghyeok.com/*` only; no
+localhost in the packages) and `web_accessible_resources` (`hello.json`, `link.html`) were added. If asked:
+
+**externally_connectable, hello.json**
+```
+tabcat is one of the CSW Studio family of apps by the same developer at *.ghyeok.com (pdfcat, bibcat). Pages there may ask the extension which version it is and what it can do. hello.json holds only the extension's name, version and that list, so the developer's apps at other addresses can tell it's installed. A server of the user's own is linked only when the user says so (link.html or the Linked addresses page), which asks for the optional host permission for that one site; only then is a small script registered there, which passes the page's requests on. Nothing kept in tabcat is shared with them.
+```
+
+**link.html, bridge.js (linked addresses)**
+```
+The same apps may also run on a server of the user's own. The user links such an address in the extension's page (link.html, or Linked addresses in the toolbar button's menu), which asks for the optional host permission for that one site; only then is bridge.js registered for it, which passes the page's requests (which version, what it can do) to the extension. Linked addresses are listed, and can be unlinked, on the Linked addresses page.
+```
 
 ## Distribution tab
 
