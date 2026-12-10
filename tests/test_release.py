@@ -40,7 +40,11 @@ for path, prefix in ((hand, 'tabcat/'), (store, '')):
     stray = sorted(n for n in files if n.split('/')[0] in ('server', 'tests', 'tools', 'docs', 'store', 'web', '.github') or n.startswith('icons/source'))
     check(not stray, f'{os.path.basename(path)}: nothing else ({stray[:5]})')
 m = json.loads(zipfile.ZipFile(store).read('manifest.json'))
-check(not any('localhost' in x or '127.0.0.1' in x for e in m['content_scripts'] + m.get('web_accessible_resources', []) for x in e['matches']), "the store's: no localhost pages")
+check(not any('localhost' in x or '127.0.0.1' in x for e in m['content_scripts'] + m.get('web_accessible_resources', []) + [m['externally_connectable']] for x in e['matches']), "the store's: no localhost pages")
+check(m['externally_connectable']['matches'] == ['https://*.ghyeok.com/*'], "the store's: only the family's apps at *.ghyeok.com message it")
+for z, name in ((hand, 'tabcat/hello.json'), (store, 'hello.json')):
+    said = json.loads(zipfile.ZipFile(z).read(name))
+    check(said == {'app': 'tabcat', 'version': m['version'], 'protocol': 1, 'caps': ['hello']}, f"hello.json, its version the manifest's ({name}: {said})")
 check('localhost' in json.dumps(json.loads(zipfile.ZipFile(hand).read('tabcat/manifest.json'))['content_scripts']), "by hand: localhost pages kept (for a dashboard served here)")
 check('key' not in m and json.loads(zipfile.ZipFile(hand).read('tabcat/manifest.json')).get('key'), "the store's without the key (it gives its copy an id of its own); by hand, with it (an id of its own, the same everywhere)")
 
@@ -54,7 +58,7 @@ with sync_playwright() as p:
         sw = ctx.service_workers[0] if ctx.service_workers else ctx.wait_for_event('serviceworker')
         base = sw.url.rsplit('/', 1)[0]
         check(sw.evaluate('chrome.runtime.getManifest().version') == version, f'{os.path.basename(path)}: loads')
-        for page in ('popup.html', 'connect.html', 'allow.html?origin=http%3A%2F%2Flocalhost%3A1'):
+        for page in ('popup.html', 'connect.html', 'allow.html?origin=http%3A%2F%2Flocalhost%3A1', 'link.html?origin=https%3A%2F%2Fmine.example', 'linked.html'):
             errors, failed = [], []
             pg = ctx.new_page()
             pg.on('pageerror', lambda e: errors.append(str(e)))

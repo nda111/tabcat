@@ -1,6 +1,8 @@
 """Tailscale on the server's computer, for the admin page: whether it's there and signed in, this computer's name
 and addresses on the tailnet, and serving this server at its HTTPS address (tailscale serve), on and off. Through
-the tailscale command (Windows' from WSL too). None of it with TABCAT_NO_TAILSCALE (tests)."""
+the tailscale command (Windows' from WSL too). None of it with TABCAT_NO_TAILSCALE (tests).
+The HTTPS port it's served at is the config's tailscale_port: 443 (the address with no port) unless the computer has
+other apps at that address (the CSW Studio family's: tabcat 10000, pdfcat 10001, bibcat 10002)."""
 import json
 import os
 import shutil
@@ -23,8 +25,14 @@ def _run(*args, timeout=8) -> subprocess.CompletedProcess:
     return subprocess.run([cli(), *args], capture_output=True, text=True, encoding='utf-8', timeout=timeout)
 
 
-def status(port: int) -> dict:
-    """{installed, state ('Running', 'NeedsLogin', 'Stopped', …), name, ips, url, serving (this port at the URL)}"""
+def https_url(host: str, https_port: int = 443) -> str:
+    """https://<host>, with :<port> unless it's 443"""
+    return f'https://{host}' if int(https_port) == 443 else f'https://{host}:{https_port}'
+
+
+def status(port: int, https_port: int = 443) -> dict:
+    """{installed, state ('Running', 'NeedsLogin', 'Stopped', …), name, ips, url, serving (this port at the URL)}.
+    The URL: where this server is served now (whichever HTTPS port that is), else where it would be (https_port)."""
     exe = cli()
     if not exe:
         return {'installed': False}
@@ -39,13 +47,16 @@ def status(port: int) -> dict:
         # (HTTPS certificates allowed for the tailnet, in its admin console: then it lists the names they're for)
         out['https'] = bool(st.get('CertDomains'))
         if dns:
-            out['url'] = f'https://{dns}'
+            out['url'] = https_url(dns, https_port)
             serve = json.loads(_run('serve', 'status', '--json').stdout or '{}')
-            for handlers in (serve.get('Web') or {}).values():
+            # (Web's keys are "<host>:<https port>"; the one whose proxy is this server's port is where it's served)
+            for at, handlers in (serve.get('Web') or {}).items():
                 for h in (handlers.get('Handlers') or {}).values():
                     proxy = h.get('Proxy') or ''
-                    if proxy.rstrip('/').endswith(f':{port}'):
+                    if proxy.rstrip('/').endswith(f':{port}') and not out['serving']:
                         out['serving'] = True
+                        host, _, p = at.rpartition(':')
+                        out['url'] = https_url(host, p) if host and p.isdigit() else https_url(at)
     except (OSError, subprocess.SubprocessError, ValueError):
         pass
     return out
@@ -78,15 +89,35 @@ class NeedsEnabling(Exception):
         self.url = url
 
 
-def serve(on: bool, port: int):
-    """Serve this server at the computer's HTTPS address on the tailnet (in the background, kept), or stop.
+def served_at(port: int) -> list:
+    """The HTTPS ports this server is served at now (tailscale serve), [] if none or no Tailscale"""
+    try:
+        serve = json.loads(_run('serve', 'status', '--json').stdout or '{}')
+    except (OSError, subprocess.SubprocessError, ValueError):
+        return []
+    out = []
+    for at, handlers in (serve.get('Web') or {}).items():
+        p = at.rpartition(':')[2]
+        if p.isdigit() and any((h.get('Proxy') or '').rstrip('/').endswith(f':{port}') for h in (handlers.get('Handlers') or {}).values()):
+            out.append(int(p))
+    return out
+
+
+def serve(on: bool, port: int, https_port: int = 443):
+    """Serve this server at the computer's HTTPS address on the tailnet, at https_port (in the background, kept), or stop.
     Not allowed by the tailnet yet: NeedsEnabling, with the page to allow it (tailscale itself would sit
     waiting for that, link printed)."""
     import re
-    if on and not status(port).get('https'):
+    if on and not status(port, https_port).get('https'):
         raise NeedsEnabling(ADMIN_DNS)
     try:
-        r = _run('serve', '--bg', f'http://127.0.0.1:{port}', timeout=20) if on else _run('serve', '--https=443', 'off', timeout=20)
+        if on:
+            r = _run('serve', '--bg', f'--https={https_port}', f'http://127.0.0.1:{port}', timeout=20)
+        else:  # (off wherever it's served, which may be a port it was set to before; the computer's other apps left as they are)
+            for p in served_at(port) or [https_port]:
+                r = _run('serve', f'--https={p}', 'off', timeout=20)
+                if r.returncode:
+                    break
     except subprocess.TimeoutExpired as e:
         text = (e.stdout or b'').decode(errors='ignore') if isinstance(e.stdout, bytes) else (e.stdout or '')
         link = re.search(r'https://login\.tailscale\.com/\S+', text)

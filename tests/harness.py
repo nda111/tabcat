@@ -32,6 +32,7 @@ os.environ.setdefault('TABCAT_NO_DIALOG', '1')  # (servers started by tests neve
 os.environ.setdefault('TABCAT_NO_UPDATES', '1')  # (nor look for updates on GitHub)
 os.environ.setdefault('TABCAT_NO_TAILSCALE', '1')  # (nor touch this computer's Tailscale)
 os.environ.setdefault('TABCAT_NO_MDNS', '1')  # (nor say itself on the network)
+os.environ.setdefault('CSW_STUDIO_HOME', tempfile.mkdtemp(prefix='csw-studio-'))  # (nor write itself in among this computer's family apps)
 
 def until(fn, timeout=10, step=.05):
     """Waits for fn() to come true, and returns it (or, after `timeout` seconds, what it last gave): in place of a

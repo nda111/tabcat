@@ -24,7 +24,7 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Redirect
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.background import BackgroundTask
 
-from . import __version__, auth, dashboard, hangul, tailscale, totp, updates
+from . import __version__, auth, dashboard, family, hangul, tailscale, totp, updates
 from .db import DB
 
 PAGES = Path(__file__).parent / 'pages'
@@ -514,8 +514,16 @@ def create_app(config) -> FastAPI:
         may_find(request)
         return JSONResponse({'tabcat': True, 'name': socket.gethostname()[:60], 'version': __version__}, headers=FOUND)
 
+    # The CSW Studio family's apps on this computer (see family.py), so an extension linked with this server finds the
+    # rest: names, versions, addresses, to whoever may find this server
+    @app.get('/.well-known/csw-studio.json')
+    def family_apps(request: Request):
+        may_find(request)
+        return JSONResponse({'apps': family.apps()}, headers=FOUND)
+
     @app.options('/api/hello')
     @app.options('/api/explore/tailnet')
+    @app.options('/.well-known/csw-studio.json')
     def found_preflight(request: Request):  # (the browser asking first, for a page elsewhere reaching the local network)
         may_find(request)
         return Response(status_code=204, headers={**FOUND, 'Access-Control-Allow-Methods': 'GET', 'Access-Control-Max-Age': '600'})
@@ -524,9 +532,12 @@ def create_app(config) -> FastAPI:
     tailnet_lock = threading.Lock()
 
     def tailnet_servers() -> list:
-        """The tailnet's computers that answer as tabcat servers, at their HTTPS address (tailscale serve) or at their
-        tailnet address and tabcat's usual ports; looked again a minute on at most."""
+        """The tailnet's computers that answer as tabcat servers, at their HTTPS address (tailscale serve: with no port,
+        or tabcat's 10000 where the computer has the CSW Studio family's apps) or at their tailnet address and tabcat's
+        usual ports; a family app there that isn't tabcat asked where tabcat is (its /.well-known/csw-studio.json).
+        Looked again a minute on at most."""
         import concurrent.futures
+        import urllib.parse
         import urllib.request
         with tailnet_lock:
             if time.time() - tailnet_seen['at'] < 60:
@@ -538,11 +549,23 @@ def create_app(config) -> FastAPI:
                     return {'url': base, 'name': str(got.get('name', ''))[:60], 'version': str(got.get('version', ''))[:20]} if got.get('tabcat') else None
                 except Exception:
                     return None
+            def told(base):  # (where the family's apps there say tabcat is)
+                try:
+                    with urllib.request.urlopen(f'{base}/.well-known/csw-studio.json', timeout=2) as r:
+                        said = json.loads(r.read(16384))
+                    host = urllib.parse.urlsplit(base).hostname
+                    return [str(a.get('address') or f"{a.get('scheme') or 'http'}://{host}:{a['port']}").rstrip('/')
+                            for a in said.get('apps') or [] if isinstance(a, dict) and a.get('app') == 'tabcat' and (a.get('address') or isinstance(a.get('port'), int))]
+                except Exception:
+                    return []
+
             def peer(p):
                 ip4 = next((i for i in p['ips'] if ':' not in i), None)
-                for base in ([f"https://{p['dns']}"] if p['dns'] else []) + ([f'http://{ip4}:{n}' for n in (8090, 8080)] if ip4 else []):
-                    if found := ask(base):
-                        return {**found, 'name': found['name'] or p['name'], 'host': p['name']}
+                bases = ([f"https://{p['dns']}", f"https://{p['dns']}:10000"] if p['dns'] else []) + ([f'http://{ip4}:{n}' for n in (8090, 8080)] if ip4 else [])
+                for base in bases:
+                    for there in [base, *told(base)]:
+                        if found := ask(there):
+                            return {**found, 'name': found['name'] or p['name'], 'host': p['name']}
                 return None
             with concurrent.futures.ThreadPoolExecutor(16) as pool:
                 servers = [x for x in pool.map(peer, tailscale.peers()[:100]) if x]
@@ -552,7 +575,7 @@ def create_app(config) -> FastAPI:
     @app.get('/api/explore/tailnet')
     async def explore_tailnet(request: Request):
         may_find(request)
-        me = await asyncio.to_thread(tailscale.status, config.port)
+        me = await asyncio.to_thread(tailscale.status, config.port, config.tailscale_port)
         # (itself, at an address it's reached at from the tailnet: its HTTPS one, Tailscale serving this port; else its
         # tailnet address, only if it listens there too (not on this computer alone, 127.0.0.1: refused from there))
         outward = config.host not in ('127.0.0.1', 'localhost', '::1')
@@ -1119,7 +1142,7 @@ def create_app(config) -> FastAPI:
     async def tailscale_status(request: Request):
         need_admin(request)
         import asyncio
-        return {**(await asyncio.to_thread(tailscale.status, config.port)), 'here': allowed(request, config.setup_from)}
+        return {**(await asyncio.to_thread(tailscale.status, config.port, config.tailscale_port)), 'here': allowed(request, config.setup_from)}
 
     @app.post('/api/admin/tailscale/serve')
     async def tailscale_serve(request: Request):
@@ -1129,13 +1152,16 @@ def create_app(config) -> FastAPI:
         on = bool((await body(request)).get('on'))
         import asyncio
         try:
-            await asyncio.to_thread(tailscale.serve, on, config.port)
+            await asyncio.to_thread(tailscale.serve, on, config.port, config.tailscale_port)
         except tailscale.NeedsEnabling as e:  # (the tailnet's HTTPS or serving off: where to turn it on)
             return JSONResponse({'detail': 'turn on HTTPS for the tailnet', 'enable': e.url}, 409)
         except Exception as e:
             raise HTTPException(502, f'tailscale: {e}')
         log('tailscale_serve', request, actor=user_of(request), detail='on' if on else 'off')
-        return await asyncio.to_thread(tailscale.status, config.port)
+        st = await asyncio.to_thread(tailscale.status, config.port, config.tailscale_port)
+        if not config.public_url:  # (the family's apps told where it is now)
+            family.readdress(st.get('url') if st.get('serving') else '')
+        return st
 
     # The security record: for the admin page (everyone's, or one account's; older pages after `before`), and each
     # account's own on its account page

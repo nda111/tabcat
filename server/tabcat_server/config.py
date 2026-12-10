@@ -31,6 +31,12 @@ class Config:
     # proxies in front of it whose X-Forwarded-For is believed (Caddy, nginx, Tailscale's serve on this
     # computer); from anyone else, the header counts for nothing
     trusted_proxies: tuple = ('127.0.0.1', '::1')
+    # Tailscale: the HTTPS port the admin page serves it at on the tailnet (443, the address with no port, unless the
+    # computer has other apps there: 10000, say)
+    tailscale_port: int = 443
+    # the address it's reached at from outside, behind a proxy of one's own (Caddy, nginx), told to the CSW Studio
+    # family's apps on this computer (see family.py); unset, its Tailscale HTTPS address if served there
+    public_url: str = ''
 
     # the database file: in the data folder, unless moved (the admin page can, on the server's own computer:
     # it's kept in config.toml as `database`)
@@ -49,7 +55,8 @@ def _list(v):
     return tuple(x.strip() for x in (v.split(',') if isinstance(v, str) else v) if str(x).strip())
 
 
-def load(data_dir=None, host=None, port=None, dashboard=None, setup_from=None, admin_from=None, trusted_proxies=None, hello_from=None) -> Config:
+def load(data_dir=None, host=None, port=None, dashboard=None, setup_from=None, admin_from=None, trusted_proxies=None, hello_from=None,
+         tailscale_port=None, public_url=None) -> Config:
     data = Path(data_dir or os.environ.get('TABCAT_DATA') or default_data_dir()).expanduser().resolve()
     file = {}
     if (data / 'config.toml').exists():
@@ -65,6 +72,8 @@ def load(data_dir=None, host=None, port=None, dashboard=None, setup_from=None, a
         admin_from=_list(pick(admin_from, 'TABCAT_ADMIN_FROM', 'admin_from', Config.admin_from)),
         hello_from=_list(pick(hello_from, 'TABCAT_HELLO_FROM', 'hello_from', Config.hello_from)),
         trusted_proxies=_list(pick(trusted_proxies, 'TABCAT_TRUSTED_PROXIES', 'trusted_proxies', Config.trusted_proxies)),
+        tailscale_port=int(pick(tailscale_port, 'TABCAT_TAILSCALE_PORT', 'tailscale_port', 443)),
+        public_url=str(pick(public_url, 'TABCAT_PUBLIC_URL', 'public_url', '')).rstrip('/'),
         database=str(os.environ.get('TABCAT_DATABASE') or file.get('database', '')),
     )
 

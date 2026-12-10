@@ -2,6 +2,8 @@ import * as S from './lib/store.js';
 import * as A from './lib/actions.js';
 import * as I from './lib/i18n.js';
 import * as Y from './lib/sync.js';
+import * as F from './lib/family.js';
+import * as L from './lib/linked.js';
 
 /* ================= setup ================= */
 
@@ -58,6 +60,12 @@ function buildMenus() {
       chrome.contextMenus.create({ id: 'server-menu', title: I.t('menuServer'), contexts: ['action'] }, made);
       chrome.contextMenus.create({ id: 'server', parentId: 'server-menu', title, contexts: ['action'] }, made);
       chrome.contextMenus.create({ id: 'explore-servers', parentId: 'server-menu', title: I.t('menuExplore'), contexts: ['action'], enabled: !server }, made);
+      // (the CSW Studio family's apps on servers of one's own: see lib/linked.js)
+      chrome.contextMenus.create({ id: 'linked-sep', parentId: 'server-menu', type: 'separator', contexts: ['action'] }, made);
+      chrome.contextMenus.create({ id: 'linked-menu', parentId: 'server-menu', title: I.t('menuLinked'), contexts: ['action'] }, made);
+      for (const [id, key] of [['linked-here', 'menuLinkHere'], ['linked-find', 'menuLinkFind'], ['linked-manage', 'menuLinkManage']]) {
+        chrome.contextMenus.create({ id, parentId: 'linked-menu', title: I.t(key), contexts: ['action'] }, made);
+      }
       done();
     }));
     gateMenus();
@@ -179,6 +187,7 @@ async function init() {
   I.setLang(s.language);
   A.setDashboardUrl(s.dashboardUrl);
   await buildMenus();
+  await L.putBridges().catch(() => {}); // (the family's apps linked: registered again, an update having let them go)
   await chrome.alarms.clear('autosuspend');
   if (s.autoSuspendMinutes > 0) chrome.alarms.create('autosuspend', { periodInMinutes: 1 });
 }
@@ -452,6 +461,20 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
       break;
     case 'explore-servers':
       if (!(await S.loadSettings()).server) await chrome.tabs.create({ url: 'https://tabcat.ghyeok.com/explore' });
+      break;
+    // (the site in front linked, asked right away (only right after a click can it be): then the list of them. One
+    // that can't be is shown there too.)
+    case 'linked-here': {
+      const origin = L.originOf(tab?.url || '');
+      if (origin) await L.link(origin);
+      await openLinked();
+      break;
+    }
+    case 'linked-find':
+      await openLinked('#find');
+      break;
+    case 'linked-manage':
+      await openLinked();
       break;
     case 'server': {
       // (looking at a tabcat dashboard on some other server, as when it says to connect: its address, filled
@@ -1032,6 +1055,11 @@ async function handle(msg, senderTab) {
 // popup → background (popup closes as soon as tabs are created/closed, so it delegates here)
 chrome.runtime.onMessage.addListener((msg, sender, respond) => {
   if (sender.id !== chrome.runtime.id) return false;
+  // (an app of the family at an address linked, through bridge.js: see familyAsked)
+  if (msg?.type === 'family' && sender.tab && sender.origin) {
+    L.mayAsk(sender.origin).then((may) => (may ? familyAsked(msg.message) : { ok: false, reason: 'origin' })).then(respond, () => respond({ ok: false, reason: 'failed' }));
+    return true;
+  }
   // (connecting to a server: only from the extension's own pages, never a dashboard through the bridge)
   const own = sender.url?.startsWith(chrome.runtime.getURL(''));
   // (a page on this computer, not allowed: its "Ask again", clicked, opens the window asking again)
@@ -1050,6 +1078,34 @@ chrome.runtime.onMessage.addListener((msg, sender, respond) => {
   return true;
 });
 
+/* ================= the CSW Studio family's apps ================= */
+
+// What one of them may ask (see lib/family.js): from its page at *.ghyeok.com straight (externally_connectable), or
+// through bridge.js at an address the user has linked (lib/linked.js). The same answers either way.
+async function familyAsked(message) {
+  const type = String(message?.type ?? '');
+  if (type === 'hello') return F.hello(chrome.runtime.getManifest().version);
+  return { ok: false, reason: 'unknown' };
+}
+// (localhost too, where the manifest lists it: working on the apps; the store's package doesn't, see tools/release.py)
+const LOCAL_FAMILY = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
+chrome.runtime.onMessageExternal.addListener((message, sender, respond) => {
+  const origin = sender.origin || (sender.url ? new URL(sender.url).origin : '');
+  const here = LOCAL_FAMILY.test(origin) && (chrome.runtime.getManifest().externally_connectable?.matches || []).some((m) => m.startsWith(origin.replace(/:\d+$/, '')));
+  if (!F.isFamily(origin) && !here) return void respond({ ok: false, reason: 'origin' });
+  familyAsked(message).then(respond, () => respond({ ok: false, reason: 'failed' }));
+  return true;
+});
+// The Linked addresses page (linked.html): the tab it's in already brought to the front, else opened (`part`: #find
+// looks at once)
+async function openLinked(part = '') {
+  const url = chrome.runtime.getURL('linked.html');
+  const [there] = await chrome.tabs.query({ url: `${url}*` }).catch(() => []);
+  if (!there) return void (await chrome.tabs.create({ url: url + part }));
+  await chrome.tabs.update(there.id, { active: true, ...(part && { url: url + part }) });
+  await chrome.windows.update(there.windowId, { focused: true });
+}
+
 /* ================= the user's own server ================= */
 
 // Connected to a server (its origin, allowed by the user in connect.html), the extension links up with the
@@ -1062,8 +1118,8 @@ const hostPatterns = (origin) => ['https', 'http'].map((p) => `${p}://${new URL(
 const DEFAULT_DASHBOARD = S.DEFAULT_SETTINGS?.dashboardUrl || 'https://tabcat.ghyeok.com/';
 async function linkServer(origin) {
   await chrome.scripting.unregisterContentScripts({ ids: [SERVER_SCRIPT] }).catch(() => {});
-  if (!origin) return;
-  await chrome.scripting.registerContentScripts([{ id: SERVER_SCRIPT, matches: hostPatterns(origin), js: ['content.js'], runAt: 'document_start' }]);
+  if (origin) await chrome.scripting.registerContentScripts([{ id: SERVER_SCRIPT, matches: hostPatterns(origin), js: ['content.js'], runAt: 'document_start' }]);
+  await L.putBridges().catch(() => {}); // (the server connected to counts as linked, for the family's apps: see lib/linked.js)
 }
 // Each server has data of its own, apart from the browser's own (what tabcat.ghyeok.com shows): connecting
 // puts the one in use away under its space's name and takes out the server's (new: a fresh start), and

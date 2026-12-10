@@ -334,10 +334,10 @@ check(c.get('/api/server').json()['keep'] is True, 'the sign-in page is told it 
 check(c.get('/api/admin/tailscale').json() == {'installed': False, 'here': True}, 'Tailscale: what the server computer has (none here)')
 from tabcat_server import tailscale as TS
 calls = []
-TS.serve = lambda on, port: calls.append((on, port)); TS.status = lambda port: {'installed': True, 'serving': bool(calls and calls[-1][0])}
+TS.serve = lambda on, port, https_port=443: calls.append((on, port)); TS.status = lambda port, https_port=443: {'installed': True, 'serving': bool(calls and calls[-1][0])}
 check(c.post('/api/admin/tailscale/serve', json={'on': True}).json()['serving'] is True and calls[-1][0] is True, 'serving at its HTTPS address, turned on')
 check(a3.post('/api/admin/tailscale/serve', json={'on': False}).status_code == 403, 'and only from the server computer')
-def _needs(on, port): raise TS.NeedsEnabling('https://login.tailscale.com/admin/dns')
+def _needs(on, port, https_port=443): raise TS.NeedsEnabling('https://login.tailscale.com/admin/dns')
 TS.serve = _needs
 r = c.post('/api/admin/tailscale/serve', json={'on': True})
 check(r.status_code == 409 and r.json()['enable'].endswith('/admin/dns'), 'the tailnet’s HTTPS off: it says where to turn it on')
@@ -713,23 +713,86 @@ check(t.status_code == 200 and t.json() == {'servers': []} and t.headers.get('ac
 from tabcat_server import tailscale as TS
 real = (TS.status, TS.peers)
 TS.peers = lambda: []
-TS.status = lambda port: {'installed': True, 'ips': ['100.72.85.21'], 'serving': False, 'url': None, 'name': 'gh-desk'}
+TS.status = lambda port, https_port=443: {'installed': True, 'ips': ['100.72.85.21'], 'serving': False, 'url': None, 'name': 'gh-desk'}
 for host, want in (('127.0.0.1', []), ('0.0.0.0', ['http://100.72.85.21:8090'])):
     tapp = create_app(C.load(tempfile.mkdtemp(), host=host, port=8090, dashboard=WEB))
     got = [x['url'] for x in TestClient(tapp, client=('127.0.0.1', 1)).get('/api/explore/tailnet').json()['servers']]
     check(got == want, f'listening on {host}: itself in the tailnet list at {want or "no address"} ({got})')
-TS.status = lambda port: {'installed': True, 'ips': ['100.72.85.21'], 'serving': True, 'url': 'https://gh-desk.example.ts.net', 'name': 'gh-desk'}
+TS.status = lambda port, https_port=443: {'installed': True, 'ips': ['100.72.85.21'], 'serving': True, 'url': 'https://gh-desk.example.ts.net', 'name': 'gh-desk'}
 tapp = create_app(C.load(tempfile.mkdtemp(), host='127.0.0.1', port=8090, dashboard=WEB))
 got = [x['url'] for x in TestClient(tapp, client=('127.0.0.1', 1)).get('/api/explore/tailnet').json()['servers']]
 check(got == ['https://gh-desk.example.ts.net'], f'served over HTTPS by Tailscale: at that address ({got})')
 TS.status, TS.peers = real
+# another computer of the tailnet with the CSW Studio family's apps: tabcat at its HTTPS port 10000 found, or where a
+# family app there says it is (its /.well-known/csw-studio.json)
+import io, urllib.request as UR
+def fake_web(answers):
+    def urlopen(url, timeout=0):
+        if url not in answers: raise OSError('refused')
+        return io.BytesIO(json.dumps(answers[url]).encode())
+    return urlopen
+real_open = UR.urlopen
+TS.peers = lambda: [{'name': 'lab', 'dns': 'lab.example.ts.net', 'ips': ['100.64.0.9']}]
+TS.status = lambda port, https_port=443: {'installed': False}
+for answers, want, what in (
+        ({'https://lab.example.ts.net:10000/api/hello': {'tabcat': True, 'name': 'lab', 'version': '1.1.0'}}, 'https://lab.example.ts.net:10000', 'at 10000'),
+        ({'https://lab.example.ts.net/.well-known/csw-studio.json': {'apps': [{'app': 'bibcat', 'port': 8090}, {'app': 'tabcat', 'port': 8080, 'address': 'https://lab.example.ts.net:10007/'}]},
+          'https://lab.example.ts.net:10007/api/hello': {'tabcat': True, 'name': 'lab', 'version': '1.1.0'}}, 'https://lab.example.ts.net:10007', "where the family's apps there say")):
+    UR.urlopen = fake_web(answers)
+    tapp = create_app(C.load(tempfile.mkdtemp(), port=8091, dashboard=WEB))
+    got = [x['url'] for x in TestClient(tapp, client=('127.0.0.1', 1)).get('/api/explore/tailnet').json()['servers']]
+    check(got == [want], f"another computer's tabcat {what} ({got})")
+UR.urlopen = real_open
+TS.status, TS.peers = real
+# the Tailscale HTTPS port (tailscale_port: 443 unless set; the family's apps on one computer take 10000 and on): served
+# there, turned off where it's served, and its address read from what Tailscale serves (any port, with none for 443)
+ran = []
+def fake_ts(serving):
+    def run(*args, timeout=8):
+        ran.append(args)
+        out = {('status', '--json'): {'BackendState': 'Running', 'Self': {'DNSName': 'desk.example.ts.net.', 'TailscaleIPs': ['100.64.0.1']}, 'CertDomains': ['desk.example.ts.net']},
+               ('serve', 'status', '--json'): {'Web': {f'desk.example.ts.net:{p}': {'Handlers': {'/': {'Proxy': f'http://127.0.0.1:{port}'}}} for p, port in serving.items()}}}.get(args, {})
+        return type('R', (), {'stdout': json.dumps(out), 'stderr': '', 'returncode': 0})()
+    return run
+import importlib; TS = importlib.reload(TS)  # (the real ones: those above were stood in for)
+real_run, real_cli = TS._run, TS.cli
+TS.cli = lambda: 'tailscale'
+TS._run = fake_ts({10000: 8090, 443: 8080})
+check(TS.status(8080, 10000)['url'] == 'https://desk.example.ts.net' and TS.status(8090)['url'] == 'https://desk.example.ts.net:10000', 'the address it is served at, whatever the port (443: none said)')
+st = TS.status(8091, 10001)
+check(st['serving'] is False and st['url'] == 'https://desk.example.ts.net:10001', f'not served: where it would be ({st})')
+TS.serve(True, 8091, 10001)
+check(('serve', '--bg', '--https=10001', 'http://127.0.0.1:8091') in ran, f'served at the port set ({ran[-1]})')
+ran.clear(); TS.serve(False, 8080, 10000)
+check([a for a in ran if 'off' in a] == [('serve', '--https=443', 'off')], f'turned off where it is served, not where it would be ({ran})')
+TS._run, TS.cli = real_run, real_cli
+check(C.load(tempfile.mkdtemp()).tailscale_port == 443 and C.load(tempfile.mkdtemp(), tailscale_port=10000).tailscale_port == 10000, 'tailscale_port: 443 unless set')
+# the CSW Studio family's apps on this computer (family.py, as bibcat's server does): written in as the server starts,
+# out as it stops; said, those running, at /.well-known/csw-studio.json, to whoever may find it (without their pids),
+# so an extension linked with this server finds the rest
+os.environ['CSW_STUDIO_HOME'] = tempfile.mkdtemp()
+from tabcat_server import family as F
+gone = F.register(8080, 'https://desk.example.ts.net:10000/')
+there = F.folder()
+check(oct(there.stat().st_mode & 0o777) == '0o700' and [p.name for p in there.iterdir()] == ['tabcat-8080.json'], f'written in, the folder its own ({[p.name for p in there.iterdir()]})')
+(there / 'bibcat-8090.json').write_text(json.dumps({'app': 'bibcat', 'version': '0.1.0', 'port': 8090, 'scheme': 'http', 'address': 'https://desk.example.ts.net:10002', 'pid': os.getpid()}))
+(there / 'old-1.json').write_text(json.dumps({'app': 'old', 'version': '1', 'port': 1, 'pid': 2 ** 22 + 12345}))
+fam = remote.get('/.well-known/csw-studio.json')
+check(fam.status_code == 200 and fam.headers.get('access-control-allow-origin') == '*' and fam.headers.get('cache-control') == 'no-store', f'open to whoever may find it, not kept ({fam.status_code})')
+check(fam.json() == {'apps': [{'app': 'bibcat', 'version': '0.1.0', 'address': 'https://desk.example.ts.net:10002', 'port': 8090, 'scheme': 'http'},
+                              {'app': 'tabcat', 'version': F.__version__, 'address': 'https://desk.example.ts.net:10000', 'port': 8080, 'scheme': 'http'}]}, f'those running, no pids ({fam.json()})')
+check(not (there / 'old-1.json').exists(), "one whose server isn't running: taken out")
+F.readdress('')
+check('address' not in json.loads((there / 'tabcat-8080.json').read_text()), 'no longer served at its HTTPS address: none said')
+gone()
+check(not (there / 'tabcat-8080.json').exists(), 'out again as it stops')
 # hello_from: kept to some networks (a campus's public ones, say); to others, no such thing here
 import pathlib
 camp = tempfile.mkdtemp(); pathlib.Path(camp, 'config.toml').write_text('hello_from = "163.160.0.0/16, 163.180.0.0/16"\n')
 capp = create_app(C.load(camp, dashboard=WEB))
 inside, outside = TestClient(capp, client=('163.180.12.34', 1)), TestClient(capp, client=('203.0.113.9', 1))
 check(inside.get('/api/hello').status_code == 200 and inside.get('/api/explore/tailnet').status_code == 200, 'hello_from set: answered within those networks')
-check(outside.get('/api/hello').status_code == 404 and outside.get('/api/explore/tailnet').status_code == 404
+check(outside.get('/api/hello').status_code == 404 and outside.get('/api/explore/tailnet').status_code == 404 and outside.get('/.well-known/csw-studio.json').status_code == 404
       and outside.options('/api/hello').status_code == 404, f'and to others, as if there were none ({outside.get("/api/hello").json()})')
 nobody = tempfile.mkdtemp(); pathlib.Path(nobody, 'config.toml').write_text('hello_from = ""\n')
 check(TestClient(create_app(C.load(nobody, dashboard=WEB)), client=('127.0.0.1', 1)).get('/api/hello').status_code == 404, 'empty: to no one')

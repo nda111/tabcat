@@ -18,12 +18,13 @@ with sync_playwright() as p:
     check(menu(), 'the toolbar button has the server item')
     has = lambda i: sw.evaluate(f"new Promise(r => chrome.contextMenus.update('{i}', {{}}, () => r(!chrome.runtime.lastError)))")
     check(has('server-menu') and has('explore-servers'), 'in its Server menu, with Find servers below')
+    check(all(has(i) for i in ('linked-menu', 'linked-here', 'linked-find', 'linked-manage')), "and the CSW Studio family's Linked addresses there: link this site, find, manage")
     # (what the menu's made with, each time it's made: Find servers greyed while connected)
     sw.evaluate("globalThis.__made = []; const mk = chrome.contextMenus.create.bind(chrome.contextMenus); chrome.contextMenus.create = (p, ...a) => { if (p.id === 'explore-servers') __made.push(p.enabled); if (p.id === 'server') __made.push(p.parentId); return mk(p, ...a); }; 0")
     # (the browser shows only the first ACTION_MENU_TOP_LEVEL_LIMIT of the button's items: it must be among them)
     n = sw.evaluate("Promise.resolve(chrome.contextMenus.ACTION_MENU_TOP_LEVEL_LIMIT)")
     src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'background.js')).read()
-    on_button = len(re.findall(r"^\s*\['[\w-]+', '\w+', \[[^\]]*'action'", src, re.M)) + 1 + src.count("type: 'separator', contexts: ['action']")
+    on_button = len(re.findall(r"^\s*\['[\w-]+', '\w+', \[[^\]]*'action'", src, re.M)) + 1 + len(re.findall(r"create\(\{ id: '[\w-]+', type: 'separator', contexts: \['action'\]", src))  # (top-level ones: not those in a submenu, with a parentId)
     check(on_button <= n, f'the toolbar button has no more items than the browser shows ({on_button} of {n})')
 
     # the browser's own dashboard (here: localhost), with data of its own

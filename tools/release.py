@@ -51,12 +51,15 @@ def extension(out, worktree=False) -> list:
     files = {p: b for p, b in tracked(worktree=worktree).items() if not p.startswith(NOT_EXTENSION)}
     manifest = json.loads(files['manifest.json'])
     version = manifest['version']
+    # (what any page may read of it, for the CSW Studio family's apps (lib/family.js's hello): its version always the
+    # manifest's, whatever the file in the repository says; tests/test_family.py checks they're the same there too)
+    files['hello.json'] = json.dumps({'app': 'tabcat', 'version': version, 'protocol': 1, 'caps': ['hello']}).encode() + b'\n'
     hand = os.path.join(out, f'extension-v{version}.zip')
     write_zip(hand, files, prefix='tabcat/')  # (a tabcat/ folder: unzipped, the folder to load)
     # (the key: a copy installed by hand, or loaded from the repository, has an id of its own, the same everywhere
     # (UNPACKED_ID in the pages that look for tabcat), apart from the store's; the store gives its copy its own)
     manifest.pop('key', None)
-    for entry in manifest.get('content_scripts', []) + manifest.get('web_accessible_resources', []):
+    for entry in manifest.get('content_scripts', []) + manifest.get('web_accessible_resources', []) + [manifest.get('externally_connectable', {'matches': []})]:
         entry['matches'] = [m for m in entry['matches'] if not m.startswith(LOCAL)]
     store = os.path.join(out, f'extension-v{version}-store.zip')
     write_zip(store, {**files, 'manifest.json': json.dumps(manifest, indent=2, ensure_ascii=False).encode() + b'\n'})  # (the manifest at the top)

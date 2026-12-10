@@ -2,6 +2,14 @@
 
 What changed in each release of the tabcat extension (the server's: [server/CHANGELOG.md](server/CHANGELOG.md)). The full notes, with how to install and update, are on [GitHub Releases](https://github.com/nda111/tabcat/releases).
 
+## Unreleased
+
+- **The CSW Studio family**: pdfcat, bibcat and tabcat find each other without updating the extension. Their pages at
+  *.ghyeok.com ask tabcat whether it's installed and what it can do; on a server of your own, an app asks once to be
+  linked (**Link this app with tabcat?**). **Server ▸ Linked addresses** on the toolbar button's menu links the site
+  you're on, finds the family's apps through the servers you've linked or connected to, and lists them (ignore or
+  unlink any). Nothing you keep in tabcat is shared with them.
+
 ## 1.2.0
 
 - **Installed by hand? Export first.** From this version, a copy installed by hand (unzipped, Load unpacked) has an id of its own, the same everywhere, so it is a new extension to Chrome and doesn't see the old copy's data. Before replacing the folder: Settings (Data) → **Export data** (and **Export settings**, for your look and language); after reloading: **Import data** (and **Import settings**) from those files. Connected to a server, connect again and your data comes back from it. Installed from the Chrome Web Store: nothing to do, it updates with everything kept.

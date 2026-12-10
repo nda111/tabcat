@@ -100,6 +100,13 @@ Anyone. What this server is: `{tabcat: true, version, signup, setup, keep}`. `si
 `open`; `setup` is true while there are no accounts yet; `keep` is true when "stay signed in" is possible
 (`session_days` > 0).
 
+### `GET /.well-known/csw-studio.json`
+Whoever `hello_from` allows (others: 404), signed in or not; CORS `*`, not cached. The CSW Studio family's apps
+running on this computer, from `~/.csw-studio/apps/` (each server writes itself in as it starts; see
+`tabcat_server/family.py`): `{apps: [{app, version, address?, port?, scheme?}]}`. `address` is where the app is
+reached (its `public_url`, or its Tailscale HTTPS address); without it, the app is at `port` on this server's host.
+An extension of the family linked with this server finds the others here.
+
 ### `GET /api/username?name=`
 Anyone. `{valid, free}`: whether the username is well formed and not taken.
 

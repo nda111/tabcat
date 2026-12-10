@@ -1,4 +1,4 @@
-"""tabcat-server [run] [--data-dir D] [--host H] [--port P] [--dashboard auto|FOLDER] [--reload]
+"""tabcat-server [run] [--data-dir D] [--host H] [--port P] [--dashboard auto|FOLDER] [--tailscale-port N] [--public-url URL] [--reload]
 tabcat-server reset-password USERNAME [--data-dir D]   (asks for the new password; turns the account back on)
 tabcat-server make-admin USERNAME [--data-dir D]       (an admin again, and turned on: locked out of the admin page)
 tabcat-server reset-2fa USERNAME [--data-dir D]        (two-step sign-in off: the phone and the recovery codes gone)
@@ -21,10 +21,12 @@ def main(argv=None):
     ap.add_argument('--admin-from', help='who may use the admin page (default: anywhere)')
     ap.add_argument('--hello-from', help="who it says it's a tabcat server to, for finding it (default: anyone; '' no one)")
     ap.add_argument('--trusted-proxies', help="proxies whose X-Forwarded-For is believed (default: this computer)")
+    ap.add_argument('--tailscale-port', type=int, help='the HTTPS port to serve it at on the tailnet, from the admin page (default: 443)')
+    ap.add_argument('--public-url', help="the address it's reached at, behind a proxy of one's own: told to the CSW Studio family's apps")
     ap.add_argument('--reload', action='store_true', help='start again when the server\'s code changes (while working on it)')
     a = ap.parse_args(argv)
     from . import config as C
-    cfg = C.load(a.data_dir, a.host, a.port, a.dashboard, a.setup_from, a.admin_from, a.trusted_proxies, a.hello_from)
+    cfg = C.load(a.data_dir, a.host, a.port, a.dashboard, a.setup_from, a.admin_from, a.trusted_proxies, a.hello_from, a.tailscale_port, a.public_url)
     # (started with no console, as pythonw is from Windows' Task Scheduler: nowhere to write, and the web server's logging
     # stops it before it starts; what it says goes to tabcat-server.log in the data folder instead)
     if sys.stdout is None or sys.stderr is None:
@@ -94,10 +96,26 @@ def main(argv=None):
     # (Ctrl+C: open connections, which browsers keep, get 3 seconds to finish, not forever)
     common = dict(host=cfg.host, port=cfg.port, proxy_headers=True, forwarded_allow_ips=list(cfg.trusted_proxies), log_level='warning', timeout_graceful_shutdown=3,
                   limit_concurrency=200, timeout_keep_alive=5)  # (so many connections at once; idle ones closed soon)
+    # (written in among the CSW Studio family's apps on this computer while it runs, at the address it's reached at:
+    # see family.py)
+    from . import family, tailscale
+    ts = tailscale.status(cfg.port, cfg.tailscale_port) if not cfg.public_url else {}
+    unregister = family.register(cfg.port, cfg.public_url or (ts.get('url') if ts.get('serving') else '') or '')
+    try:
+        serve(a, cfg, common)
+    finally:
+        if unregister:
+            unregister()
+
+
+def serve(a, cfg, common):
+    import uvicorn
+    from .app import create_app
     if a.reload:  # (working on the server: it starts again when its code changes)
 
         os.environ.update(TABCAT_DATA=str(cfg.data_dir), TABCAT_HOST=cfg.host, TABCAT_PORT=str(cfg.port), TABCAT_DASHBOARD=cfg.dashboard, TABCAT_SETUP_FROM=','.join(cfg.setup_from),
-                          TABCAT_ADMIN_FROM=','.join(cfg.admin_from), TABCAT_HELLO_FROM=','.join(cfg.hello_from), TABCAT_TRUSTED_PROXIES=','.join(cfg.trusted_proxies))
+                          TABCAT_ADMIN_FROM=','.join(cfg.admin_from), TABCAT_HELLO_FROM=','.join(cfg.hello_from), TABCAT_TRUSTED_PROXIES=','.join(cfg.trusted_proxies),
+                          TABCAT_TAILSCALE_PORT=str(cfg.tailscale_port), TABCAT_PUBLIC_URL=cfg.public_url)
         uvicorn.run('tabcat_server.app:from_env', factory=True, reload=True, reload_dirs=[os.path.dirname(__file__)], **common)
     else:
         from . import mdns

@@ -2,6 +2,16 @@
 
 What changed in each release of tabcat server (tagged `server-v<version>`; the extension's: [../CHANGELOG.md](../CHANGELOG.md)). The full notes, with how to install, are on [GitHub Releases](https://github.com/nda111/tabcat/releases?q=server-v).
 
+## Unreleased
+
+- **The CSW Studio family's apps** on one computer (tabcat, pdfcat, bibcat) find each other: the server writes itself
+  into `~/.csw-studio/apps/` while it runs, and `/.well-known/csw-studio.json` lists those there, for their extensions.
+  The tailnet's list (for the explore page) finds tabcat on other computers at `:10000` too, or where a family app
+  there says it is.
+- **The Tailscale HTTPS port** is a setting (`tailscale_port`, default 443): a computer with the family's apps serves
+  tabcat at `:10000`. The admin page shows the address it's served at, whatever the port, and turns it off there.
+- `public_url`: the address behind a proxy of your own, told to the family's apps.
+
 ## 1.1.0
 
 - **Automatic backups**: every 24 hours by default, the last 14 kept (both set on the admin page), into `backups/`

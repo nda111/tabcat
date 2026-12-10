@@ -94,8 +94,24 @@
         "http://*/*",
         "https://*/*"
       ]
+    },
+    {
+      "resources": [
+        "hello.json",
+        "link.html"
+      ],
+      "matches": [
+        "<all_urls>"
+      ]
     }
   ],
+  "externally_connectable": {
+    "matches": [
+      "https://*.ghyeok.com/*",
+      "http://localhost/*",
+      "http://127.0.0.1/*"
+    ]
+  },
   "optional_host_permissions": [
     "https://*/*",
     "http://*/*"

@@ -113,7 +113,9 @@ server {
 - Live updates are server-sent events; the server already tells nginx not to buffer them (`X-Accel-Buffering: no`).
   Other proxies may need buffering turned off for `/api/live` and `/api/sync/events`.
 - **Tailscale:** on a tailnet with HTTPS on, the admin page serves the server at its `https://<machine>.<tailnet>.ts.net`
-  address in one switch (`tailscale serve`), with no certificate or proxy to set up.
+  address in one switch (`tailscale serve`), with no certificate or proxy to set up. A computer with other apps at
+  that address (the CSW Studio family's: tabcat at 10000, pdfcat 10001, bibcat 10002) sets `tailscale_port = 10000`:
+  the server is then served at `https://<machine>.<tailnet>.ts.net:10000`.
 
 ## Working on it
 
@@ -194,6 +196,8 @@ Set before it starts, on the command line, in the environment, or in `config.tom
 | Who may use the admin page | `--admin-from` | `TABCAT_ADMIN_FROM` | anywhere (`0.0.0.0/0,::/0`) |
 | Who it says it's a tabcat server to (finding it: `/api/hello`, the tailnet's list) | `--hello-from` | `TABCAT_HELLO_FROM` | anyone (`0.0.0.0/0,::/0`); empty: no one |
 | Proxies whose `X-Forwarded-For` is believed | `--trusted-proxies` | `TABCAT_TRUSTED_PROXIES` | this computer only |
+| The HTTPS port the admin page serves it at on the tailnet (`tailscale serve`) | `--tailscale-port` | `TABCAT_TAILSCALE_PORT` | `443` (the address with no port) |
+| The address it's reached at behind a proxy of your own, told to the CSW Studio family's apps (below) | `--public-url` | `TABCAT_PUBLIC_URL` | none: its Tailscale HTTPS address, if served there |
 
 The lists take addresses or networks, comma-separated (`192.168.0.0/16,10.1.2.3`). Behind a proxy on another
 computer, add it to the trusted proxies, or every visitor looks like the proxy.
@@ -216,8 +220,14 @@ local network (allow it). Nothing leaves your network: the page asks the address
   set. In Docker (bridge network) that doesn't reach the network; the address scan still finds it.
 - Each server answers `/api/hello` to any page: that it's tabcat, its computer's name and its version, nothing else;
   and `/api/explore/tailnet` lists the tailnet's tabcat servers (Tailscale on its computer says which computers there
-  are; each is asked at its HTTPS address and at ports 8090 and 8080). To keep both to some networks, a campus's
-  say, set `hello_from = "163.160.0.0/16, 163.180.0.0/16"`; asked from elsewhere, there's no such thing (404).
+  are; each is asked at its HTTPS address, with no port and at 10000, and at ports 8090 and 8080, and a CSW Studio
+  family app there is asked where tabcat is). To keep these to some networks, a campus's say, set
+  `hello_from = "163.160.0.0/16, 163.180.0.0/16"`; asked from elsewhere, there's no such thing (404).
+- **The CSW Studio family's apps** (tabcat, pdfcat, bibcat) on one computer find each other: as it starts, the server
+  writes itself into `~/.csw-studio/apps/tabcat-<port>.json` (its name, version, port and the address it's reached
+  at: `--public-url`, else its Tailscale HTTPS address) and takes itself out as it stops; `/.well-known/csw-studio.json`
+  lists those running (to whoever `hello_from` allows). An extension of the family linked with this server finds the
+  others there. (`CSW_STUDIO_HOME` moves the folder.)
 - A network that isn't a usual home one (a campus's, say) is added on the page, and looked in from then on in that
   browser (up to /22). Its addresses beyond the local network over http are asked by the extension for the page,
   if it's installed: an https page may not ask them itself.
