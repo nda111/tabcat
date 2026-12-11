@@ -4,6 +4,7 @@ What changed in each release of tabcat server (tagged `server-v<version>`; the e
 
 ## 1.2.0
 
+- The new logo on the server's pages (sign-in, account, admin and the rest), in the accent colour.
 - **The CSW Studio family's apps** on one computer (tabcat, pdfcat, bibcat) find each other: the server writes itself
   into `~/.csw-studio/apps/` while it runs, and `/.well-known/csw-studio.json` lists those there, for their extensions.
   The tailnet's list (for the explore page) finds tabcat on other computers at `:10000` too, or where a family app

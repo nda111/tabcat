@@ -7,20 +7,17 @@ import * as L from './lib/linked.js';
 
 /* ================= setup ================= */
 
-// The toolbar icon in the accent colour, as the pages draw the logo. The packaged icons are the logo in
-// the default accent, which keeps the drawing's lightness: painting another hue over them ('color')
-// gives the same as painting it over the drawing itself.
+// The toolbar icon in the accent colour, as the pages draw the logo: the accent, cut to the shape of the
+// packaged icon (the logo in the default accent).
 async function tintActionIcon() {
   const { accent } = await S.loadSettings();
   const imageData = {};
   for (const n of [16, 32]) {
     const bmp = await createImageBitmap(await (await fetch(`icons/icon${n}.png`)).blob());
     const g = new OffscreenCanvas(n, n).getContext('2d');
-    g.drawImage(bmp, 0, 0);
-    g.globalCompositeOperation = 'color';
     g.fillStyle = S.accentColor(accent);
     g.fillRect(0, 0, n, n);
-    g.globalCompositeOperation = 'destination-in'; // back to the logo's shape
+    g.globalCompositeOperation = 'destination-in'; // cut to the logo's shape
     g.drawImage(bmp, 0, 0);
     imageData[n] = g.getImageData(0, 0, n, n);
   }

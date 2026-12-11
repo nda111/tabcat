@@ -42,10 +42,10 @@ button, input, select { font: inherit; color: inherit; }
 .muted { color: var(--muted); }
 .small { font-size: 11.5px; }
 .brand { display: flex; align-items: center; gap: 8px; font-weight: 600; }
-/* the logo in the accent colour (as on the dashboard): the drawing's lightness in the accent's hue */
+/* the logo in the accent colour (as on the dashboard): the accent, cut to the drawing's shape */
 .logo {
   display: inline-block; flex: none; width: 22px; height: 22px;
-  background: url(icons/logo.svg) center / contain no-repeat, var(--accent); background-blend-mode: luminosity;
+  background: var(--accent);
   -webkit-mask: url(icons/logo.svg) center / contain no-repeat; mask: url(icons/logo.svg) center / contain no-repeat;
   transition: background-color .16s ease; /* a new accent fades in, as on the controls around it */
 }

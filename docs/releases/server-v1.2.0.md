@@ -20,3 +20,4 @@ Then restart the server. The database format hasn't changed. With Docker, run `d
 - **Docker**: by default, a server in a container doesn't register with the other apps, and everything else works as before. To register it, see [DOCKER.md](https://github.com/nda111/tabcat/blob/main/server/DOCKER.md#the-csw-studio-familys-apps).
 - The tailnet list on the explore page also finds tabcat servers at port 10000, or wherever another CSW Studio app on that computer says tabcat is.
 - The server's pages remove a service worker that another app left at the same address, which could serve that app's files instead of tabcat's.
+- The server's pages show the new logo, in the accent colour.

@@ -50,7 +50,7 @@ two ways: the extension's own pages (popup, connect, allow) by `chrome.runtime.s
 | `lib/scroll-feel.js` | `scrollFeel(el, opts)`: overscroll give, bounce, and a drawn scrollbar. Same file as `web/js/scroll-feel.js`; used by the popup. |
 | `_locales/*/messages.json` | Chrome's own strings: the extension description and the command names (`__MSG_*__` in the manifest). 8 languages. |
 | `fonts/pretendard.css` | Pretendard (Korean) stylesheet, size-adjusted; the font files load from jsDelivr. |
-| `icons/` | `logo.svg` (the drawing), toolbar PNGs (`icon16`...`icon128`), `source/icon.af` (the drawing's source file). |
+| `icons/` | `logo.svg` (the drawing, one shape: pages tint it through a CSS mask in the accent colour, the toolbar and tab icons on a canvas), toolbar PNGs (`icon16`...`icon128`, in the default accent), `source/tabcat.svg` (the drawing as drawn; `logo.svg` is it in a square frame; `icon.af`, `icon.jpg`: the earlier logo). |
 
 ## Web dashboard (`web/`, the `pages` branch)
 

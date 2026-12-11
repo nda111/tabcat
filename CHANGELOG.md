@@ -9,6 +9,8 @@ What changed in each release of the tabcat extension (the server's: [server/CHAN
   linked (**Link this app with tabcat?**). **Server ▸ Linked addresses** on the toolbar button's menu links the site
   you're on, finds the family's apps through the servers you've linked or connected to, and lists them (ignore or
   unlink any). Nothing you keep in tabcat is shared with them.
+- **A new logo**: a cat holding its cards, in your accent colour everywhere (the toolbar button, the dashboard's tab,
+  its pages and the server's), as one flat shape.
 
 Dashboard (live once deployed, no extension update needed):
 

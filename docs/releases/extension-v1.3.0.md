@@ -14,6 +14,7 @@ Your data is kept. If you're updating a manually installed copy older than 1.2.0
 
 - **CSW Studio apps**: pdfcat and bibcat pages at ghyeok.com can now check whether tabcat is installed and what it can do. Nothing you keep in tabcat is shared with them.
 - **Linked addresses**: an app running on your own server asks once to be linked (**Link this app with tabcat?**), and Chrome asks you to allow that site. You can manage these in the toolbar button's menu under **Server → Linked addresses**: link the site you're on, find apps through the servers you've linked or connected to, and ignore or unlink any of them.
+- **A new logo**: a cat holding its cards, in your accent colour on the toolbar button, the dashboard and the server's pages.
 - No new permissions are requested.
 
 Dashboard updates are already live and also work with earlier versions: at an address another app used before (such as a server port that used to run bibcat), that app's leftover files no longer show up in the dashboard, including its icon in the tab. See the [changelog](https://github.com/nda111/tabcat/blob/main/CHANGELOG.md) for the full list.
