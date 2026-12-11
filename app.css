@@ -244,11 +244,10 @@ body.ws-collapsed .ws-add { display: flex; }
 
 /* guide */
 #help { width: 620px; }
-/* the logo in the accent colour: the drawing's lightness in the accent's hue (its white eyes and nose stay
-   white, so the face reads on a light or a dark page alike), cut to the drawing's shape */
+/* the logo in the accent colour: the accent, cut to the drawing's shape (its lines are gaps that show the page) */
 .logo {
   display: inline-block; flex: none; width: 22px; height: 22px;
-  background: url(icons/logo.svg) center / contain no-repeat, var(--accent); background-blend-mode: luminosity;
+  background: var(--accent);
   -webkit-mask: url(icons/logo.svg) center / contain no-repeat; mask: url(icons/logo.svg) center / contain no-repeat;
   transition: background-color .16s ease; /* a new accent fades in, as on the controls around it */
 }

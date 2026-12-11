@@ -416,7 +416,7 @@ function applyTheme() {
 }
 
 // The tab's icon: the logo in the accent colour (a pinned dashboard tab shows nothing else), as .logo
-// draws it on the page: the stripes keep their shading and the eyes and nose stay white.
+// draws it on the page: the accent, cut to the drawing's shape.
 const logo = Object.assign(new Image(), { src: 'icons/logo.svg' });
 const favCanvas = Object.assign(document.createElement('canvas'), { width: 64, height: 64 });
 // A CSS colour as [r, g, b] (the canvas resolves oklch and the rest)
@@ -430,11 +430,9 @@ function drawFavicon(rgb) {
   const g = favCanvas.getContext('2d');
   g.globalCompositeOperation = 'source-over';
   g.clearRect(0, 0, 64, 64);
-  g.drawImage(logo, 0, 0, 64, 64);
-  g.globalCompositeOperation = 'color'; // the accent's hue and saturation over the logo's lightness
   g.fillStyle = `rgb(${rgb.join(' ')})`;
   g.fillRect(0, 0, 64, 64);
-  g.globalCompositeOperation = 'destination-in'; // back to the logo's shape
+  g.globalCompositeOperation = 'destination-in'; // cut to the logo's shape
   g.drawImage(logo, 0, 0, 64, 64);
   $('#favicon').href = favCanvas.toDataURL();
 }
