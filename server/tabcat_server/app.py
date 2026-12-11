@@ -533,7 +533,7 @@ def create_app(config) -> FastAPI:
 
     def tailnet_servers() -> list:
         """The tailnet's computers that answer as tabcat servers, at their HTTPS address (tailscale serve: with no port,
-        or tabcat's 10000 where the computer has the CSW Studio family's apps) or at their tailnet address and tabcat's
+        or tabcat's 10001 where the computer has the CSW Studio family's apps) or at their tailnet address and tabcat's
         usual ports; a family app there that isn't tabcat asked where tabcat is (its /.well-known/csw-studio.json).
         Looked again a minute on at most."""
         import concurrent.futures
@@ -561,7 +561,7 @@ def create_app(config) -> FastAPI:
 
             def peer(p):
                 ip4 = next((i for i in p['ips'] if ':' not in i), None)
-                bases = ([f"https://{p['dns']}", f"https://{p['dns']}:10000"] if p['dns'] else []) + ([f'http://{ip4}:{n}' for n in (8090, 8080)] if ip4 else [])
+                bases = ([f"https://{p['dns']}", f"https://{p['dns']}:10001"] if p['dns'] else []) + ([f'http://{ip4}:{n}' for n in (8090, 8080)] if ip4 else [])
                 for base in bases:
                     for there in [base, *told(base)]:
                         if found := ask(there):

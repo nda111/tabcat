@@ -723,7 +723,7 @@ tapp = create_app(C.load(tempfile.mkdtemp(), host='127.0.0.1', port=8090, dashbo
 got = [x['url'] for x in TestClient(tapp, client=('127.0.0.1', 1)).get('/api/explore/tailnet').json()['servers']]
 check(got == ['https://gh-desk.example.ts.net'], f'served over HTTPS by Tailscale: at that address ({got})')
 TS.status, TS.peers = real
-# another computer of the tailnet with the CSW Studio family's apps: tabcat at its HTTPS port 10000 found, or where a
+# another computer of the tailnet with the CSW Studio family's apps: tabcat at its HTTPS port 10001 found, or where a
 # family app there says it is (its /.well-known/csw-studio.json)
 import io, urllib.request as UR
 def fake_web(answers):
@@ -735,7 +735,7 @@ real_open = UR.urlopen
 TS.peers = lambda: [{'name': 'lab', 'dns': 'lab.example.ts.net', 'ips': ['100.64.0.9']}]
 TS.status = lambda port, https_port=443: {'installed': False}
 for answers, want, what in (
-        ({'https://lab.example.ts.net:10000/api/hello': {'tabcat': True, 'name': 'lab', 'version': '1.1.0'}}, 'https://lab.example.ts.net:10000', 'at 10000'),
+        ({'https://lab.example.ts.net:10001/api/hello': {'tabcat': True, 'name': 'lab', 'version': '1.1.0'}}, 'https://lab.example.ts.net:10001', 'at 10001'),
         ({'https://lab.example.ts.net/.well-known/csw-studio.json': {'apps': [{'app': 'bibcat', 'port': 8090}, {'app': 'tabcat', 'port': 8080, 'address': 'https://lab.example.ts.net:10007/'}]},
           'https://lab.example.ts.net:10007/api/hello': {'tabcat': True, 'name': 'lab', 'version': '1.1.0'}}, 'https://lab.example.ts.net:10007', "where the family's apps there say")):
     UR.urlopen = fake_web(answers)
@@ -744,7 +744,7 @@ for answers, want, what in (
     check(got == [want], f"another computer's tabcat {what} ({got})")
 UR.urlopen = real_open
 TS.status, TS.peers = real
-# the Tailscale HTTPS port (tailscale_port: 443 unless set; the family's apps on one computer take 10000 and on): served
+# the Tailscale HTTPS port (tailscale_port: 443 unless set; the family's apps on one computer take 10001 and on): served
 # there, turned off where it's served, and its address read from what Tailscale serves (any port, with none for 443)
 ran = []
 def fake_ts(serving):

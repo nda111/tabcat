@@ -7,10 +7,10 @@ What changed in each release of tabcat server (tagged `server-v<version>`; the e
 - The new logo on the server's pages (sign-in, account, admin and the rest), in the accent colour.
 - **The CSW Studio family's apps** on one computer (tabcat, pdfcat, bibcat) find each other: the server writes itself
   into `~/.csw-studio/apps/` while it runs, and `/.well-known/csw-studio.json` lists those there, for their extensions.
-  The tailnet's list (for the explore page) finds tabcat on other computers at `:10000` too, or where a family app
+  The tailnet's list (for the explore page) finds tabcat on other computers at `:10001` too, or where a family app
   there says it is.
 - **The Tailscale HTTPS port** is a setting (`tailscale_port`, default 443): a computer with the family's apps serves
-  tabcat at `:10000`. The admin page shows the address it's served at, whatever the port, and turns it off there.
+  tabcat at `:10001`. The admin page shows the address it's served at, whatever the port, and turns it off there.
 - `public_url`: the address behind a proxy of your own, told to the family's apps.
 - Each family app says it's running by writing the time into its file every minute, not only by its process id, so a
   server in Docker can join (with the folder and its address given: see DOCKER.md). In a container without them, it

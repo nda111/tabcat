@@ -117,8 +117,8 @@ server {
   Other proxies may need buffering turned off for `/api/live` and `/api/sync/events`.
 - **Tailscale:** on a tailnet with HTTPS on, the admin page serves the server at its `https://<machine>.<tailnet>.ts.net`
   address in one switch (`tailscale serve`), with no certificate or proxy to set up. A computer with other apps at
-  that address (the CSW Studio family's: tabcat at 10000, pdfcat 10001, bibcat 10002) sets `tailscale_port = 10000`:
-  the server is then served at `https://<machine>.<tailnet>.ts.net:10000`.
+  that address (the CSW Studio family's: tabcat at 10001, pdfcat 10002, bibcat 10003) sets `tailscale_port = 10001`:
+  the server is then served at `https://<machine>.<tailnet>.ts.net:10001`.
 
 ## Working on it
 
@@ -223,7 +223,7 @@ local network (allow it). Nothing leaves your network: the page asks the address
   set. In Docker (bridge network) that doesn't reach the network; the address scan still finds it.
 - Each server answers `/api/hello` to any page: that it's tabcat, its computer's name and its version, nothing else;
   and `/api/explore/tailnet` lists the tailnet's tabcat servers (Tailscale on its computer says which computers there
-  are; each is asked at its HTTPS address, with no port and at 10000, and at ports 8090 and 8080, and a CSW Studio
+  are; each is asked at its HTTPS address, with no port and at 10001, and at ports 8090 and 8080, and a CSW Studio
   family app there is asked where tabcat is). To keep these to some networks, a campus's say, set
   `hello_from = "163.160.0.0/16, 163.180.0.0/16"`; asked from elsewhere, there's no such thing (404).
 - **The CSW Studio family's apps** (tabcat, pdfcat, bibcat) on one computer find each other: as it starts, the server

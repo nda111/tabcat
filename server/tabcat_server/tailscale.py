@@ -2,7 +2,7 @@
 and addresses on the tailnet, and serving this server at its HTTPS address (tailscale serve), on and off. Through
 the tailscale command (Windows' from WSL too). None of it with TABCAT_NO_TAILSCALE (tests).
 The HTTPS port it's served at is the config's tailscale_port: 443 (the address with no port) unless the computer has
-other apps at that address (the CSW Studio family's: tabcat 10000, pdfcat 10001, bibcat 10002)."""
+other apps at that address (the CSW Studio family's: tabcat 10001, pdfcat 10002, bibcat 10003)."""
 import json
 import os
 import shutil

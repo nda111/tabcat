@@ -32,7 +32,7 @@ class Config:
     # computer); from anyone else, the header counts for nothing
     trusted_proxies: tuple = ('127.0.0.1', '::1')
     # Tailscale: the HTTPS port the admin page serves it at on the tailnet (443, the address with no port, unless the
-    # computer has other apps there: 10000, say)
+    # computer has other apps there: 10001, say)
     tailscale_port: int = 443
     # the address it's reached at from outside, behind a proxy of one's own (Caddy, nginx), told to the CSW Studio
     # family's apps on this computer (see family.py); unset, its Tailscale HTTPS address if served there

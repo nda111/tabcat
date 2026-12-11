@@ -82,7 +82,7 @@ mkdir -p ~/.csw-studio/apps ~/tabcat-data
 docker run -d --name tabcat --restart unless-stopped --user "$(id -u):$(id -g)" \
   -p 127.0.0.1:9000:8080 -v ~/tabcat-data:/data \
   -v ~/.csw-studio:/csw-studio -e CSW_STUDIO_HOME=/csw-studio \
-  -e TABCAT_PUBLIC_URL=https://my-computer.my-tailnet.ts.net:10000 nda111/tabcat-server:latest
+  -e TABCAT_PUBLIC_URL=https://my-computer.my-tailnet.ts.net:10001 nda111/tabcat-server:latest
 ```
 
 Each server says it's running by writing the time into its file every minute, not by its process id (which a
