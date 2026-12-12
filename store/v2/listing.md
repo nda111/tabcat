@@ -11,8 +11,9 @@ and Korean only. What changed in the manifest since 1.3.0, and what the reviewer
 2. **Store listing** tab: paste the English description; under *Localized listings*, keep Korean and paste its
    description; **remove the six other languages** (日本語, 简体中文, Deutsch, Español, Français, Português): the
    extension no longer has their `_locales`.
-3. **Privacy practices** tab: the single purpose, the permissions below (four now; remove the justifications for
-   `unlimitedStorage`, `alarms`, `favicon`, `scripting` and the host permissions), remote code and data usage. Save.
+3. **Privacy practices** tab: the single purpose, the permissions below (five now, with `scripting`, and the optional
+   host permissions; remove the justifications for `unlimitedStorage`, `alarms` and `favicon`), remote code and data
+   usage. Save.
 4. **Submit for review**, with the test instructions below.
 
 ---
@@ -161,8 +162,15 @@ Adds tabcat's actions to the right-click menu: on a page, open tabcat, save this
 Keeps, on the user's computer: a copy of the outline of the user's board (the names, symbols, colours and order of workspaces, categories, groups and folders, without links) so the toolbar popup can offer where to save a tab; the tabs saved from the popup, menu or shortcuts until the dashboard takes them; and, for the browser session, which tab groups belong to which group and which tab to return to with the shortcut.
 ```
 
-**Host permissions**: none. (The extension has no host permissions and no content scripts. The dashboard at
-https://tabcat.ghyeok.com connects to the extension with chrome.runtime.connect, allowed by `externally_connectable`.)
+`scripting`
+```
+tabcat's dashboard can also be served by the person's own server, at the server's own address (a self-hosted server can serve tabcat's pages itself). When the person opens it there, the dashboard offers "Allow tabcat on this site"; the extension's own window (allow.html) shows that site, and only when the person clicks Allow there (and then accepts the browser's own prompt for that site) does the extension register one content script, with chrome.scripting.registerContentScripts, for that site only. The script is part of the extension package (no remote code). It only passes messages between tabcat's dashboard page on that site and the extension, the same messages tabcat.ghyeok.com sends through externally_connectable. Nothing is read from the page or from any other page. Taking the site back (from the extension's popup, or the browser's site settings) unregisters the script.
+```
+
+**Host permissions** (optional only: none at install or update)
+```
+They are never asked for at install or update. They exist because the address of a person's own server cannot be known in advance: when the person allows their server's site from the extension's own window, the extension asks the browser for that one host (chrome.permissions.request, from the click), so the connection script above can run there. One site at a time, only for sites the person allows; given back (chrome.permissions.remove) when the site is taken back. The extension collects no data and sends nothing anywhere: it keeps only the list of sites allowed and which address its dashboard opens at.
+```
 
 **Remote code**: "No, I am not using remote code."
 ```

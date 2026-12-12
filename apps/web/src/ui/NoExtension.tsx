@@ -13,6 +13,7 @@ import * as ext from '../ext'
 import { words } from '../i18n'
 import { useLang } from './lang'
 import { useNarrow } from './state'
+import { oldExtension } from '../data/legacy'
 import { Logo } from './Symbol'
 import './no-extension.css'
 
@@ -23,6 +24,9 @@ const w = words({
   allowTitle: 'Allow tabcat on this site',
   allowText: 'The tabcat extension is installed. Allow it on this site, and tabcat shows your open tabs here, saves them in a click, and keeps your tab groups on the board.',
   allow: 'Allow on this site', asking: 'Answer in the tabcat window that opened.',
+  updatingTitle: 'tabcat’s extension is updating',
+  updatingText: 'Your groups are here. Your open tabs, saving from the toolbar button and tab groups come back once Chrome has updated the extension to 2.0, which it does by itself.',
+  ok: 'OK',
 }, {
   title: 'tabcat 확장 프로그램을 설치하세요',
   text: '확장 프로그램이 있으면 열린 탭을 보여 주고, 한 번에 저장하고, 탭 그룹을 판에 둘 수 있어요.',
@@ -30,11 +34,15 @@ const w = words({
   allowTitle: '이 사이트에서 tabcat 허락하기',
   allowText: 'tabcat 확장 프로그램이 설치되어 있어요. 이 사이트에서 허락하면 열린 탭을 보여 주고, 한 번에 저장하고, 탭 그룹을 판에 둘 수 있어요.',
   allow: '이 사이트에서 허락', asking: '열린 tabcat 창에서 답해 주세요.',
+  updatingTitle: 'tabcat 확장 프로그램을 업데이트하는 중이에요',
+  updatingText: '그룹은 모두 여기 있어요. 열린 탭, 툴바 버튼으로 저장하기, 탭 그룹은 Chrome이 확장 프로그램을 2.0으로 업데이트하면 돌아와요. 업데이트는 Chrome이 알아서 해요.',
+  ok: '확인',
 })
 
 const STORE = `https://chromewebstore.google.com/detail/tabcat/${APPS.tabcat.extensions[0]}`
 const DISMISSED = 'tabcat:noExtension'
 const ALLOW_LATER = 'tabcat:allowLater' // (the allowing card put away, in this browser at this site)
+const UPDATING_SEEN = 'tabcat:updatingSeen' // (the 1.x extension's card put away)
 const WAIT = 1200 // (ms after the board shows: it isn't the first thing seen)
 
 type UaData = { mobile?: boolean; brands?: { brand: string }[] }
@@ -49,15 +57,16 @@ const dismissed = (key: string) => { try { return localStorage.getItem(key) === 
 export function NoExtension() {
   useLang()
   const narrow = useNarrow()
-  // (what the card offers: the extension ('none'), or allowing it here ('needs-allow'); null: nothing)
-  const [offer, setOffer] = useState<'none' | 'needs-allow' | null>(null)
+  // (what the card offers: the extension ('none'), allowing it here ('needs-allow'), or word that 1.x's is being updated ('updating');
+  // null: nothing)
+  const [offer, setOffer] = useState<'none' | 'needs-allow' | 'updating' | null>(null)
   useEffect(() => {
     if (ext.extension() || !canTakeExtension()) return
     let on = true
-    void ext.reach().then((state) => { if (on) setOffer(state === 'ready' ? null : state) })
+    void Promise.all([ext.reach(), oldExtension()]).then(([state, old]) => { if (on) setOffer(state === 'ready' ? null : old ? 'updating' : state) })
     return () => { on = false }
   }, [])
-  const key = offer === 'needs-allow' ? ALLOW_LATER : DISMISSED
+  const key = offer === 'needs-allow' ? ALLOW_LATER : offer === 'updating' ? UPDATING_SEEN : DISMISSED
   const wanted = !!offer && !ext.extension() && !narrow
   const [shown, setShown] = useState(false)
   const [asking, setAsking] = useState(false)
@@ -72,23 +81,24 @@ export function NoExtension() {
   }
   const allow = () => void ext.allowHere().then((opened) => setAsking(opened))
   const allowing = offer === 'needs-allow'
+  const updating = offer === 'updating'
   return (
     <AnimatePresence>
       {shown && (
         <motion.aside
-          key="no-ext" id="no-ext" role="complementary" aria-label={w(allowing ? 'allowTitle' : 'title')} data-offer={offer ?? undefined}
+          key="no-ext" id="no-ext" role="complementary" aria-label={w(updating ? 'updatingTitle' : allowing ? 'allowTitle' : 'title')} data-offer={offer ?? undefined}
           initial={{ opacity: 0, y: 16, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1, transition: transitions.base }} exit={{ opacity: 0, y: 8, transition: transitions.fast }}
           className="shadow-lg"
         >
           <span className="no-ext-logo"><Logo className="size-7" /></span>
           <div className="no-ext-body">
-            <strong>{w(allowing ? 'allowTitle' : 'title')}</strong>
-            <p>{w(allowing ? (asking ? 'asking' : 'allowText') : 'text')}</p>
+            <strong>{w(updating ? 'updatingTitle' : allowing ? 'allowTitle' : 'title')}</strong>
+            <p>{w(updating ? 'updatingText' : allowing ? (asking ? 'asking' : 'allowText') : 'text')}</p>
             <div className="no-ext-actions">
-              {allowing
+              {updating ? <Button size="sm" id="no-ext-ok" onClick={away}>{w('ok')}</Button> : allowing
                 ? <Button size="sm" id="no-ext-allow" onClick={allow}>{w('allow')}</Button>
                 : <Button asChild size="sm"><a href={STORE} target="_blank" rel="noopener" onClick={() => setShown(false)}>{w('get')}</a></Button>}
-              <Button size="sm" variant="ghost" onClick={away}>{w('later')}</Button>
+              {!updating && <Button size="sm" variant="ghost" onClick={away}>{w('later')}</Button>}
             </div>
           </div>
           <button type="button" className="no-ext-close icon-btn" aria-label={w('close')} onClick={away}><X className="size-4" /></button>

@@ -26,6 +26,8 @@ with sync_playwright() as p:
 
     pp = popup()
     check('Open the dashboard once' in pp.inner_text('main'), 'no dashboard yet: it says to open it once')
+    font = pp.evaluate("getComputedStyle(document.body).fontFamily")
+    check(font.startswith('Archivo'), f"corecat's fonts, not Chrome's own for extension pages ({font})")
     pp.close()
 
     sw.evaluate(f"chrome.storage.local.set({{'tabcat:view': {json.dumps({**VIEW, 'at': 1})}}})")

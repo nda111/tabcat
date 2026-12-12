@@ -1,3 +1,4 @@
 @import "@corecat/ui/styles.css";
 @import "@corecat/ui/themes/tabcat.css";
-body { width: 320px; }
+/* (Chrome's own style for extension pages sets body's font, over the one corecat gives html: corecat's again) */
+body { width: 320px; font-family: var(--font-sans); }

@@ -81,7 +81,7 @@ body { overflow: hidden; }
 #ws-head .ws-title { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
 #ws-head .ws-sym { font-size: 20px; }
 #ws-head h1 { font-size: calc(20px * var(--fs, 1)); font-weight: 600; margin: 0; white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-#ws-head .desc { color: var(--muted-foreground); font-style: italic; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#ws-head .desc { color: var(--muted-foreground); font-style: italic; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-inline-end: .2em; } /* (room for the slanted last letter, which overflow: hidden cut) */
 /* (the bar scrolls sideways within its box, which clips it and holds its thumb: corecat scroll-feel, axis x) */
 .cat-bar-box { position: relative; flex: none; overflow: hidden; border-bottom: 1px solid var(--border); }
 #cat-bar { display: flex; align-items: center; gap: 2px; padding: 0 18px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
