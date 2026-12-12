@@ -81,7 +81,7 @@ with sync_playwright() as p:
     if new:
         warn = lambda m: sw.evaluate('(m) => chrome.management.getPermissionWarningsByManifest(JSON.stringify(m))', m)
         old = json.loads(subprocess.run(['git', 'show', 'extension-v1.3.0:manifest.json'], cwd=ROOT, capture_output=True, text=True).stdout or 'null') \
-            or json.loads(subprocess.run(['git', 'show', 'main:manifest.json'], cwd=ROOT, capture_output=True, text=True).stdout)
+            or json.loads(subprocess.run(['git', 'show', 'dfac348:manifest.json'], cwd=ROOT, capture_output=True, text=True).stdout)
         for k in ('key', 'externally_connectable'): old.pop(k, None)
         old['host_permissions'] = [h for h in old.get('host_permissions', []) if 'localhost' not in h and '127.0.0.1' not in h]
         w_new, w_old = warn(new), warn(old)

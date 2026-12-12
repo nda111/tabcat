@@ -84,7 +84,7 @@ with sync_playwright() as p:
 
     # the default group, closing saved tabs, grouping tabs
     s.locator('#default-group-field button').click()
-    d.get_by_role('menuitemradio', name='Reading — Home › General').click()
+    d.get_by_role('menuitemradio', name='Reading', exact=True).click()
     check(until(lambda: look(d)['defaultGroupId'] == 'Reading'), 'the default group picked')
     check(until(lambda: (sw.evaluate(VIEW) or {}).get('settings', {}).get('defaultGroupId') == 'Reading'), 'the extension told')
     until(lambda: d.locator('[role=menu]').count() == 0)

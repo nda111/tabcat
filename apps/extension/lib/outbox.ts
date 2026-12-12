@@ -2,7 +2,7 @@
 // says it has it (then gone), whether it's open now or the next time it opens. Nothing's lost on the way.
 export type SavedTab = { url: string; title: string; icon: string }
 export type Sent =
-  | { id: string; at: number; kind: 'save'; to: string | null; newGroup?: boolean; tabs: SavedTab[] }  // to: a group or folder; null, the default
+  | { id: string; at: number; kind: 'save'; to: string | null; newGroup?: boolean; tabs: SavedTab[] }  // to: a group or folder (newGroup: a new group in its category); null, the dashboard's default
   | { id: string; at: number; kind: 'undo'; of: string }                                               // one already taken: undo it
 const KEY = 'tabcat:outbox'
 let chain: Promise<unknown> = Promise.resolve()

@@ -1,6 +1,7 @@
 """The site is 2.0 before the store's 2.0 extension reaches everyone: a browser still with the 1.x extension. The 2.0 dashboard takes
 1.x's data from it, through the bridge 1.x puts in the dashboard's pages (getState, getSettings, getTrash): every workspace, category,
-group, folder and link, Recently deleted and the settings, once; and its card says the extension is being updated (not "get it").
+group, folder and link, Recently deleted and the settings, once; and a dialog in the middle says the extension is being updated (not
+the "get it" card): once a day, until "Don't show this again".
 A 1.x extension connected to a 1.x server gives nothing (its data is the server's): the starter board. (The real 1.x extension, from
 1.x's last commit, dfac348, as installed by hand.)"""
 import subprocess, tempfile, time
@@ -64,8 +65,28 @@ with sync_playwright() as p:
     check([e['id'] for e in doc['trash']] == ['t1'], 'Recently deleted')
     check(doc['look']['theme'] == 'dark' and doc['look']['language'] == 'ko' and doc['look']['columns'] == 4, f"the settings ({doc['look']})")
     check(until(lambda: d.locator('#ws-list').inner_text().count('Home') == 1), 'on the board')
-    check(until(lambda: d.locator('#no-ext[data-offer=updating]').is_visible(), 5), 'its card: the extension is being updated, not "get it"')
-    check(d.locator('#no-ext a[href*="chromewebstore"]').count() == 0, 'no store button')
+    note = d.locator('#ext-updating')
+    check(until(lambda: note.is_visible(), 6), 'a dialog: the extension is being updated')
+    box = note.bounding_box(); vw = d.viewport_size
+    check(abs(box['x'] + box['width'] / 2 - vw['width'] / 2) < 4 and abs(box['y'] + box['height'] / 2 - vw['height'] / 2) < 40, f'in the middle ({box})')
+    check(d.locator('#no-ext').count() == 0 and d.locator('[role=dialog] a[href*="chromewebstore"]').count() == 0, 'not the "get it" card, no store button')
+    check(d.evaluate("document.activeElement?.id") == 'ext-updating-ok', 'OK focused as it opens')
+    d.keyboard.press('Enter')
+    check(until(lambda: note.count() == 0, 3), 'Enter (OK): closed')
+    d.reload(); d.wait_for_selector('[data-ready]', timeout=15000); d.wait_for_timeout(2500)
+    check(note.count() == 0, 'not again the same day (reloaded)')
+    d.close()  # (1.x's extension sends a second dashboard tab back to the first: one at a time)
+    d = ctx.new_page(); d.goto(URL); d.wait_for_selector('[data-ready]', timeout=15000); d.wait_for_timeout(2500)
+    check(d.locator('#ext-updating').count() == 0, 'nor in another tab the same day')
+    # a day on (its last showing put back 25 hours)
+    d.evaluate("localStorage.setItem('tabcat:updatingShown', String(Date.now() - 25 * 3600 * 1000))")
+    d.reload(); d.wait_for_selector('[data-ready]', timeout=15000)
+    note = d.locator('#ext-updating')
+    check(until(lambda: note.is_visible(), 6), 'a day later: shown again')
+    d.click('#ext-updating-never'); d.click('#ext-updating-ok')
+    d.evaluate("localStorage.setItem('tabcat:updatingShown', String(Date.now() - 25 * 3600 * 1000))")
+    d.reload(); d.wait_for_selector('[data-ready]', timeout=15000); d.wait_for_timeout(2500)
+    check(note.count() == 0, "Don't show this again: not even a day later")
     # taken once: a change here stays, 1.x's not taken again
     d.evaluate("new Promise((ok) => { const r = indexedDB.open('tabcat'); r.onsuccess = () => { const s = r.result.transaction('kv').objectStore('kv'); const q = s.get('doc'); q.onsuccess = () => { const doc = q.result; doc.workspaces = doc.workspaces.slice(0, 1); s.transaction.db.transaction('kv', 'readwrite').objectStore('kv').put(doc, 'doc').onsuccess = ok } } })")
     d.reload(); d.wait_for_selector('[data-ready]', timeout=15000)

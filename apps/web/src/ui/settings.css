@@ -1,0 +1,14 @@
+/* Settings' menus (corecat's Select, open while Settings is): readable however long the names and however many the groups. The
+   Default group's choices under their "Workspace › Category" headings (as 1.x's optgroups), set in under them; a long name, or
+   heading, cut with an ellipsis on one line; the menu no wider than the window lets it be (a phone's too). (It scrolls past its
+   most height already: corecat's.) */
+body:has(#settings) [data-radix-menu-content] { max-width: min(26rem, calc(100vw - 16px)); }
+body:has(#settings) [data-radix-menu-content] [role="menuitemradio"] > span:first-child {
+  min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+body:has(#settings) [data-radix-menu-content] [role="group"] > :not([role]) {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+body:has(#settings) [data-radix-menu-content] [role="group"] > :not([role]) ~ [role="menuitemradio"] { padding-left: calc(var(--spacing) * 4.5); }
+/* the field itself: the name chosen, cut too */
+.default-group-select { min-width: 0; }

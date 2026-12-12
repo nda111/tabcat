@@ -31,11 +31,15 @@ export function takeOutbox() {
         }
         const links = it.tabs.filter((x) => x.url).map((x) => makeLink({ url: x.url, name: x.title || x.url, icon: x.icon }))
         if (!links.length) continue
-        let parent = it.to && locate(d, it.to) ? it.to : null
+        // (to: the group or folder the extension chose: the one picked in its popup, else the default group, else the last used. Gone
+        // since, or none: the default group here)
+        const to = it.to ? locate(d, it.to) : null
+        let parent = to && (to.node.type === 'group' || to.node.type === 'folder') ? it.to : null
         const ids = links.map((l) => l.id)
         if (it.newGroup || !parent) {
-          const into = ensureGroup(d, d.look.defaultGroupId, { allowFolder: true })
+          const into = parent ?? ensureGroup(d, d.look.defaultGroupId, { allowFolder: true })
           if (it.newGroup) {
+            // (a window's tabs: a new group of their own, in that one's category)
             const cat = locate(d, into)!.ancestors.find((a) => a.type === 'category') ?? locate(d, into)!.parent
             const g = makeGroup({ name: t('savedAt', { date: stamp(it.at) }) })
             insertNode(d, cat!.id, g)

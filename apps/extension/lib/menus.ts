@@ -4,7 +4,7 @@ import { browserLang, t, type Key, type Lang } from './i18n'
 import * as O from './outbox'
 import { save, saveWindow } from './saving'
 import { closeDuplicates, suspend } from './tabs'
-import { loadView } from './view'
+import { loadView, savingTo } from './view'
 
 const MENUS: [string, Key, [`${chrome.contextMenus.ContextType}`, ...`${chrome.contextMenus.ContextType}`[]]][] = [
   ['go-tabcat', 'menuOpen', ['page', 'action']],
@@ -32,7 +32,7 @@ export function watchMenus() {
       case 'go-tabcat': return openDashboard()
       case 'save-tab': if (tab) await save([tab]); return
       case 'save-link':
-        if (info.linkUrl) await O.add({ to: null, tabs: [{ url: info.linkUrl, title: info.selectionText || info.linkUrl, icon: '' }] })
+        if (info.linkUrl) await O.add({ to: await savingTo(), tabs: [{ url: info.linkUrl, title: info.selectionText || info.linkUrl, icon: '' }] })
         return
       case 'save-window': if (tab) await saveWindow(tab.windowId); return
       case 'suspend': await suspend({ windowId: tab?.windowId }); return
