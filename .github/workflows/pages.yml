@@ -1,0 +1,51 @@
+name: Pages
+
+# tabcat.ghyeok.com: the dashboard (apps/web) built and published on every push to main. It takes @corecat/ui and @corecat/client
+# from corecat's folder beside tabcat's, so both are checked out side by side here, as they sit on a developer's computer.
+# (Settings → Pages → Source: GitHub Actions; the custom domain, tabcat.ghyeok.com, is kept there)
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: tabcat
+      - uses: actions/checkout@v4
+        with:
+          repository: nda111/corecat
+          path: corecat
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install corecat
+        working-directory: corecat
+        run: npm ci
+      - name: Build the dashboard
+        working-directory: tabcat
+        run: |
+          npm ci
+          npm run typecheck -w @tabcat/web
+          npm run build -w @tabcat/web
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: tabcat/apps/web/dist
+      - id: deployment
+        uses: actions/deploy-pages@v4
