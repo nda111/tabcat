@@ -1,0 +1,6 @@
+@import "@corecat/ui/styles.css";
+@import "@corecat/ui/themes/tabcat.css";
+/* The window the dashboard opens (family.allow: 460 × 560): its words in the middle, as 1.x's allow window */
+body { min-height: 100vh; display: grid; place-items: center; }
+#allow-site { overflow-wrap: anywhere; }
+:lang(ko) main { word-break: keep-all; }

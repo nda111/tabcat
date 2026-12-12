@@ -1,0 +1,35 @@
+/* The account's other browsers' open tabs, at the end of the open tabs panel (DeviceTabs.tsx): 1.x's .devs, in corecat's colours */
+.devs { position: relative; }
+.devs-title { display: flex; align-items: center; gap: 6px; margin: 14px 0 4px; padding: 10px 6px 0; border-top: 1px solid var(--border); font-size: 11.5px; font-weight: 600; color: var(--muted-foreground); overflow: hidden; }
+.devs-title .grow { flex: 1; min-width: 0; }
+.devs-list-btn { width: 24px; height: 24px; }
+.self-title { margin: 0 0 2px; padding: 2px 6px 0; border-top: 0; min-height: 26px; }
+.self-title .self-name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: default; }
+.self-title .self-edit { opacity: 0; transition: opacity var(--motion-fast) ease; }
+.self-title:hover .self-edit, .self-title .self-edit:focus-visible { opacity: 1; }
+
+.dev { margin-bottom: 4px; overflow: hidden; }
+.dev-head { display: flex; align-items: flex-start; gap: 6px; padding: 5px 6px; border-radius: 6px; font-size: 12px; color: var(--muted-foreground); cursor: pointer; user-select: none; transition: background-color var(--motion-fast) ease; outline: none; }
+.dev-head:focus-visible { box-shadow: 0 0 0 2px var(--ring); }
+@media (hover: hover) { :root:not([data-touch]) .dev-head:hover { background: var(--accent); } }
+.dev-head .win-twisty { flex: none; display: inline-grid; place-items: center; width: 24px; height: 24px; transition: transform var(--motion-fast) ease; }
+.dev.collapsed > .dev-head .win-twisty { transform: rotate(-90deg); }
+.dev-head .grow { flex: 1; min-width: 0; display: flex; flex-direction: column; padding-top: 3px; line-height: 16px; }
+.dev-name { color: var(--foreground); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dev-meta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dev-rename { margin: -3px 0 -3px -7px; font-weight: 600; color: var(--foreground); }
+.dev.quiet > .dev-head .grow, .dev.quiet .dev-wins { opacity: .55; transition: opacity var(--motion-fast) ease; }
+.rwin + .rwin { margin-top: 4px; }
+.rwin-head { padding: 2px 6px 2px 36px; font-size: 11px; color: var(--muted-foreground); }
+.rtab { display: flex; align-items: center; gap: 8px; padding: 4px 6px 4px 36px; border-radius: 6px; cursor: pointer; font-size: 13px; transition: background-color var(--motion-fast) ease; }
+@media (hover: hover) { :root:not([data-touch]) .rtab:hover { background: var(--accent); } }
+.rtab .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* the list of them (the heading's button) */
+.dev-row { display: flex; flex: 1; min-width: 0; align-items: center; gap: 8px; }
+.dev-row .grow { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 18px; padding: 4px 0; transition: opacity var(--motion-fast) ease; }
+.dev-row.off .grow { opacity: .5; }
+.dev-row.quiet:not(.off) .grow { opacity: .7; }
+.dev-row .dev-name { font-weight: 500; }
+.dev-row .dev-meta { font-size: 12px; color: var(--muted-foreground); }
+@media (hover: hover) { :root:not([data-touch]) .dev-row .dev-remove:hover { color: var(--destructive); } }

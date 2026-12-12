@@ -1,0 +1,21 @@
+/* tabcat's own scrolling (scrolls.tsx): no browser scrollbar anywhere; dialogs scroll with no bar, lists with corecat's slim one */
+
+/* A dialog: its box clips, as tall as the window leaves (16px above and below); what's in it scrolls, padded and spaced as the box was */
+[data-slot=dialog-content].dlg-scrolls { display: flex; flex-direction: column; gap: 0; padding: 0; overflow: hidden; max-height: calc(100dvh - 32px); }
+.dlg-scrolls > .dlg-scroll { flex: 0 1 auto; }
+.dlg-body { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--dlg-gap, 1rem); padding: 1.5rem; }
+.dlg-scrolls:is(.tc-dialog, .share-dialog) { --dlg-gap: 14px; }
+/* the sharing dialogs (@corecat/ui/share): their body a column, as corecat's .share-dialog is (in a grid, what Grows closes keeps its
+   gap to the last frame, rows never going below 0, then drops it at once) */
+.dlg-scrolls.share-dialog .dlg-body { display: flex; flex-direction: column; }
+.dlg-scrolls.share-dialog .dlg-body > * { flex-shrink: 0; }
+
+/* (corecat's .corecat-thumb[data-shown] also matches data-shown="false", which scroll-feel sets as it fades: until corecat reads "true") */
+.corecat-thumb[data-shown="false"] { opacity: 0; pointer-events: none; }
+
+/* corecat's ChoiceDialog (the first-connect question): taller than the window, it scrolls in it, with no bar, as tabcat's other dialogs (no
+   give: that would be corecat's, DialogContent scrolling in a ScrollArea) */
+[data-slot=dialog-content].corecat-choice-dialog { max-height: calc(100dvh - 32px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+
+/* the editor's longer fields grow with what's written, the dialog scrolling (field-sizing; where it isn't known, they keep their rows) */
+.editor-text { field-sizing: content; resize: none; }

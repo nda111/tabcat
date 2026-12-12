@@ -1,0 +1,3 @@
+@import "@corecat/ui/styles.css";
+@import "@corecat/ui/themes/tabcat.css";
+body { width: 320px; }

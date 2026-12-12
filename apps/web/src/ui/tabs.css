@@ -1,0 +1,64 @@
+/* The open tabs panel (TabsPanel.tsx), as 1.x laid it out (its app.css, "open tabs panel"), in corecat's colours */
+#tabs-panel { width: 290px; display: flex; flex-direction: column; transition: width var(--motion-base) ease-out; }
+#tabs-panel.rail { width: 56px; }
+#tabs-panel .panel-head { display: flex; align-items: stretch; gap: 8px; padding: 8px 12px 6px 10px; }
+#tabs-panel .panel-toggle.square { align-self: flex-start; }
+#tabs-panel .panel-title { flex: 1; min-width: 0; padding-top: 2px; white-space: nowrap; overflow: hidden; }
+#tabs-panel .panel-title strong { font-weight: 600; font-size: 13px; }
+#tab-stats { font-size: 11.5px; color: var(--muted-foreground); }
+#tabs-panel .chunk { display: inline-block; max-width: 100%; }
+#tabs-panel .panel-actions { display: flex; gap: 4px; padding: 0 12px 8px; }
+#tabs-panel .btn {
+  display: inline-flex; gap: 5px; align-items: center; white-space: nowrap; padding: 3px 8px; font-size: 12px; line-height: 18px;
+  border: 1px solid var(--border); background: var(--card); color: var(--foreground); border-radius: 7px;
+  transition: background-color var(--motion-fast) ease, border-color var(--motion-fast) ease, opacity var(--motion-fast) ease, padding var(--motion-base) ease-out;
+}
+#tabs-panel .btn:disabled { opacity: .45; cursor: default; }
+@media (hover: hover) { :root:not([data-touch]) #tabs-panel .btn:not(:disabled):hover { background: var(--accent); } }
+#tabs-panel .btn .label { display: inline-block; max-width: 140px; overflow: hidden; transition: max-width var(--motion-base) ease-out, opacity var(--motion-fast) ease, margin var(--motion-base) ease-out; }
+#tabs-panel .panel-actions.icons-only .label { max-width: 0; opacity: 0; margin-left: -5px; }
+
+/* (the list scrolls with give and tabcat's slim bar over it, not the browser's: ui/scrolls.tsx; its box clips it and holds the bar) */
+.windows-box { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+#windows { position: relative; overflow-x: hidden; overflow-y: auto; flex: 1; min-height: 0; padding: 0 6px 20px; scrollbar-width: none; overscroll-behavior: contain; }
+.win { margin-bottom: 10px; border-radius: 8px; }
+.win-head { position: relative; display: flex; align-items: flex-start; gap: 6px; padding: 6px; font-size: 12px; color: var(--muted-foreground); cursor: pointer; user-select: none; }
+:is(.win-head, .tab-row) .icon-btn { width: 24px; height: 24px; flex: none; }
+.win-head .icon-btn:not(.win-twisty) + .icon-btn { margin-left: 2px; }
+.win-head .grow { flex: 1; min-width: 0; line-height: 16px; padding-top: 4px; }
+.win-twisty .ico { transition: transform var(--motion-fast) ease-out; }
+.win.collapsed .win-twisty .ico { transform: rotate(-90deg); }
+.win-count { display: none; }
+.win-tabs { position: relative; }
+.tab-row { position: relative; display: flex; align-items: center; gap: 8px; padding: 4px 6px 4px 14px; border-radius: 6px; cursor: grab; user-select: none; line-height: 18px; font-size: 13px;
+  transition: background-color var(--motion-fast) ease; }
+@media (hover: hover) { :root:not([data-touch]) .tab-row:hover { background: var(--accent); } }
+.tab-row.active .name { font-weight: 600; }
+.tab-row .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tab-row.discarded > :is(img, .fav, .name, .asleep) { opacity: .55; }
+.tab-row .asleep { display: inline-flex; color: var(--muted-foreground); }
+.tab-row .icon-btn { display: none; margin-block: -3px; }
+#tabs-panel:not(.rail) .tab-row:hover .icon-btn { display: inline-grid; }
+.tab-row.discarded:hover > .asleep { display: none; }
+.tab-row.picked { background: color-mix(in oklab, var(--primary) 12%, transparent); box-shadow: inset 0 0 0 1.5px var(--primary); }
+/* a tab in a tab group: a bar of the tab group's colour by it */
+.tab-row[data-tg]::before { content: ''; position: absolute; left: 5px; top: 6px; bottom: 6px; width: 3px; border-radius: 2px; background: var(--tg); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .tab-row[data-tg]::before { background: var(--tg-dark); } }
+:root[data-theme="dark"] .tab-row[data-tg]::before { background: var(--tg-dark); }
+.tab-row .fav { transition: width var(--motion-base) ease-out, height var(--motion-base) ease-out; }
+
+/* shut: a rail of icons (the buttons in a column, a count for each window, each tab its icon) */
+#tabs-panel.rail .panel-head { padding: 8px 0 4px 10px; }
+#tabs-panel.rail .panel-title { display: none; }
+#tabs-panel.rail .panel-actions { flex-direction: column; align-items: flex-start; padding: 0 0 6px 14px; gap: 2px; }
+#tabs-panel.rail .btn { border-color: transparent; background: transparent; padding: 4px 6px; }
+@media (hover: hover) { :root:not([data-touch]) #tabs-panel.rail .btn:not(:disabled):hover { background: var(--accent); } }
+#tabs-panel.rail .btn .label { max-width: 0; opacity: 0; margin-left: -5px; }
+#tabs-panel.rail .win { margin: 0 0 6px; border-top: 1px solid var(--border); border-radius: 0; }
+#tabs-panel.rail .win-head { justify-content: center; padding: 3px 0 2px; }
+#tabs-panel.rail .win-head > :not(.win-count) { display: none; }
+#tabs-panel.rail .win-count { display: block; font-size: 11px; }
+#tabs-panel.rail .tab-row { aspect-ratio: 1; padding: 0; justify-content: center; }
+#tabs-panel.rail .tab-row .fav { width: 18px; height: 18px; }
+#tabs-panel.rail .tab-row > :not(.fav) { display: none; }
+#tabs-panel.rail .tab-row[data-tg]::before { left: 2px; }

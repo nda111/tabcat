@@ -1,0 +1,197 @@
+"""The board's motion, as 1.x's (16_v2_motion_account.md section 2, 20_v2_motion_result.md): links put in another order glide to their
+places, a group or folder folded shrinks (unfolded: grows), a link taken out shrinks away, a group to another column glides there,
+another category fades in over the last, and the search dock springs open. The sidebar folds to a rail of its icons, gliding
+(18_v2_sidebar_rail.md); on a phone the drawer follows the finger and the system's Back closes only what's over the board
+(17_v2_drawer_back.md). Each is seen in the first frames after it: something
+moved by a transform, or a height between where it was and where it goes. On a computer, and on a phone (390px, a touch screen: a
+browser context of its own, without the extension, its data put in the dashboard's database)."""
+from common import *
+from harness import _ENV
+
+SAMPLER = """([sel, what]) => new Promise((ok) => {
+  // (each frame for a while: the largest move by a transform among `sel`, or the heights of the first `sel`)
+  const out = [], t0 = performance.now()
+  const f = () => {
+    const els = [...document.querySelectorAll(sel)]
+    if (what === 'moved') out.push(Math.max(0, ...els.map((e) => { const m = new DOMMatrix(getComputedStyle(e).transform); return Math.hypot(m.e, m.f) + Math.abs(1 - m.a) * 100 })))
+    else out.push(els[0] ? els[0].getBoundingClientRect()[what] : 0)
+    if (performance.now() - t0 < 700) requestAnimationFrame(f); else ok(out)
+  }
+  requestAnimationFrame(f)
+})"""
+
+
+def watch(d, sel, what, act):
+    """Starts looking at `sel` each frame, does `act`, and gives back what was seen"""
+    d.evaluate("([s, w]) => { window.__p = (" + SAMPLER + ")([s, w]) }", [sel, what])
+    act()
+    return d.evaluate('window.__p')
+
+
+def between(heights):
+    """Some frame's height strictly between the first and the last one's (on its way)"""
+    a, b = heights[0], heights[-1]
+    lo, hi = min(a, b), max(a, b)
+    return hi - lo > 10 and any(lo + 2 < h < hi - 2 for h in heights)
+
+
+WS = [W('Home', [C('General', [G('A', [L('c', name='c'), L('b', name='b'), L('a', name='a'), F('Fo', [L('f1')])], 0), G('B', [L('b1')], 1), G('Cc', [L('c1')], 0)]),
+                 C('Other', [G('O', [L('o1')])])])]
+
+
+def checks(d, where, tap):
+    press = (lambda sel: d.tap(sel)) if tap else (lambda sel: d.click(sel))
+    d.wait_for_timeout(400)
+    # sorted by name: the rows glide to their new places
+    press('.group[data-id="A"] [aria-label="More"]')
+    item = d.get_by_role('menuitem', name='Sort by name')
+    item.wait_for()
+    seen = watch(d, '.group[data-id="A"] .item', 'moved', lambda: item.click())
+    check(max(seen) > 3 and seen[-1] < 1, f'{where}: sorted, the rows glide (largest move {max(seen):.0f}px, at the end {seen[-1]:.1f})')
+    order = d.locator('.group[data-id="A"] .items').first.evaluate("e => [...e.children].map(x => x.dataset.id).filter(x => 'abc'.includes(x)).join('')")
+    check(order == 'abc', f'{where}: in order ({order})')
+    d.wait_for_timeout(500)
+
+    # a group folded: its body shrinks; unfolded: grows
+    seen = watch(d, '.group[data-id="A"] [data-folds]', 'height', lambda: press('.group[data-id="A"] .collapse-btn'))
+    check(between(seen) and seen[-1] < 1, f'{where}: a group folded shrinks ({[round(h) for h in seen[:12]]})')
+    d.wait_for_timeout(300)
+    seen = watch(d, '.group[data-id="A"] [data-folds]', 'height', lambda: press('.group[data-id="A"] .collapse-btn'))
+    check(between(seen) and seen[-1] > 20, f'{where}: unfolded, it grows ({[round(h) for h in seen[:12]]})')
+    d.wait_for_timeout(400)
+
+    # a folder too
+    seen = watch(d, '.item[data-id="Fo"] [data-folds]', 'height', lambda: press('.item[data-id="Fo"] .folder-head'))
+    check(between(seen) and seen[-1] < 1, f'{where}: a folder folded shrinks ({[round(h) for h in seen[:12]]})')
+    d.wait_for_timeout(400)
+
+    # a link deleted: shrinks away, and is no longer one of the list's on its way
+    # (a long press on a phone: not driven here)
+    if not tap:
+        d.locator('.item[data-id="c"] .link-row').click(button='right')
+        d.get_by_role('menuitem', name='Delete').click()
+        check(until(lambda: d.locator('.group[data-id="A"] li.leaving').count() == 1, 1, 0.02) and d.locator('[data-id="c"]').count() == 0, f'{where}: a link deleted shrinks away (and is no longer the list\'s)')
+        check(until(lambda: d.locator('.group[data-id="A"] li.leaving').count() == 0), f'{where}: then it\'s gone')
+        d.keyboard.press('Control+z')
+        until(lambda: d.locator('.item[data-id="c"]').count() == 1)
+        d.wait_for_timeout(400)
+
+        # fewer columns: the cards of the column gone glide to theirs
+        while int(d.locator('.col-ctl [role=spinbutton]').get_attribute('aria-valuenow')) > 2:
+            d.click('[aria-label="Fewer columns"]'); d.wait_for_timeout(100)
+        d.wait_for_timeout(500)
+        seen = watch(d, '#board .group[data-id="B"]', 'moved', lambda: d.click('[aria-label="Fewer columns"]'))
+        check(max(seen) > 3, f'{where}: fewer columns, the card of the column gone glides to its new one (largest move {max(seen):.0f}px)')
+        d.wait_for_timeout(400)
+
+    # another category: the board fades over (a copy of the last fading out)
+    d.evaluate("""(() => { const r = document.querySelector('#board .group').getBoundingClientRect(); window.__before = [r.x, r.y]; window.__copyAt = null; window.__fades = 0
+      new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) if (n.dataset && 'fading' in n.dataset) {
+        window.__fades++; const g = n.querySelector('.group'); if (g && !window.__copyAt) { const c = g.getBoundingClientRect(); window.__copyAt = [c.x, c.y] } } }).observe(document.body, { childList: true, subtree: true }) })()""")
+    press('.cat-tab[data-id="Other"]')
+    check(until(lambda: d.evaluate('window.__fades') >= 1, 2), f'{where}: another category: the board fades over the last')
+    at, was = d.evaluate('window.__copyAt'), d.evaluate('window.__before')
+    check(at is not None and abs(at[0] - was[0]) <= 1 and abs(at[1] - was[1]) <= 1, f"{where}: the fading copy where the cards were, not moved (by the board's padding) ({at} / {was})")
+    check(until(lambda: d.locator('.group[data-id="O"]').count() == 1), f'{where}: and is the other one')
+    press('.cat-tab[data-id="General"]')
+    d.wait_for_timeout(400)
+
+    # the search dock springs open: wider each first frame, past its width, then back
+    d.evaluate("""() => { const e = document.querySelector('.search-dock'), out = [], t0 = performance.now()
+      const f = () => { out.push(e.getBoundingClientRect().width); if (performance.now() - t0 < 700) requestAnimationFrame(f) }
+      requestAnimationFrame(f); window.__widths = out }""")
+    press('.search-field')
+    d.wait_for_timeout(800)
+    widths = d.evaluate('window.__widths')
+    end = widths[-1]
+    check(any(48 < w_ < end - 2 for w_ in widths) and end > 150, f'{where}: search opens growing ({[round(x) for x in widths[:10]]} … {end:.0f})')
+    check(max(widths) > end + 1, f'{where}: and springs past its width before settling (largest {max(widths):.0f}, then {end:.0f})')
+    d.keyboard.press('Escape')
+    check(until(lambda: d.locator('.search-dock').bounding_box()['width'] < 60), f'{where}: closed again')
+
+
+
+def rail(d):
+    """A computer: the sidebar folds to a 56px rail, gliding, its icons where they were; a workspace's tooltip beside it; opened again"""
+    icon = lambda: d.locator('.ws-item[data-id="Home"] .sym-slot').bounding_box()
+    before = icon()
+    seen = watch(d, '.corecat-rail', 'width', lambda: d.click('#sidebar .panel-toggle'))
+    check(between(seen), f'the sidebar folds, gliding ({[round(x) for x in seen[:12]]})')
+    check(abs(seen[-1] - 56) <= 1, f'to a 56px rail ({seen[-1]})')
+    after = icon()
+    check(abs((before['x'] + before['width'] / 2) - (after['x'] + after['width'] / 2)) <= 1, f"its icons where they were ({before['x']}, {after['x']})")
+    check(d.locator('.ws-item[data-id="Home"] .name').evaluate('e => getComputedStyle(e).opacity') == '0', 'the names gone')
+    d.mouse.move(700, 790); d.wait_for_timeout(400)
+    d.hover('.ws-item[data-id="Home"]')
+    ok = until(lambda: d.evaluate("!!document.querySelector('[data-tooltip]')?.matches(':popover-open')"), 1.5)
+    tip, r = d.locator('[data-tooltip]').bounding_box(), d.locator('.corecat-rail').bounding_box()
+    check(ok and d.inner_text('[data-tooltip]').startswith('Home') and abs(tip['x'] - (r['x'] + r['width'] + 6)) <= 2, f"a workspace's tooltip: its name, beside the rail ({tip}, {r})")
+    seen = watch(d, '.corecat-rail', 'width', lambda: d.click('.rail-open'))
+    check(between(seen) and seen[-1] > 200, f'opened again by the logo, gliding ({[round(x) for x in seen[:12]]})')
+    d.hover('.rail-shut'); d.wait_for_timeout(900)
+    check(not d.evaluate("!!document.querySelector('[data-tooltip]')?.matches(':popover-open')") and d.get_attribute('.rail-shut', 'title') is None, 'no tooltip on the logo')
+    seen = watch(d, '.corecat-rail', 'width', lambda: d.click('.rail-shut'))
+    check(between(seen) and abs(seen[-1] - 56) <= 1, f'open, the logo folds it too ({[round(x) for x in seen[:12]]})')
+    d.click('.rail-open'); until(lambda: d.locator('.corecat-rail').bounding_box()['width'] > 200)
+
+
+def drawer(d):
+    """A phone: the drawer follows a finger dragged from the left, stays open let go past halfway; Back closes only it (and the
+    search, and a dialog), the page the same"""
+    cdp = d.context.new_cdp_session(d)
+    touch = lambda kind, x, y: cdp.send('Input.dispatchTouchEvent', {'type': kind, 'touchPoints': [] if kind == 'touchEnd' else [{'x': x, 'y': y}]})
+    url = d.url
+    touch('touchStart', 10, 420)
+    for x in range(20, 150, 10): touch('touchMove', x, 422); d.wait_for_timeout(16)
+    box = d.locator('.drawer-box').bounding_box()
+    check(box and -box['width'] + 100 < box['x'] < -20, f"the drawer follows the finger (its left {box and box['x']:.0f} for a finger at 140)")
+    for x in range(150, 260, 15): touch('touchMove', x, 424); d.wait_for_timeout(16)
+    touch('touchEnd', 0, 0)
+    check(until(lambda: d.locator('[data-drawer]').count() == 1 and abs(d.locator('.drawer-box').bounding_box()['x']) < 1, 2), 'let go past halfway: open')
+    d.wait_for_timeout(300)
+    d.evaluate('history.back()')
+    check(until(lambda: d.locator('[data-drawer]').count() == 0, 2) and d.url == url, f'Back: the drawer closed, the page the same ({d.url})')
+    d.wait_for_timeout(500)
+    # the search
+    d.tap('.search-field')
+    until(lambda: d.locator('[data-search=open]').count() == 1)
+    d.wait_for_timeout(400)
+    d.evaluate('history.back()')
+    check(until(lambda: d.locator('[data-search=open]').count() == 0, 2) and d.url == url, 'Back: the search closed, the page the same')
+    d.wait_for_timeout(500)
+    # a dialog
+    d.tap('.group[data-id="A"] [aria-label="Add a link"]')
+    until(lambda: d.locator('#editor').is_visible())
+    d.wait_for_timeout(400)
+    d.evaluate('history.back()')
+    check(until(lambda: not d.locator('#editor').is_visible(), 2) and d.url == url and d.locator('[data-ready]').count() == 1, 'Back: the dialog closed, the page the same')
+
+
+serve(site='web')
+with sync_playwright() as p:
+    # a computer
+    ctx, sw, _ = launch(p, dashboard=False)
+    d = dashboard(ctx, sw, WS)
+    checks(d, 'computer', tap=False)
+    rail(d)
+    check(not d.errors, f'no page errors {d.errors}')
+    ctx.close()
+
+    # a phone: touch, 390px wide
+    browser = p.chromium.launch(headless=False, env=_ENV, executable_path=str(CHROMES[-1]) if CHROMES else None, args=['--headless=new'])
+    ph = browser.new_context(viewport={'width': 390, 'height': 844}, has_touch=True, is_mobile=True, device_scale_factor=2)
+    d = ph.new_page()
+    errors = []
+    d.on('pageerror', lambda e: errors.append(str(e)))
+    d.goto(URL)
+    d.wait_for_selector('[data-ready]', timeout=15000)
+    d.evaluate("""(ws) => new Promise((ok) => { const r = indexedDB.open('tabcat'); r.onsuccess = () => { const tx = r.result.transaction('kv', 'readwrite'), s = tx.objectStore('kv');
+        const q = s.get('doc'); q.onsuccess = () => { const doc = q.result; doc.workspaces = ws; s.put(doc, 'doc') }; tx.oncomplete = () => ok() } })""", WS)
+    d.evaluate("localStorage.setItem('tabcat:noExtension', '1'); localStorage.setItem('tabcat:ui', JSON.stringify({ workspace: 'Home', categories: {}, sidebar: true, tabsPanel: true }))")
+    d.reload(); d.wait_for_selector('[data-ready]')
+    check(until(lambda: d.locator('.columns.narrow .group[data-id="A"]').count() == 1), 'phone: the narrow board, with the data')
+    checks(d, 'phone', tap=True)
+    drawer(d)
+    check(not errors, f'phone: no page errors {errors}')
+    browser.close()
+done()

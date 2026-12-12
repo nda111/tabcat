@@ -1,0 +1,87 @@
+/* A group's note (Note.tsx), as 1.x's app.css had it, in corecat's colours (the card's own: --g-panel, --g-panel-2, --g-border, --g-hover).
+   Motion: corecat's --motion-fast / --motion-base and --ease-out-soft where 1.x's numbers are theirs; the rest are 1.x's own, which
+   @corecat/ui/motion doesn't have (the strike's curve and the 80ms it waits for the box; the box and its tick are corecat's Checkbox's):
+   documented exceptions, as the search dock's. They play only when Note.tsx marks a task just ticked (not when motion is still). */
+.note { padding: 8px 12px; border-bottom: 1px solid var(--g-border); background: var(--g-panel-2); font-size: calc(12.5px * var(--fs, 1)); line-height: 1.45; cursor: text; overflow-wrap: anywhere; }
+.note:empty { display: none; }
+.note p, .note ul, .note ol, .note pre, .note blockquote { margin: 0 0 6px; }
+.note > :last-child { margin-bottom: 0; }
+.note h3, .note h4, .note h5, .note h6 { margin: 4px 0; font-size: calc(13px * var(--fs, 1)); font-weight: bold; }
+.note ul, .note ol { padding-left: 18px; }
+.note ul { list-style: disc; }
+.note ol { list-style: decimal; }
+.note hr { margin: 6px 0; border: 0; border-top: 1px solid var(--g-border); }
+.note strong { font-weight: bold; }
+.note li.task { list-style: none; margin-left: -18px; display: flex; align-items: flex-start; gap: 7px; }
+.note li.task > input { margin-top: calc((1lh - 16px) / 2); } /* centred on the first line */
+.note li.task > span { min-width: 0; }
+/* the strike is a line drawn across the text's middle, an inline background (so it sweeps line by line): .32em above the baseline
+   (Archivo's ascent is .88em), between lowercase Latin's middle (.27em) and Korean's (.38em) */
+.note .task-text {
+  background: linear-gradient(currentColor, currentColor) no-repeat 0 calc(.56em - .5px) / 0 1px;
+  transition: color var(--motion-fast) ease;
+}
+.note li.task.done .task-text { background-size: 100% 1px; color: var(--muted-foreground); }
+/* just (un)ticked: the box fills or empties, the tick pops, the strike sweeps; --since (negative) carries it on across a redraw */
+.note li.ticking > input { animation: note-box-fill .2s ease var(--since) backwards; }
+.note li.ticking > input::before { animation: note-tick-pop .2s cubic-bezier(.34, 1.56, .64, 1) var(--since) backwards; }
+.note li.ticking .task-text { animation: note-strike var(--motion-base) cubic-bezier(.4, 0, .2, 1) calc(var(--since) + 80ms) backwards, note-to-muted var(--motion-base) ease calc(var(--since) + 80ms) backwards; }
+.note li.unticking > input { animation: note-box-empty .2s ease var(--since) backwards; }
+.note li.unticking > input::before { animation: note-tick-unpop .2s ease-in var(--since) both; }
+.note li.unticking .task-text { animation: note-unstrike .28s cubic-bezier(.4, 0, .2, 1) var(--since) backwards, note-from-muted .28s ease var(--since) backwards; }
+@keyframes note-box-fill { from { background-color: light-dark(transparent, color-mix(in srgb, var(--input) 30%, transparent)); border-color: var(--input); } }
+@keyframes note-box-empty { from { background-color: var(--primary); border-color: var(--primary); } }
+@keyframes note-tick-pop { from { scale: .3; opacity: 0; } }
+@keyframes note-tick-unpop { from { scale: 1; opacity: 1; } to { scale: .3; opacity: 0; } }
+@keyframes note-strike { from { background-size: 0 1px; } }
+@keyframes note-unstrike { from { background-size: 100% 1px; } }
+@keyframes note-to-muted { from { color: var(--foreground); } }
+@keyframes note-from-muted { from { color: var(--muted-foreground); } }
+
+/* a task's box: corecat's Checkbox (components/checkbox.tsx) drawn in CSS, as the note is HTML: a 16px box with a 4px corner, filled
+   with the accent colour when ticked, the tick (lucide's check) growing in with an overshoot and shrinking away */
+.note input[type=checkbox] {
+  appearance: none; flex: none; display: inline-grid; place-content: center; width: 16px; height: 16px; margin: 0;
+  border: 1px solid var(--input); border-radius: 4px; background: light-dark(transparent, color-mix(in srgb, var(--input) 30%, transparent)); box-shadow: 0 1px 2px 0 rgb(0 0 0 / .05);
+  cursor: pointer; vertical-align: -3px; outline: none;
+  transition: background-color .2s ease, border-color .2s ease, box-shadow .2s ease;
+}
+.note input[type=checkbox]:checked { background: var(--primary); border-color: var(--primary); }
+.note input[type=checkbox]::before {
+  content: ''; width: 14px; height: 14px; background: var(--primary-foreground); scale: .3; opacity: 0;
+  transition: scale .2s ease-in, opacity .2s ease-in;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M20 6 9 17l-5-5' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.note input[type=checkbox]:checked::before { scale: 1; opacity: 1; transition-timing-function: cubic-bezier(.34, 1.56, .64, 1); }
+.note input[type=checkbox]:focus-visible { border-color: var(--ring); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 50%, transparent); }
+
+.note code { background: var(--g-hover); padding: 0 3px; border-radius: 3px; font-family: var(--font-mono); font-size: calc(12px * var(--fs, 1)); }
+.note .math.display { display: block; overflow-x: auto; overflow-y: hidden; text-align: center; margin: 4px 0; scrollbar-width: none; overscroll-behavior-x: contain; }
+.note pre { background: var(--g-hover); padding: 6px; border-radius: 5px; overflow-x: auto; white-space: pre; scrollbar-width: none; overscroll-behavior-x: contain; }
+/* (wider than the card, they scroll sideways in a box that clips them and holds tabcat's slim bar (Note.tsx: sideways), with their
+   margins, which the box would otherwise hold inside) */
+.note .note-x { position: relative; overflow: hidden; }
+.note .note-x:has(> pre) { margin: 0 0 6px; }
+.note .note-x:has(> .math.display) { margin: 4px 0; }
+.note .note-x > :is(pre, .math.display) { margin: 0; }
+.note > .note-x:last-child { margin-bottom: 0; }
+.note pre code { background: none; padding: 0; }
+.note blockquote { border-left: 3px solid var(--g-border); padding-left: 8px; color: var(--muted-foreground); }
+.note a { color: var(--primary); text-decoration: underline; transition: color var(--motion-fast) ease; }
+#app.viewing .note { cursor: default; }
+
+/* being written: as tall as its lines (no scrollbar of its own: the board scrolls), in the system's monospace */
+.note-edit {
+  display: block; width: 100%; min-height: 90px; margin: 0; border: 0; border-bottom: 1px solid var(--g-border); border-radius: 0; padding: 8px 12px;
+  background: var(--g-panel-2); color: inherit; resize: none; overflow: hidden; field-sizing: content;
+  font-family: var(--font-mono); font-size: calc(12px * var(--fs, 1)); line-height: 1.45;
+}
+.note-edit:focus { outline: none; }
+.note-edit::placeholder { color: var(--muted-foreground); }
+/* stands in for a note that was emptied while it closes up */
+.note-spacer { background: var(--g-panel-2); border-bottom: 1px solid var(--g-border); }
+/* the old note / editor fading out over its replacement (text only) */
+.note-ghost {
+  position: fixed; z-index: 5; margin: 0; overflow: hidden; pointer-events: none;
+  background: transparent !important; border-color: transparent !important; cursor: default;
+}

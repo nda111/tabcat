@@ -1,0 +1,24 @@
+{
+  "name": "tabcat",
+  "version": "2.0.0-dev",
+  "license": "AGPL-3.0-only",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "apps/web",
+    "apps/extension"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w @tabcat/web",
+    "dev:extension": "npm run dev -w @tabcat/extension",
+    "build": "npm run build --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.0.2"
+  }
+}

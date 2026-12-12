@@ -1,0 +1,10 @@
+/* The sidebar's "Install app" (1.x's #btn-install): its × to hide it shows when the pointer is over it (on a phone, always) */
+.install-fold { overflow: hidden; }
+#btn-install .label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#btn-install .side-dismiss {
+  display: grid; place-items: center; flex: none; width: 20px; height: 20px; margin-right: -2px; border-radius: var(--radius-sm);
+  color: var(--muted-foreground); opacity: 0; transition: opacity var(--motion-fast) ease, background-color var(--motion-fast) ease, color var(--motion-fast) ease;
+}
+#btn-install .side-dismiss svg { width: 12px; height: 12px; }
+#btn-install:is(:hover, :focus-visible) .side-dismiss, :root[data-touch] #btn-install .side-dismiss { opacity: 1; }
+@media (hover: hover) { :root:not([data-touch]) #btn-install .side-dismiss:hover { background: var(--border); color: var(--foreground); } }

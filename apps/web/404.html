@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <!-- (shown at whatever address wasn't there, /a/b/c too: its files, and the way back, from the site's root, as 1.x's absolute paths) -->
+  <base href="/">
+  <title>404 · tabcat</title>
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="./icons/icon32.png">
+  <link rel="icon" href="./icons/icon32-dark.png" media="(prefers-color-scheme: dark)">
+  <!-- (corecat's --background, light and dark: a meta can't take a CSS variable) -->
+  <meta name="theme-color" content="#f4f2ef" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#18171a" media="(prefers-color-scheme: dark)">
+</head>
+<body>
+  <div id="root"></div>
+  <script type="module" src="./src/pages/notfound.tsx"></script>
+</body>
+</html>

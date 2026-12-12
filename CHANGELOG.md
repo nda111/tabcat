@@ -1,6 +1,98 @@
 # Changelog
 
-What changed in each release of the tabcat extension (the server's: [server/CHANGELOG.md](server/CHANGELOG.md)). The full notes, with how to install and update, are on [GitHub Releases](https://github.com/nda111/tabcat/releases).
+What changed in each release of tabcat. From 2.0, the dashboard, the extension and the server plugin have one version
+together; before it, these are the extension's (the 1.x server's: [server/CHANGELOG.md](https://github.com/nda111/tabcat/blob/dfac348/server/CHANGELOG.md)). The full
+notes, with how to install and update, are on [GitHub Releases](https://github.com/nda111/tabcat/releases).
+
+## 2.0.0 (unreleased)
+
+tabcat made again on the CSW Studio apps' shared core ([corecat](https://github.com/nda111/corecat)), with the same
+board, the same data and the same layout. Update the extension and open the dashboard once: your groups come along.
+
+**Your data moves to the dashboard**
+
+- Your data now lives in the dashboard (tabcat.ghyeok.com, in this browser), not in the extension. The first time the
+  2.0 dashboard opens with the extension there, it takes 1.x's data over once: workspaces, groups, links, notes,
+  Recently deleted and settings. The extension keeps its 1.x copy, untouched, in case anything goes wrong; a later
+  version removes it.
+- Opened before the extension was updated (it showed the starter board), the dashboard still takes 1.x's data in place
+  of the starter board, as long as you haven't changed it.
+- The data's form is 1.x's as it was, so files exported from 1.x import as before, and a 1.x server's data moves as it is.
+
+**New**
+
+- **The dashboard works without the extension**: in any browser, on a phone too. The board, editing, search, notes and
+  opening links work on their own; what needs the extension (the open tabs, tab groups, saving from the toolbar) is
+  left out, and on a computer's Chrome a small card offers the extension.
+- **A layout for phones**: the board in one column, the workspaces in a panel that slides in.
+- **Saved with the dashboard closed**: the toolbar button, the right-click menu and the shortcuts save into the
+  extension, which hands it to the dashboard as it opens. Nothing is lost on the way; the popup's **Undo** takes back
+  its last save, before or after the dashboard has it.
+- **Your own server through the hub**: connect a server once at [hubcat.ghyeok.com](https://hubcat.ghyeok.com/) (from
+  **Account** in the sidebar), and tabcat, pdfcat and bibcat all use it. tabcat's pages are still opened at
+  tabcat.ghyeok.com; the server keeps only your account and your data.
+- **tabcat at your server's own site**: a server can also serve the hub and tabcat's pages at addresses of its own (its
+  own domain's subdomains, or its own ports), and tabcat opens there as at tabcat.ghyeok.com, connected to that server.
+  The server plugin carries the dashboard for it.
+- **The extension there too**: on your server's site the dashboard offers **Allow tabcat on this site**. Allow it in the
+  extension's window that opens (the browser asks once more, for that site only), and the open tabs, saving and tab
+  groups work there; the toolbar button and the shortcut open the dashboard at that site from then on.
+- **Taking a site back**: the toolbar button's popup lists the sites you allowed, each with **Take back** (removing the
+  site's access in the browser's settings does the same). The dashboard opens at tabcat.ghyeok.com again.
+- **Connecting a browser that has data of its own** to an account that has some too asks what to do with this
+  browser's: import it as a new workspace (*Imported from this browser*), keep it aside, merge the two, or replace the
+  account's (asked twice). What a choice could lose is kept aside in Settings, to put back or delete, and the choice
+  can be undone.
+- **Shared workspaces and the Mailbox**, as in tabcat server 1.x, now on hubcat server: share a workspace with other
+  accounts on your server (**Share…** in its menu), as managers, editors or viewers. They answer the invite in their
+  **Mailbox** (in the sidebar), and the workspace then changes for everyone at once, beside each person's own. Who's in
+  it is shown in the board's heading; its owner changes roles, hands it on, lets people go or removes everyone; anyone
+  else may leave. 1.x servers' shared workspaces and mail move over with the rest.
+- **Signing out clears this browser**: when you sign out at the hub, the account's data leaves this browser (the board
+  goes back to the starter one; the server still has it all). Changes not yet sent are kept for that account and sent
+  when it signs in again, never to another account. What you make while signed out is this browser's own, and the
+  next sign-in asks about it.
+- **Shortcut keys shown in the menus**, and **D** deletes from a menu, as in 1.x.
+
+**Changed**
+
+- The look is the CSW Studio apps' own: tabcat's violet, the Archivo and Pretendard fonts, and the same buttons,
+  menus, dialogs and motion as pdfcat, bibcat and the hub. The layout is 1.x's.
+- **Motion** stays on even where the system asks for less, as in 1.x. **Settings ▸ Appearance ▸ Motion ▸ System** follows
+  the system's *reduce motion* instead.
+- **The extension does only what the browser has to**: tabs, windows, tab groups, the shortcuts, the menus and the
+  popup. It holds no data, and it no longer connects to a server: the dashboard does, through the hub.
+- **Your other browsers' tabs** are sent from a browser while a tabcat dashboard is open in it (in 1.x, the extension
+  sent them). With the dashboard as a pinned tab, as it is by default, that's most of the time.
+- **Permissions**: fewer, and no new warning on update. Kept: `tabs`, `tabGroups`, `contextMenus`, `storage`, and
+  `scripting` with the optional access to sites, now only for a server's own site you allow (asked then, for that site
+  alone). Gone: access to tabcat.ghyeok.com (the dashboard talks to the extension directly, with no script in the page),
+  `favicon`, `alarms` and `unlimitedStorage`. The store's warnings are now only *Read your browsing history* and *View
+  and manage your tab groups*.
+- **Picking and dragging** work the same in every list (workspaces, categories, groups, links and folders). Groups,
+  links and folders are clicked as in 1.x. Workspaces and categories: **Ctrl** (⌘)-click picks one more, **Shift**-click
+  a range. Dragged, the things themselves are carried, see-through, the others making room where they'd go; **Esc**
+  puts them back. **Alt**+arrows move what's picked by one.
+- **Loading**: the tabcat logo in a turning circle while the dashboard opens and as you go to another page (the hub,
+  your server's sign-in); pages fade in as they come.
+- **Columns**: set with − and + beside the number (hold to step on, or ←/→ on the number).
+- One version for the dashboard, the extension and the server plugin.
+- Licence: AGPL-3.0-only, as the other CSW Studio apps.
+
+**Removed**
+
+- **tabcat server 1.x and its API**: replaced by [hubcat server](https://github.com/nda111/hubcat), one server for every
+  CSW Studio app, with tabcat's plugin (`tabcat-server` 2.0: each browser's open tabs, and tabcat's data synced). Its
+  accounts and data move over with `hubcat-server migrate --from tabcat ~/.tabcat`. The Docker image is hubcat's now.
+- Connecting the extension to a server, and 1.x's windows for it (connect, allow: the extension's new allow window
+  is for a server's own site), and **Linked addresses**.
+- The explore page (finding servers on your network and tailnet): servers are connected at the hub.
+- Six languages: 日本語, 简体中文, Deutsch, Español, Français and Português. tabcat is in English and 한국어.
+- The accent colour picker: tabcat is violet.
+- Checking for updates from About.
+- Putting idle tabs to sleep by themselves after some minutes (putting tabs to sleep by hand stays).
+- Sites' icons from the browser's own store (`favicon`): a link shows the icon its tab had, or else its site's
+  `/favicon.ico`, loaded from the site by the dashboard.
 
 ## 1.3.0
 

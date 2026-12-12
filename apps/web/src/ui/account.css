@@ -1,0 +1,31 @@
+/* The account: the sidebar's button and its dialog (Account.tsx), the first-connect question and what it kept aside (FirstConnect.tsx);
+   1.x's #account, in corecat's colours */
+#btn-account .sym { position: relative; display: inline-grid; place-items: center; width: 17px; height: 17px; }
+#btn-account .label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sync-dot { position: absolute; right: -2px; top: -2px; width: 7px; height: 7px; border-radius: 50%; background: var(--destructive); box-shadow: 0 0 0 2px var(--muted); }
+
+.account-title { display: flex; align-items: center; gap: 8px; }
+.account-title .logo { width: 22px; height: 22px; flex: none; }
+.account-text { font-size: 14px; color: var(--muted-foreground); line-height: 1.5; }
+.account-card { display: flex; align-items: center; gap: 12px; }
+.account-avatar { flex: none; }
+.account-who { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.account-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; font-size: 16px; }
+.account-role { color: var(--muted-foreground); font-size: 12.5px; white-space: nowrap; }
+.account-links { display: flex; gap: 2px; }
+.account-links .icon-btn { width: 32px; height: 32px; }
+.account-server, .account-sync { display: flex; align-items: center; gap: 8px; font-size: 14px; min-height: 32px; padding: 4px 10px; border: 1px solid var(--border); border-radius: calc(var(--radius) - 2px); }
+.account-server .label { color: var(--muted-foreground); }
+.account-server .grow, .account-sync .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.account-server .grow { text-align: right; }
+.account-sync-icon { display: inline-grid; place-items: center; width: 16px; height: 16px; color: var(--muted-foreground); }
+.account-sync-icon svg { width: 16px; height: 16px; }
+.account-sync[data-status="synced"] .account-sync-icon { color: var(--primary); }
+.account-sync[data-status="offline"] .account-sync-icon, .account-sync[data-status="waiting"] .account-sync-icon { color: var(--destructive); }
+.account-sync[data-status="offline"] .grow { white-space: normal; }
+.account-problem { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; line-height: 1.5; color: var(--destructive); }
+.account-problem svg { flex: none; margin-top: 2px; }
+.account-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* the first-connect question and what it kept aside: corecat's (.corecat-choice*, .corecat-kept*, in @corecat/ui/styles.css); the
+   server's saved copies (FirstConnect.tsx SavedOnServer) in the same rows */

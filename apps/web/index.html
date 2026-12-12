@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>tabcat</title>
+  <meta name="description" content="Save your tabs into groups and open them again whenever you need. Works in your browser, with your own server if you like.">
+  <!-- (the icons, the picture a link to this page shows in a chat app and these tags: corecat's ui/icons/make.py, from the repo's root:
+       python ../corecat/ui/icons/make.py icons/source/tabcat.svg --color '#8b5cf6' --dark-color '#a78bfa'
+         --app-dir apps/web/public/icons --ext-dir apps/extension/public/icon --preview tabcat --preview-to apps/web/public/preview.png
+         --og-url https://tabcat.ghyeok.com --og-title tabcat --og-description '…'
+       (the dark tab icon in tabcat's dark --primary); og:image:alt and each page's own og:title and og:url added by hand) -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="tabcat">
+  <meta property="og:title" content="tabcat">
+  <meta property="og:description" content="Save your tabs into groups and open them again whenever you need. Works in your browser, with your own server if you like.">
+  <meta property="og:url" content="https://tabcat.ghyeok.com/">
+  <meta property="og:image" content="https://tabcat.ghyeok.com/preview.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="The tabcat cat holding cards, beside the word tabcat">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="./icons/icon32.png">
+  <link rel="icon" href="./icons/icon32-dark.png" media="(prefers-color-scheme: dark)">
+  <link rel="apple-touch-icon" href="./icons/app-192.png">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <!-- (the window's bar as an installed app: corecat's --background, light and dark; a meta can't take a CSS variable) -->
+  <meta name="theme-color" content="#f4f2ef" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#18171a" media="(prefers-color-scheme: dark)">
+  <!-- (corecat's loading look (33_loading_rule.md): the app's logo, as a whole address (a relative url() in a custom property is read
+       from the style sheet that uses it, assets/'s, not this page), and the first paint's copy of
+       .corecat-loading, before the script and @corecat/ui/styles.css come; tabcat's colour until the theme's --primary does) -->
+  <script>document.documentElement.style.setProperty('--app-logo', 'url("' + new URL('icons/logo.svg', document.baseURI) + '")')</script>
+  <style>
+    html, body, #root { height: 100%; margin: 0 }
+    .corecat-loading { display: flex; flex: 1; align-items: center; justify-content: center; min-height: 200px; height: 100%; padding: 32px; box-sizing: border-box; }
+    .corecat-loading-mark { position: relative; display: grid; place-items: center; width: 80px; height: 80px; color: var(--primary, light-dark(#8b5cf6, #a78bfa)); }
+    .corecat-circle { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1; stroke-linecap: round;
+      animation: corecat-turn .8s linear infinite; }
+    .corecat-circle circle { opacity: .18; }
+    @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .corecat-circle circle { opacity: .3; } }
+    .corecat-loading-logo { width: 42px; height: 42px; background: currentColor; mask: var(--app-logo, linear-gradient(transparent, transparent)) center / contain no-repeat; }
+    @keyframes corecat-turn { to { rotate: 360deg; } }
+  </style>
+  <script type="module" src="./src/pages/no-workers.ts"></script>
+</head>
+<body>
+  <div id="root"><div class="corecat-loading" role="status" aria-label="Loading"><span class="corecat-loading-mark" aria-hidden="true"><svg viewBox="0 0 24 24" class="corecat-circle"><circle cx="12" cy="12" r="11"></circle><path d="M12 1a11 11 0 0 1 11 11"></path></svg><i class="corecat-loading-logo"></i></span></div></div>
+  <script type="module" src="./src/main.tsx"></script>
+</body>
+</html>

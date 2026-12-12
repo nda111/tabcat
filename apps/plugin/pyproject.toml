@@ -1,0 +1,34 @@
+# tabcat-server 2.0: tabcat's plugin for the CSW Studio server (corecat-server; hubcat-server bundles it). Each browser's open tabs,
+# and tabcat's data synced by corecat's engine; and the dashboard's pages, for a server's own site.
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "tabcat-server"
+dynamic = ["version"]
+description = "tabcat's plugin for the CSW Studio server: each browser's open tabs, and tabcat's data synced"
+license = "AGPL-3.0-only"
+requires-python = ">=3.11"
+dependencies = ["corecat-server"]
+
+[project.urls]
+Homepage = "https://tabcat.ghyeok.com"
+Source = "https://github.com/nda111/tabcat"
+
+[project.entry-points.'corecat.apps']
+tabcat = 'tabcat_server.plugin:app'
+
+# (the repository's one version, in its root package.json)
+[tool.hatch.version]
+path = "../../package.json"
+pattern = '"version":\s*"(?P<version>[^"]+)"'
+
+[tool.hatch.build.targets.wheel]
+packages = ["tabcat_server"]
+
+# (the dashboard's build, apps/web/dist, in the wheel as tabcat_server/web: see hatch_build.py)
+[tool.hatch.build.targets.wheel.hooks.custom]
+
+[tool.uv.sources]
+corecat-server = { path = "../../../corecat/server", editable = true }

@@ -1,4 +1,4 @@
-<p align="center"><img src="icons/icon128.png" width="96" alt=""></p>
+<p align="center"><img src="apps/web/public/icons/app-192.png" width="96" alt=""></p>
 
 <h1 align="center">tabcat</h1>
 
@@ -9,154 +9,186 @@ Tabs you're not using are put to sleep to keep things light.
 
 <p align="center">
 <a href="https://chromewebstore.google.com/detail/tabcat/ojkddimicblompbmfelkfocpgmeflaib"><img src="https://img.shields.io/chrome-web-store/v/ojkddimicblompbmfelkfocpgmeflaib?label=Chrome%20Web%20Store&logo=googlechrome&logoColor=white&color=8b5cf6" alt="Chrome Web Store version"></a>
-<a href="https://github.com/nda111/tabcat/releases/latest"><img src="https://img.shields.io/github/manifest-json/v/nda111/tabcat?label=GitHub%20release&logo=github&color=8b5cf6" alt="Latest GitHub release of the extension"></a>
-<a href="server/README.md"><img src="https://img.shields.io/docker/v/nda111/tabcat-server?sort=semver&label=Server&logo=docker&logoColor=white&color=8b5cf6" alt="tabcat server version"></a>
+<a href="https://github.com/nda111/tabcat/releases/latest"><img src="https://img.shields.io/github/v/release/nda111/tabcat?label=release&logo=github&color=8b5cf6" alt="Latest release"></a>
+<a href="https://tabcat.ghyeok.com/"><img src="https://img.shields.io/website?url=https%3A%2F%2Ftabcat.ghyeok.com%2F&label=tabcat.ghyeok.com&color=8b5cf6" alt="The dashboard"></a>
+<a href="LICENSE"><img src="https://img.shields.io/github/license/nda111/tabcat?color=8b5cf6" alt="Licence: AGPL-3.0"></a>
 </p>
 
 <p align="center">
+<a href="https://tabcat.ghyeok.com/"><b>Open tabcat</b></a> ·
 <a href="https://chromewebstore.google.com/detail/tabcat/ojkddimicblompbmfelkfocpgmeflaib"><b>Chrome Web Store</b></a> ·
-<a href="https://tabcat.ghyeok.com/"><b>Dashboard</b></a> ·
 <a href="https://github.com/nda111/tabcat/issues">Report a problem</a>
 </p>
 
-<p align="center"><img src="store/en/demo.gif" width="860" alt="tabcat in use: a tab dragged into a group, a tab saved from the toolbar, a group closed and moved, a search, and the colour and theme changed"></p>
-
 ---
 
-Keep as many tabs open as you like. tabcat saves them as links in groups you arrange on a board,
-opens them again in one click, and puts the ones you aren't using to sleep so your browser stays quick.
+Keep as many tabs open as you like. tabcat saves them as links in groups you arrange on a board, opens them again in
+one click, and puts the ones you aren't using to sleep so your browser stays quick. It's free, there's no account, and
+your data stays in your browser.
 
-It works in Chromium-based browsers: Chrome, Edge, Brave, Whale and others.
+It has three parts:
+
+- **The dashboard**, at [tabcat.ghyeok.com](https://tabcat.ghyeok.com/) (`apps/web`): the board, and where your data
+  is kept, in this browser. It works on its own, on a computer or a phone.
+- **The extension** for Chromium-based browsers (`apps/extension`): what only the browser can do. It reads your open
+  tabs and windows, opens, moves, closes and puts tabs to sleep, keeps tab groups looking like their group, brings the
+  dashboard up with a shortcut, and saves the tab you're on from its toolbar button or the right-click menu. It keeps
+  none of your data.
+- **The server plugin** (`apps/plugin`, `tabcat-server`): tabcat's part of [hubcat](https://github.com/nda111/hubcat)'s
+  server, for when you want your board in every browser. You don't need it to use tabcat.
+
+It's one of the CSW Studio family: [pdfcat](https://github.com/nda111/pdfcat) reads and edits PDFs,
+[bibcat](https://github.com/nda111/bibcat) keeps your papers, and [hubcat](https://github.com/nda111/hubcat) is the
+server they can share.
 
 ## Getting started
 
-Install tabcat from the [Chrome Web Store](https://chromewebstore.google.com/detail/tabcat/ojkddimicblompbmfelkfocpgmeflaib).
-It updates itself from there.
+Install tabcat from the [Chrome Web Store](https://chromewebstore.google.com/detail/tabcat/ojkddimicblompbmfelkfocpgmeflaib)
+(Chrome, Edge, Brave, Whale and others). A welcome page opens; then press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>X</kbd>
+(<kbd>⌘</kbd>+<kbd>Shift</kbd>+<kbd>X</kbd> on macOS) any time to bring up the dashboard, and again to go back to your tab.
 
-A welcome page shows the ways to use it: the online dashboard, a copy you host yourself, or [your own server](#your-own-server-sync-and-teams).
-The dashboard, at <https://tabcat.ghyeok.com/>, starts with a short tour. After that, press
-<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>X</kbd> (<kbd>⌘</kbd>+<kbd>Shift</kbd>+<kbd>X</kbd> on macOS) to bring it up
-any time, and press it again to go back to your tab.
-
-### Installing by hand
-
-For a browser that can't use the Chrome Web Store, or to try a release before it reaches the store:
-
-1. Download `extension-v<version>.zip` from the [latest release](https://github.com/nda111/tabcat/releases/latest) and unzip it.
-2. Open `chrome://extensions` (`edge://extensions` in Edge) and turn on **Developer mode**.
-3. Click **Load unpacked** and pick the unzipped `tabcat` folder.
-
-Keep the folder where it is: the browser loads tabcat from it.
-When a new version is out, a dot appears on **About** in the dashboard, and About links to it.
-Download the new release, replace the contents of your `tabcat` folder with it, and press **Reload** on tabcat
-in `chrome://extensions`. Your groups and settings stay as they are.
-
-A hand-installed tabcat and the store's are separate extensions with separate data.
-To move over, export your data in **Settings** first, then import it into the other one.
-
-### Hosting the dashboard locally
-
-The dashboard is a static page, and your data stays in the extension wherever the page comes from,
-so you can serve it yourself:
-
-```sh
-git clone -b pages https://github.com/nda111/tabcat.git tabcat-dashboard
-cd tabcat-dashboard
-python3 -m http.server 8080
-```
-
-Then open <http://localhost:8080/>. tabcat connects to a dashboard on `localhost` or `127.0.0.1` at any port,
-and the shortcut and toolbar button open the dashboard you used last. To go back, open
-<https://tabcat.ghyeok.com/> once. Run `git pull` to get dashboard updates.
-
-To serve it from another address, add that address to `content_scripts` in `manifest.json` and install tabcat by hand.
+- **Without the extension.** Open <https://tabcat.ghyeok.com/> in any browser, a phone's included: the board, editing,
+  search and opening links all work. What needs the extension (the open tabs, tab groups, saving from the toolbar) is
+  left out.
+- **As an app.** Install the dashboard from your browser's address bar (or *Install app* in the sidebar) to give it a
+  window of its own.
+- **Coming from 1.x.** tabcat 1.x kept your data in the extension. The first time the 2.0 dashboard opens with the
+  extension there, it takes that data over, once; the extension keeps its copy for now, untouched.
 
 ## What you can do
 
-**Save tabs.** Drag a tab from *Open tabs* onto a group, or drag a window's header to save every tab in it.
-From any page, the toolbar button saves the tab to the group you pick, and
-<kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> / <kbd>A</kbd> saves the tab or the whole window.
+**Save tabs.** Drag a tab from *Open tabs* onto a group, or a window's header to save every tab in it. From any page,
+the toolbar button saves the tab to the group you pick, and <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> /
+<kbd>A</kbd> saves the tab or the whole window. Saved with the dashboard closed, they wait in the extension and land
+on the board the next time it opens.
 
-**Keep them in order.** Split your work into workspaces, say work and study, and each workspace into categories.
-Groups are cards on a board; they hold links and folders, up to four levels deep.
-Drag anything anywhere, give groups a symbol and a colour, and write notes in Markdown with checkboxes and math.
+**Keep them in order.** Workspaces, each split into categories. Groups are cards on a board; they hold links and
+folders, up to four levels deep. Drag anything anywhere, give anything a symbol (an emoji, a letter, the logo or a
+picture of yours), give groups a colour, and write notes in Markdown with checkboxes and math.
 
-**Open them again.** Click a link to open it, or open a whole group or folder at once, as tabs or as a tab group.
+**Open them again.** Click a link to open it, or open a whole group or folder at once, as tabs or as a tab group that
+keeps the group's name and colour.
 
-**Stay light.** Put tabs you aren't looking at to sleep, or let tabcat do it after a few idle minutes.
-Close duplicate tabs in one click, and close tabs as you save them if you like.
+**Stay light.** Put tabs you aren't looking at to sleep, and close duplicate tabs in one click.
 
-**Find anything.** <kbd>Ctrl</kbd>+<kbd>F</kbd> searches links, folders, groups and notes.
+**Find anything.** <kbd>Ctrl</kbd>+<kbd>F</kbd> searches links, folders, groups and notes (Korean by its first
+consonants too).
 
-**Change your mind.** <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes adding, editing, deleting, moving, saving and closing tabs and windows,
-in every open dashboard; closed tabs come back where they were, tab groups and all.
-What you delete stays in **Recently deleted** for 30 days, to put back any time.
+**Change your mind.** <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes adding, editing, deleting, moving and saving, and closing
+tabs, in every dashboard open in the browser; closed tabs come back where they were. What you delete stays in
+**Recently deleted** for 30 days.
 
-**Make it yours.** Light and dark themes, accent colours, and 8 languages
-(English, 한국어, 日本語, 简体中文, Deutsch, Español, Français, Português).
-Install the dashboard as an app to give it a window of its own.
+**Make it yours.** Light and dark themes, text size, the number of columns, English and 한국어.
 
-| | | |
-|:-:|:-:|:-:|
-| <img src="store/en/2-dark.png" alt="Dark theme, with open tabs beside the board"> | <img src="store/en/3-search.png" alt="Searching links"> | <img src="store/en/4-popup.png" alt="Saving a tab from the toolbar"> |
-| Dark theme, open tabs beside the board | Search | Save from the toolbar |
+## Your own server
 
-## Your own server: sync and teams
+When you want the same board in every browser, run **hubcat server** on a computer of yours: one server for all the
+CSW Studio apps, with tabcat's plugin in it. See [hubcat](https://github.com/nda111/hubcat#getting-started).
 
-tabcat needs no account and no server. When you want your tabs on every computer, or a board your team works on
-together, run **tabcat server** on a computer of yours (a home server, a NAS, a small cloud machine, or your desktop)
-and connect the extension to it.
+Then, in the dashboard, open **Account** in the sidebar and connect: the connection is made through the hub at
+[hubcat.ghyeok.com](https://hubcat.ghyeok.com/), once for every app in that browser. tabcat's pages are still opened at
+tabcat.ghyeok.com (or at your server's own site, below); your server only holds your account and your data.
 
-- **The same tabcat in every browser.** Sign in to your account in each browser: groups, notes, Recently deleted,
-  the look and the settings stay in step, live. Offline changes wait and go once the server is back; none are lost.
-- **Your other computers' tabs.** See what's open in your account's other browsers, and open it here.
-- **Shared workspaces.** Invite people on the same server to a workspace as viewers, editors or managers; everyone
-  sees each change as it's made. Invitations and news come to a Mailbox.
-- **Accounts for your team or family.** Each person has their own account and data; sign-up closed, by invitation
-  or open; several accounts in one browser to switch between.
-- **Yours to run.** Two-step sign-in, a list of devices signed in, waits after wrong passwords, a security record,
-  backups and updates from an admin page. One process and one SQLite file: pip or Docker.
+- **The same board in every browser** signed in to your account, live. Changes made offline wait and go once the server
+  is back.
+- **Your other browsers' tabs.** What's open in each of your account's browsers, in the open tabs panel, to open here.
+  A browser's tabs are sent while a tabcat dashboard is open in it.
+- **Shared workspaces.** Share a workspace with other accounts on your server (**Share…** in its menu) as managers,
+  editors or viewers. They accept in their **Mailbox** in the sidebar, and from then on the workspace changes for all of
+  you at once. The people button in the board's heading shows who's in it; leave one shared with you from its menu.
+- **Connecting a browser that has data of its own** to an account that has some too: you choose whether to import it as
+  a new workspace, keep it aside, merge the two, or replace the account's. Anything a choice could lose is kept aside in
+  Settings, and the choice can be undone.
 
-Install it, put it behind HTTPS and keep it backed up: see [server/README.md](server/README.md). Then right-click
-tabcat's toolbar button, choose **Connect to a server…** and enter its address. Disconnecting brings back the
-browser's own tabcat, as it was.
+Coming from tabcat server 1.x: its accounts and data move into hubcat server with
+`hubcat-server migrate --from tabcat ~/.tabcat` (try `--dry-run` first).
 
-### Which versions work together
+### Your server's own site
 
-The extension and the server have version numbers of their own (tagged `extension-v…` and `server-v…`). The dashboard
-has none: tabcat.ghyeok.com is always the newest, and a server fetches the newest every day.
+The server can also serve the hub and tabcat's pages itself, at addresses of its own: subdomains of one domain
+(`hub.example.com`, `tabcat.example.com`) or ports of one host. Turn it on with the server's `site` setting (see
+hubcat's [Your own site](https://github.com/nda111/hubcat/blob/main/server/README.md#your-own-site)). The pages it
+serves are the dashboard's own build, carried in the plugin's wheel (`tabcat_server/web/`); at that address the
+dashboard finds its hub from the server's `/_corecat/site.json`, so nothing is built in for it. The browser keeps that
+address's data apart from tabcat.ghyeok.com's.
 
-| Extension | Without a server (tabcat.ghyeok.com, or the dashboard hosted yourself) | tabcat server 1.0.0 – 1.2.0 |
-|---|:-:|:-:|
-| 1.3.0 | ✅ | ✅ |
-| 1.2.0 | ✅ | ✅ |
-| 1.1.0 | ✅ | ✅ (connecting from the server's own pages needs 1.2.0) |
-| 1.0.0 – 1.0.4 | ✅ | ❌ (no *Connect to a server*: update the extension) |
+- **The extension there.** It talks to tabcat.ghyeok.com directly, but to your site only once you allow it: the
+  dashboard there shows **Allow tabcat on this site**. Its button opens the extension's own window; click **Allow** there
+  and accept the browser's prompt for that one site. The extension then puts a small connection script in that site's
+  pages, which only passes messages between the dashboard and the extension, and opens the dashboard at that site from
+  then on.
+- **Taking it back.** The toolbar button's popup lists the sites allowed, each with **Take back** (or remove the site's
+  access in the browser's extension settings). The script goes, and the dashboard opens at tabcat.ghyeok.com again.
 
-The CSW Studio family (extension 1.3.0, finding pdfcat and bibcat) needs no server; through a server before 1.2.0, **Find** finds nothing.
+To build the wheel with the dashboard in it, build the dashboard first:
+
+```sh
+npm run build -w @tabcat/web && uv build --wheel apps/plugin
+```
 
 ## Your data
 
-Without a server, everything stays in your browser, kept by the extension. There's no account:
-the dashboard is a static page that only reads and edits what the extension holds.
-Connected to a server of your own, your account's data is kept there too, and nowhere else.
-You can export it to a file, and import it again, in Settings.
-The full [privacy policy](https://tabcat.ghyeok.com/privacy) is on the dashboard's site.
+Without a server, everything stays in your browser: the dashboard keeps it in tabcat.ghyeok.com's storage on your
+device, and the extension keeps only the outline of your board (no links) so its toolbar button can show where to
+save. There's no account, no analytics, no ads. Connected to a server of your own, your data is kept there too, and
+nowhere else. Opened at a server's own site, the dashboard keeps it in that address's storage instead. Export it to a file, and import it again, in Settings. The full
+[privacy policy](https://tabcat.ghyeok.com/privacy) is on the dashboard's site.
 
-tabcat keeps your data only in your browser, so export a backup from Settings now and then.
-tabcat is provided as is, without warranty, as per the [MIT](LICENSE) License.
+## Working on it
+
+corecat's and hubcat's folders sit beside this one (`../corecat`, `../hubcat`): the dashboard, the extension and the
+plugin take corecat's from there while 2.0 is made. Python is managed with [uv](https://docs.astral.sh/uv/);
+`uv sync` here puts Node.js, npm, Playwright, corecat's server and the plugin (editable) in `.venv`.
+
+```sh
+uv sync && export PATH=$PWD/.venv/bin:$PATH && npm install
+npm run dev                        # the dashboard at http://localhost:5175
+npm run dev:extension              # the extension, in a browser of WXT's
+npm run typecheck
+npm run build                      # apps/web/dist, and apps/extension/.output/chrome-mv3
+
+# the extension's test build: localhost may talk to it, the dashboard at the address given
+cd apps/extension && WXT_DASHBOARD_URL=http://localhost:5175/ npx wxt build --mode test && cd ../..
+
+python tests/all.py                # everything: typecheck, build, the plugin's tests, the browser tests
+python tests/all.py web/test_drag  # some (their paths under tests/, no .py)
+```
+
+- The browser tests (`tests/extension/`, `tests/web/`, Playwright in Python) build the extension's test build and the
+  dashboard when their sources change, and use ports from 8800 up, two each (`TABCAT_TEST_PORT`). The dashboard's
+  tests of the server run a corecat server with the plugin and a hub of their own (`tests/web/server.py`).
+- The plugin's tests are corecat's server tests run with the real plugin (`tests/plugin/corecat_tests.py`).
+- The version is in the root `package.json` only: the dashboard, the extension and the plugin share it. Tags are
+  `vX.Y.Z`.
+
+The code, how its parts talk and what each keeps: [docs/v2/structure.md](docs/v2/structure.md),
+[docs/v2/api.md](docs/v2/api.md), [docs/v2/database.md](docs/v2/database.md).
+
+| Folder | What |
+|---|---|
+| `apps/web/` | The dashboard, tabcat.ghyeok.com (React, TypeScript, Vite, `@corecat/ui`, `@corecat/client`): the board, the data and its sync, the welcome, privacy and 404 pages |
+| `apps/extension/` | The extension (WXT, TypeScript; its popup in React): tabs, tab groups, the shortcuts, the menus, the popup; the allow window and the connection script for a server's own site |
+| `apps/plugin/` | `tabcat-server`, the plugin for corecat's server (hubcat-server bundles it): each browser's open tabs, tabcat's synced data, moving a 1.x server in; its wheel carries the dashboard's build, for a server's own site |
+| `tests/` | `all.py` (the whole suite), `extension/`, `web/`, `plugin/` |
+| `store/v2/` | The Chrome Web Store listing and the permission changes, for 2.0 |
+| `docs/v2/` | The code's structure, its APIs and what it keeps |
+
+(1.x, its extension, server and dashboard, is in the history up to commit `dfac348`.)
 
 ## Questions and problems
 
-Found a bug or have an idea? Tell us in [Issues](https://github.com/nda111/tabcat/issues).
-Every shortcut and gesture is in **Help** on the dashboard.
+Found a bug or have an idea? Tell us in [Issues](https://github.com/nda111/tabcat/issues). Every shortcut and gesture
+is in **Help** on the dashboard.
 
-If you'd like to look under the hood or change tabcat, see [docs/development.md](docs/development.md):
-how the code is laid out ([docs/structure.md](docs/structure.md)), the server's API ([docs/api.md](docs/api.md))
-and its database ([docs/database.md](docs/database.md)).
+## Licence
 
-## License
+© 2026 Yu Geunhyeok. [GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0-only).
 
-tabcat is free and open source under the [MIT License](LICENSE).
-The fonts and libraries it uses (Pretendard, Archivo, Noto Sans, MathJax, emoji data, Feather icons, and the server's
-Python packages) are under their own licenses: see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Anyone may use, change and distribute it. Who distributes a changed version, or offers it as a service over a network,
+has to publish its source under the same licence. What you keep in tabcat, and what you export from it, comes with no
+conditions at all.
+
+The name tabcat and its logo are not given by this licence: a changed version that's distributed has another name and
+logo.
+
+The licences of the fonts and libraries tabcat is made with are in [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt) (written by the build).

@@ -1,0 +1,26 @@
+# The development environment only (nothing here is shipped): `uv sync` puts Node.js, npm, the browser tests' Playwright, corecat's
+# server (from the folder beside tabcat's) and tabcat's plugin (apps/plugin, installed editable) in .venv. The app itself is in apps/
+# (see package.json).
+[project]
+name = "tabcat-dev"
+version = "0.0.0"
+requires-python = ">=3.12"
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "nodejs-wheel>=24,<25",
+    "playwright",
+    "httpx",
+    "pytest",
+    "corecat-server",
+    "tabcat-server",
+]
+
+[tool.uv]
+package = false
+
+# (while 2.0 is made: corecat's server from the folder beside tabcat's; at release, its GitHub release file)
+[tool.uv.sources]
+corecat-server = { path = "../corecat/server", editable = true }
+tabcat-server = { path = "apps/plugin", editable = true }

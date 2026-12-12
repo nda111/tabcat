@@ -1,0 +1,89 @@
+"""Recently deleted (D5's dialog): what's deleted from a menu is listed, newest first, with where it was and when; Restore puts it back
+where it was (and is undone by Ctrl+Z, listed again); a link whose group is gone goes into the nearest of its ancestors still there;
+one deleted for good; all emptied (after asking); past 30 days, gone after a reload; on a phone. (1.x's test_trash.py)"""
+from common import *
+
+WS = [W('W', [C('C', [G('G1', [L('l1'), L('l2'), F('F', [L('f1')])], 0), G('G2', [L('l3')], 1)])])]
+names = lambda d: d.locator('#trash-list .trash-row .trash-name').all_inner_texts()
+items = lambda d, gid: [n['id'] for n in find(d, gid)['items']]
+
+
+def delete(d, sel):
+    d.locator(sel).first.click(button='right')
+    d.get_by_role('menuitem', name='Delete').click()
+    until(lambda: d.locator('[role=menu]').count() == 0)
+
+
+serve(site='web')
+with sync_playwright() as p:
+    ctx, sw, _ = launch(p, dashboard=False)
+    d = dashboard(ctx, sw, WS)
+    rows = d.locator('#trash-list .trash-row')
+    d.click('#btn-trash')
+    check(until(lambda: d.locator('#trash-none').is_visible()) and 'Nothing deleted in the last 30 days.' in d.inner_text('#trash'), 'nothing deleted: it says so')
+    check(not d.locator('#trash-clear').is_visible(), 'and offers no Empty')
+    d.keyboard.press('Escape'); until(lambda: not d.locator('#trash').is_visible())
+
+    delete(d, '.link-row:has-text("l1")')
+    delete(d, '.group[data-id="G2"] .group-head')
+    d.click('#btn-trash')
+    check(until(lambda: names(d) == ['G2', 'l1']), f'listed, newest first {names(d)}')
+    where = rows.nth(1).locator('.trash-where').inner_text()
+    check('W › C › G1' in where and 'just now' in where, f'with where it was and when ({where})')
+    check('1 link' in rows.nth(0).locator('.trash-where').inner_text(), 'a group: how many links it had')
+
+    rows.nth(1).get_by_role('button', name='Restore').click()
+    check(until(lambda: items(d, 'G1') == ['l1', 'l2', 'F']), f'Restore: back where it was ({items(d, "G1")})')
+    check(until(lambda: not d.locator('#trash').is_visible()), 'the dialog makes way to show it')
+    check(until(lambda: d.locator('[data-sonner-toast]:has-text("Restored l1")').count() == 1), 'a toast says so')
+    d.click('#board'); d.keyboard.press('Control+z')
+    check(until(lambda: items(d, 'G1') == ['l2', 'F']), 'Ctrl+Z: the restore undone')
+    d.click('#btn-trash')
+    check(until(lambda: names(d) == ['G2', 'l1']), 'listed again')
+    rows.nth(0).get_by_role('button', name='Restore').click()
+    check(until(lambda: [g['id'] for g in doc(d)['workspaces'][0]['categories'][0]['groups']] == ['G1', 'G2']), 'a group restored, in its place')
+
+    # a link whose group is gone: into the nearest ancestor still there (the category's first group)
+    delete(d, '.link-row:has-text("f1")')
+    delete(d, '.group[data-id="G1"] .group-head')
+    d.click('#btn-trash')
+    until(lambda: names(d)[:2] == ['G1', 'f1'])
+    rows.filter(has_text='f1').get_by_role('button', name='Restore').click()
+    st = until(lambda: (lambda w: w if any(any(i['id'] == 'f1' for i in g['items']) for g in w['categories'][0]['groups']) else None)(doc(d)['workspaces'][0]))
+    gs = st and st['categories'][0]['groups']
+    check(gs and [g['id'] for g in gs] == ['G2'] and gs[0]['items'][0]['id'] == 'f1', f'its folder and group gone: into the first group still in its category ({gs})')
+
+    # deleted for good; emptied
+    d.click('#btn-trash')
+    until(lambda: names(d) == ['G1', 'l1'])
+    rows.first.locator('.trash-forget').click()
+    check(until(lambda: rows.count() == 1), 'one deleted for good')
+    check(until(lambda: [e['node']['id'] for e in doc(d)['trash'] if e['node']['id'] in ('G1', 'l1')] == ['l1']), f"gone from the data {[e['node']['id'] for e in doc(d)['trash']]}")
+    d.click('#trash-clear')
+    check(until(lambda: d.locator('#confirm').is_visible()) and 'deleted for good' in d.inner_text('#confirm'), 'Empty: asked first')
+    d.click('#confirm-ok')
+    check(until(lambda: d.locator('#trash-none').is_visible() and rows.count() == 0), 'emptied')
+    check(until(lambda: not d.locator('#trash-clear').is_visible()), 'Empty fades out')
+    d.keyboard.press('Escape')
+
+    # past 30 days: gone after a reload
+    delete(d, '.link-row:has-text("l3")')
+    until(lambda: len(doc(d)['trash']) >= 1)
+    d.evaluate("""new Promise((ok) => { const r = indexedDB.open('tabcat'); r.onsuccess = () => { const s = r.result.transaction('kv', 'readwrite').objectStore('kv'); const q = s.get('doc');
+      q.onsuccess = () => { for (const e of q.result.trash) e.deletedAt -= 31 * 864e5; s.put(q.result, 'doc').onsuccess = ok } } })""")
+    d.reload(); d.wait_for_selector('[data-ready]')
+    d.click('#btn-trash')
+    check(until(lambda: d.locator('#trash-none').is_visible()) and rows.count() == 0, 'past 30 days: not listed')
+    check(until(lambda: doc(d)['trash'] == []), 'and gone from the data')
+    d.keyboard.press('Escape')
+
+    # a phone
+    until(lambda: not d.locator('#trash').is_visible())
+    d.set_viewport_size({'width': 390, 'height': 844})
+    d.click('[aria-label=Menu]')
+    until(lambda: d.locator('[data-drawer] #btn-trash').is_visible())
+    d.click('[data-drawer] #btn-trash')
+    box = until(lambda: d.locator('#trash').is_visible() and d.locator('#trash').bounding_box())
+    check(box and box['x'] >= 0 and box['x'] + box['width'] <= 390, f'on a phone: it fits {box}')
+    check(not d.errors, f'no page errors {d.errors}')
+done()

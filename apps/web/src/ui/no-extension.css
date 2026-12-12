@@ -1,0 +1,13 @@
+/* Without the extension: a small card at the window's bottom-right corner, as a toast is, over the board (1.x's layout unchanged) */
+#no-ext {
+  position: fixed; right: 16px; bottom: 16px; z-index: 40; width: min(360px, calc(100vw - 32px));
+  display: flex; align-items: flex-start; gap: 12px; padding: 14px 14px 14px 16px;
+  background: var(--popover); color: var(--popover-foreground); border: 1px solid var(--border); border-radius: var(--radius-xl);
+}
+#no-ext .no-ext-logo { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--radius); background: var(--selected); }
+#no-ext .no-ext-body { flex: 1; min-width: 0; font-size: 13px; line-height: 1.5; }
+#no-ext strong { display: block; margin: 1px 0 2px; font-size: 14px; font-weight: 600; }
+#no-ext p { margin: 0 0 10px; color: var(--muted-foreground); }
+#no-ext .no-ext-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-left: -2px; }
+#no-ext .no-ext-close { flex: none; margin: -4px -4px 0 0; }
+:lang(ko) #no-ext { word-break: keep-all; }

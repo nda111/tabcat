@@ -1,0 +1,68 @@
+/* The editor's symbol field (SymbolField.tsx), as 1.x's: the box, the search and the upload in a row; the tabs; the grid */
+.sym-field { display: flex; flex-direction: column; gap: 4px; }
+.sym-row { display: flex; gap: 8px; align-items: stretch; }
+.sym-wrap { position: relative; flex: none; width: 40px; height: 40px; }
+.sym-box {
+  width: 40px; height: 40px; padding: 0; text-align: center; font-size: 22px; border: 1px solid var(--input); border-radius: calc(var(--radius) - 2px);
+  background: transparent; outline: none; transition: border-color var(--motion-fast) ease, box-shadow var(--motion-fast) ease;
+}
+.sym-box:focus-visible { border-color: var(--ring); box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent); }
+.sym-box.letter { font-weight: 600; color: var(--primary); }
+/* the logo, a picture: the box holds the logo's code (or nothing) unseen, and shows it over itself */
+.sym-wrap.is-logo .sym-box { color: transparent; caret-color: var(--foreground); }
+.sym-view, .sym-default, .sym-copy { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
+:is(.sym-view, .sym-copy) .logo { width: 26px; height: 26px; }
+:is(.sym-view, .sym-copy, .sym-default) img { width: 24px; height: 24px; object-fit: contain; border-radius: 3px; }
+/* the empty box: what will show in its place, faint (a link's page's icon, a folder's line icon) */
+.sym-default { color: var(--muted-foreground); opacity: .75; }
+/* copies of the symbol laid over the box while they grow in / shrink away; the box's own hidden meanwhile */
+.sym-pops { position: absolute; inset: 0; pointer-events: none; }
+.sym-copy { font-size: 22px; line-height: 1; }
+.sym-copy.letter { font-weight: 600; color: var(--primary); }
+.sym-wrap[data-popping] .sym-box { color: transparent; }
+.sym-wrap[data-popping] .sym-view { visibility: hidden; }
+.sym-clear {
+  position: absolute; top: -6px; right: -6px; display: grid; place-items: center; width: 18px; height: 18px; padding: 0;
+  border: 1px solid var(--border); border-radius: 50%; background: var(--card); color: var(--muted-foreground); cursor: pointer;
+  opacity: 0; transition: opacity var(--motion-fast) ease, color var(--motion-fast) ease;
+}
+.sym-wrap:hover .sym-clear, .sym-wrap:focus-within .sym-clear, :root[data-touch] .sym-clear { opacity: 1; }
+.sym-wrap.blank .sym-clear { display: none; }
+.sym-clear:hover { color: var(--foreground); }
+.sym-row .emoji-search { flex: 1; min-width: 0; }
+.sym-row .sym-upload { color: var(--muted-foreground); }
+.sym-row .sym-upload:hover { color: var(--foreground); }
+/* an image dragged over the field: it takes it */
+.sym-field.drop-on .sym-row { outline: 2px dashed var(--primary); outline-offset: 3px; border-radius: var(--radius); }
+.sym-field.drop-on .sym-upload { color: var(--primary); border-color: var(--primary); }
+
+/* the tabs: line pictures in the text's colour; the chosen one darker, underlined in the accent */
+.emoji-tabs { display: flex; gap: 2px; margin-top: 4px; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--border); }
+.emoji-tabs button {
+  flex: 1 0 30px; height: 30px; padding: 0; display: grid; place-items: center; border: 0; border-bottom: 2px solid transparent;
+  border-radius: 6px 6px 0 0; background: transparent; cursor: pointer; color: var(--muted-foreground);
+  transition: color var(--motion-fast) ease, border-color var(--motion-fast) ease, background-color var(--motion-fast) ease;
+}
+@media (hover: hover) { :root:not([data-touch]) .emoji-tabs button:hover { color: var(--foreground); background: var(--accent); } }
+.emoji-tabs button.on { color: var(--foreground); border-bottom-color: var(--primary); }
+
+/* the grid: as tall whatever a search finds (a few, none, still looking), so the dialog doesn't jump; what's said (nothing found)
+   shows over it */
+.emoji-area { position: relative; margin-top: 2px; }
+.emoji-scroll { height: 156px; }
+.emoji-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(34px, 1fr)); grid-auto-rows: 34px; align-content: start; gap: 2px; padding: 2px;
+}
+.emoji-grid button, .emoji-area .emoji-leaving {
+  display: grid; place-items: center; height: 34px; border: 0; border-radius: 6px; background: transparent; cursor: pointer; font-size: 20px; padding: 0;
+  transition: background-color var(--motion-fast) ease;
+}
+@media (hover: hover) { :root:not([data-touch]) .emoji-grid button:hover { background: var(--accent); } }
+.emoji-grid button.selected { background: var(--selected); box-shadow: inset 0 0 0 1.5px var(--primary); }
+.emoji-grid .sym-letter { display: inline-grid; place-items: center; font-size: 15px; width: 1.6em; height: 1.6em; border-radius: .35em; }
+.emoji-grid .sym-glyph { display: block; text-box: trim-both cap alphabetic; }
+.emoji-grid .sym { margin: 0; } /* (share.css gives .sym a margin) */
+.emoji-grid .sym-logo .logo { width: 24px; height: 24px; }
+.emoji-grid img, .emoji-leaving img { width: 22px; height: 22px; object-fit: contain; border-radius: 3px; }
+.emoji-area .emoji-leaving { position: absolute; margin: 0; pointer-events: none; z-index: 1; }
+.emoji-status { position: absolute; top: 10px; left: 4px; right: 4px; color: var(--muted-foreground); font-size: 12px; }

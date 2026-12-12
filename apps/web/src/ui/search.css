@@ -1,0 +1,46 @@
+/* The search dock (Search.tsx), as 1.x's .search-dock / #search-results: a round magnifier at the bottom centre of the board that grows
+   into a field (its width and rise: motion/react), the results in a card above it */
+.search-dock { position: absolute; left: 0; right: 0; margin-inline: auto; z-index: 20; }
+.search-field {
+  display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 14px; overflow: hidden; cursor: pointer;
+  border: 1px solid var(--border); border-radius: 24px; background: var(--card); color: var(--muted-foreground);
+  box-shadow: 0 6px 24px color-mix(in srgb, var(--foreground) 14%, transparent);
+  transition: border-color var(--motion-fast) ease, color var(--motion-fast) ease;
+}
+@media (hover: hover) { :root:not([data-touch]) .search-field:hover { color: var(--foreground); } }
+.search-dock.open .search-field { cursor: text; border-color: var(--primary); color: var(--muted-foreground); }
+.search-input {
+  flex: 1; min-width: 0; width: 0; padding: 0; border: 0; background: transparent; outline: none;
+  font-size: 15.5px; color: var(--foreground); opacity: 0; transition: opacity var(--motion-fast) ease;
+}
+.search-input::placeholder { color: var(--muted-foreground); }
+.search-dock.open .search-input { opacity: 1; transition-delay: var(--motion-fast); }
+.search-input::-webkit-search-cancel-button { display: none; } /* Esc closes the search instead */
+
+.search-results {
+  position: absolute; bottom: calc(100% + 8px); left: 0; right: 0; max-height: 60vh; transform-origin: bottom center;
+  display: flex; flex-direction: column; overflow: hidden; background: var(--popover); color: var(--popover-foreground); border: 1px solid var(--border); border-radius: calc(var(--radius) + 2px);
+  box-shadow: 0 10px 30px color-mix(in srgb, var(--foreground) 15%, transparent);
+}
+.search-dock.narrow .search-results { max-height: 55vh; }
+/* (what's found scrolls, with give and tabcat's slim bar: ui/scrolls.tsx) */
+.search-scroll { flex: 0 1 auto; }
+.search-in { padding: 6px; }
+.search-results h4 { margin: 8px 10px 4px; font-size: 11px; font-weight: 600; color: var(--muted-foreground); }
+.search-empty { margin: 0; padding: 14px 10px; text-align: center; color: var(--muted-foreground); }
+.search-foot { padding: 6px 10px 2px; border-top: 1px solid var(--border); margin-top: 6px; font-size: 12px; color: var(--muted-foreground); }
+.search-hit { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: calc(var(--radius) - 3px); cursor: pointer; }
+.search-hit.active { background: var(--accent); }
+.search-icon { flex: none; display: inline-grid; place-items: center; width: 16px; height: 16px; font-size: 14px; line-height: 1; }
+.search-icon .sym-letter { width: 16px; height: 16px; font-size: 10px; border-radius: 4px; }
+.search-icon .sym-logo .logo { width: 16px; height: 16px; }
+.search-icon .sym-icon { color: var(--icon); display: inline-grid; }
+.search-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.search-text > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.search-text .name { font-size: 13.5px; }
+.search-text .path { color: var(--muted-foreground); font-size: 11.5px; }
+/* what a search matched: in tabcat's colour (letters matched apart from each other would read as patches with a background) */
+.search-results mark { background: none; color: var(--primary); font-weight: 600; }
+
+/* a card or row revealed: corecat's flash (a ring in tabcat's colour that fades), a row's with its rounded corners */
+.item.corecat-flash { border-radius: calc(var(--radius) - 4px); }

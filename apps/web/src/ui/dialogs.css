@@ -1,0 +1,125 @@
+/* Settings, About, Help, Recently deleted, the export / import picker and the tour, as 1.x laid them out (its app.css), in corecat's
+   colours. Text sizes follow the text size setting (--fs, ui/look.ts). */
+
+.tc-dialog { font-size: calc(13px * var(--fs, 1)); gap: 14px; }
+.tc-dialog [data-slot=dialog-title] { font-size: calc(16px * var(--fs, 1)); }
+.logo-title { display: flex; align-items: center; gap: 8px; }
+.title-logo { width: 22px; height: 22px; flex: none; }
+.tc-dialog .muted { color: var(--muted-foreground); }
+.tc-dialog .small { font-size: calc(11.5px * var(--fs, 1)); }
+.tc-dialog kbd { border: 1px solid var(--border); border-radius: 4px; padding: 0 4px; font: inherit; font-size: calc(11px * var(--fs, 1)); background: var(--muted); white-space: nowrap; }
+.tc-dialog a:not([data-slot]) { color: var(--primary); text-decoration: underline; text-underline-offset: 2px; }
+
+/* ---------- Settings ---------- */
+.settings-body { display: flex; flex-direction: column; }
+.settings-body fieldset { border: 1px solid var(--border); border-radius: 8px; margin: 0 0 14px; padding: 6px 10px 10px; min-width: 0; }
+.settings-body legend { font-size: calc(11px * var(--fs, 1)); color: var(--muted-foreground); padding: 0 2px; }
+.field { display: flex; flex-direction: column; gap: 6px; margin: 6px 0 10px; }
+.field-label, .setting-name { font-weight: 600; }
+.field-select { width: 100%; justify-content: space-between; height: 32px; font-size: inherit; font-weight: 400; }
+.setting-row { display: flex; align-items: center; gap: 12px; min-height: 40px; }
+.setting-name { min-width: 52px; }
+.theme-opts, .motion-opts { height: 32px; }
+.theme-opts [role=radio], .motion-opts [role=radio] { width: 40px; }
+.check { display: flex; align-items: center; gap: 8px; font-weight: 600; padding: 5px 0; cursor: pointer; width: fit-content; }
+.fs-field { margin: 8px 0 10px; }
+.fs-field .field-label { display: block; margin-bottom: 8px; }
+.fs-slider { display: flex; align-items: center; gap: 12px; padding: 4px 2px; }
+.fs-a { flex: none; color: var(--muted-foreground); font-weight: 600; font-size: 12px; line-height: 1; }
+.fs-a.big { font-size: 19px; }
+.fs-sample { margin: 8px 0 0; padding: 8px 10px; border-radius: 8px; background: var(--muted); transition: font-size var(--motion-fast) ease-out; }
+.data-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin: 8px 0 6px; }
+.data-row + .data-row { margin-top: 0; }
+.data-row.one { grid-template-columns: 1fr; }
+.data-row [data-slot=button] { white-space: normal; height: auto; min-height: 36px; }
+.keys-line { line-height: 1.9; margin: 4px 0; }
+.shortcut-missing { display: flex; align-items: center; gap: 10px; margin: 6px 0 2px; padding: 8px 10px; border-radius: 8px; color: var(--destructive); background: color-mix(in srgb, var(--destructive) 8%, transparent); }
+.shortcut-missing span { flex: 1; }
+/* (a long list of groups: it scrolls, as tall as there's room for, with no browser scrollbar (as tabcat's dialogs: scrolls.css). A slim bar
+   of tabcat's own on it would need corecat's ChoiceMenu to scroll in a ScrollArea) */
+[data-radix-menu-content]:is([aria-label="Default group"], [aria-label="기본 그룹"]) { max-height: min(60vh, var(--radix-dropdown-menu-content-available-height)); overflow-y: auto; scrollbar-width: none; }
+
+/* ---------- About ---------- */
+.info-list { display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; margin: 0; }
+.info-list dt { color: var(--muted-foreground); }
+.info-list dd { margin: 0; overflow-wrap: anywhere; }
+.info-foot { align-items: center; }
+.info-legal { margin-right: auto; color: var(--muted-foreground); font-size: calc(11.5px * var(--fs, 1)); }
+
+/* ---------- Help ---------- */
+.help-head { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 8px; }
+.help-head .logo-title { margin-right: auto; }
+.help-tools { display: flex; gap: 8px; flex-wrap: wrap; }
+.guide section + section { margin-top: 14px; }
+.guide h4 { margin: 0 0 4px; font-weight: 600; }
+.guide p, .guide ul { margin: 0; }
+.guide ul { padding-left: 18px; list-style: disc; }
+.guide li + li { margin-top: 3px; }
+.guide code { font-size: .95em; }
+.guide .keys { border-collapse: collapse; }
+.guide .keys td { padding: 3px 14px 3px 0; vertical-align: top; }
+
+/* ---------- Recently deleted ---------- */
+.trash-note { font-size: calc(11.5px * var(--fs, 1)); }
+#trash-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+#trash-list:empty { display: none; }
+.trash-row { display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 8px; border-radius: 8px; overflow: hidden; }
+@media (hover: hover) { :root:not([data-touch]) .trash-row:hover { background: var(--accent); } }
+.trash-sym { flex: none; width: 18px; height: 18px; display: inline-grid; place-items: center; font-size: 15px; }
+.trash-sym .fav { width: 16px; height: 16px; }
+.trash-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.trash-name, .trash-where { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.trash-where { font-size: calc(12px * var(--fs, 1)); color: var(--muted-foreground); }
+.trash-none { margin: 0; }
+.trash-foot { flex-direction: row; align-items: center; }
+.trash-foot .menu-gap { flex: 1; }
+.trash-clear { color: var(--destructive); transition: opacity var(--motion-base) ease, visibility var(--motion-base); }
+.trash-clear.gone { opacity: 0; visibility: hidden; }
+
+/* ---------- the export / import picker ---------- */
+.picker-tools { display: flex; gap: 6px; align-items: center; }
+#picker-tree, #picker-tree ul { list-style: none; margin: 0; padding: 0; }
+.picker-scroll { max-height: 50vh; border: 1px solid var(--border); border-radius: 8px; }
+#picker-tree { padding: 4px; }
+.pick-row { display: flex; align-items: center; gap: 6px; padding: 3px 4px; border-radius: 5px; }
+@media (hover: hover) { :root:not([data-touch]) .pick-row:hover { background: var(--accent); } }
+.pick-row label { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0; cursor: pointer; }
+.pick-row .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pick-row .count { color: var(--muted-foreground); font-size: calc(11px * var(--fs, 1)); }
+.pick-row .twisty { width: 20px; height: 20px; }
+.pick-row .twisty-icon { transition: rotate var(--motion-fast) ease-out; }
+.pick-row .twisty-icon.shut { rotate: -90deg; }
+.pick-row .twisty-gap { width: 20px; flex: none; }
+.pick-sym { display: inline-grid; place-items: center; min-width: 16px; }
+.pick-sym .sym-letter { width: 16px; height: 16px; border-radius: 4px; font-size: 10px; }
+
+/* ---------- the tour: the page dimmed (the spot's shadow) but for the part a step is about; the spot and the card glide ---------- */
+#tour { position: fixed; inset: 0; z-index: 60; }
+.tour-spot { position: fixed; border-radius: 12px; pointer-events: none; box-shadow: 0 0 0 200vmax rgb(0 0 0 / .5); }
+.tour-card {
+  position: fixed; width: min(340px, calc(100vw - 32px)); padding: 18px 18px 14px; border: 1px solid var(--border); border-radius: 14px; overflow: hidden;
+  background: var(--popover); color: var(--popover-foreground); box-shadow: 0 10px 30px rgb(0 0 0 / .18); font-size: calc(13px * var(--fs, 1));
+}
+.tour-frame { position: relative; overflow: hidden; }
+.tour-body h4 { margin: 0 0 6px; font-size: calc(16px * var(--fs, 1)); font-weight: 600; }
+.tour-body { padding-bottom: 14px; }
+.tour-body p { margin: 0; line-height: 1.55; }
+.tour-logo { width: 1.25em; height: 1.25em; vertical-align: -.25em; margin-left: 1px; }
+.tour-icon { display: inline-grid; place-items: center; vertical-align: -.2em; margin: 0 1px; color: var(--muted-foreground); }
+.tour-icon svg { width: 15px; height: 15px; }
+.tour-key { margin-left: 2px; padding: 0 5px; border: 1px solid var(--border); border-radius: 4px; color: var(--muted-foreground); font: inherit; font-size: calc(11px * var(--fs, 1)); white-space: nowrap; }
+.tour-actions { display: flex; align-items: center; gap: 6px; }
+.tour-actions .grow { flex: 1; }
+.tour-progress { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: color-mix(in srgb, var(--primary) 16%, transparent); }
+.tour-progress span { display: block; height: 100%; background: var(--primary); transition: width var(--motion-base) var(--ease-out-soft); }
+@media (max-width: 767px) { .data-row { grid-template-columns: 1fr; } }
+.setting-row .grow { flex: 1; }
+
+/* A dialog left by following one of its links (About): gone at once, not faded out */
+:root[data-going-at] :is([data-slot=dialog-content], [data-slot=dialog-overlay]) { animation: none !important; }
+
+/* The editor goes as 1.x's dialogs went (its app.js, the dialogs' close): quickly, speeding away, shrinking a little (corecat's .95) as it
+   fades, what's behind it lightening back alongside. (Its opening is corecat's.) Still: at once (--motion-fast is 0 then). */
+#editor[data-state=closed], [data-slot=dialog-overlay][data-state=closed]:has(+ #editor) {
+  animation-duration: calc(var(--motion-fast) * .75); animation-timing-function: cubic-bezier(.4, 0, 1, 1);
+}

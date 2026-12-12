@@ -1,0 +1,19 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>tabcat (stand-in)</title></head>
+<body>
+<p>The dashboard's stand-in: it talks to the extension as tabcat's dashboard does.</p>
+<script>
+  // window.ext(cmd, args) -> the extension's answer; window.events: what it told ({ event, data })
+  const port = chrome.runtime.connect('__EXT__')
+  const waiting = new Map()
+  let n = 0
+  window.events = []
+  port.onMessage.addListener((m) => {
+    if ('re' in m) { const w = waiting.get(m.re); waiting.delete(m.re); if (w) ('error' in m ? w[1](new Error(m.error)) : w[0](m.result)) }
+    else window.events.push(m)
+  })
+  port.onDisconnect.addListener(() => { window.connected = false })
+  window.ext = (cmd, args) => new Promise((ok, no) => { const id = ++n; waiting.set(id, [ok, no]); port.postMessage({ id, cmd, args }) })
+  window.ext('hello').then((h) => { window.hello = h; window.connected = true })
+</script>
+</body></html>
