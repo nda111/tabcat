@@ -62,7 +62,8 @@ wheels = [
 
 [[package]]
 name = "corecat-server"
-source = { editable = "../corecat/server" }
+version = "1.0.1"
+source = { url = "https://github.com/nda111/corecat/releases/download/v1.0.1/corecat_server-1.0.1-py3-none-any.whl" }
 dependencies = [
     { name = "fastapi" },
     { name = "packaging" },
@@ -71,6 +72,9 @@ dependencies = [
     { name = "uvicorn" },
     { name = "websockets" },
     { name = "zeroconf" },
+]
+wheels = [
+    { url = "https://github.com/nda111/corecat/releases/download/v1.0.1/corecat_server-1.0.1-py3-none-any.whl", hash = "sha256:2e237fb04a608ded375bc483a2520e52416ca138921a82948ada9059a671870a" },
 ]
 
 [package.metadata]
@@ -82,12 +86,6 @@ requires-dist = [
     { name = "uvicorn", specifier = ">=0.27" },
     { name = "websockets", specifier = ">=13" },
     { name = "zeroconf", specifier = ">=0.131" },
-]
-
-[package.metadata.requires-dev]
-dev = [
-    { name = "httpx" },
-    { name = "pyflakes" },
 ]
 
 [[package]]
@@ -540,7 +538,7 @@ dev = [
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "corecat-server", editable = "../corecat/server" },
+    { name = "corecat-server", url = "https://github.com/nda111/corecat/releases/download/v1.0.1/corecat_server-1.0.1-py3-none-any.whl" },
     { name = "httpx" },
     { name = "nodejs-wheel", specifier = ">=24,<25" },
     { name = "playwright" },
@@ -556,7 +554,7 @@ dependencies = [
 ]
 
 [package.metadata]
-requires-dist = [{ name = "corecat-server", editable = "../corecat/server" }]
+requires-dist = [{ name = "corecat-server", url = "https://github.com/nda111/corecat/releases/download/v1.0.1/corecat_server-1.0.1-py3-none-any.whl" }]
 
 [[package]]
 name = "typing-extensions"

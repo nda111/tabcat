@@ -4,7 +4,7 @@
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
 
-const SRC = fileURLToPath(new URL('../../../../corecat/client/src/', import.meta.url))
+const SRC = fileURLToPath(new URL('../../../node_modules/@corecat/client/src/', import.meta.url)) // (corecat's release, as installed)
 const LOCAL = '\0tabcat-test-apps'
 
 export default defineConfig({

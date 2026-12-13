@@ -1,6 +1,6 @@
 {
   "name": "@tabcat/web",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "license": "AGPL-3.0-only",
   "private": true,
   "type": "module",
@@ -11,8 +11,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@corecat/client": "file:../../../corecat/client",
-    "@corecat/ui": "file:../../../corecat/ui",
+    "@corecat/client": "https://github.com/nda111/corecat/releases/download/v1.0.1/corecat-client-1.0.1.tgz",
+    "@corecat/ui": "https://github.com/nda111/corecat/releases/download/v1.0.1/corecat-ui-1.0.1.tgz",
     "cn": "^0.5.2",
     "emojibase-data": "^16.0.3",
     "lucide-react": "^1.88.0",

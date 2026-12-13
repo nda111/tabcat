@@ -4,6 +4,15 @@ What changed in each release of tabcat. From 2.0, the dashboard, the extension a
 together; before it, these are the extension's (the 1.x server's: [server/CHANGELOG.md](https://github.com/nda111/tabcat/blob/dfac348/server/CHANGELOG.md)). The full
 notes, with how to install and update, are on [GitHub Releases](https://github.com/nda111/tabcat/releases).
 
+## 2.0.1 (2026-12-13)
+
+**The server plugin**
+
+- It asks for corecat's server 1.x (`corecat-server>=1,<2`), the range it was made for, so a server can't put it beside a
+  corecat it doesn't work with.
+- Built on corecat 1.0.1, from its release files. A server's admin page now updates to a release's own tested set of
+  packages, also for a server installed by hubcat's installers.
+
 ## 2.0.0 (2026-12-13)
 
 tabcat made again on the CSW Studio apps' shared core ([corecat](https://github.com/nda111/corecat)), with the same

@@ -139,9 +139,13 @@ nowhere else. Opened at a server's own site, the dashboard keeps it in that addr
 
 ## Working on it
 
-corecat's and hubcat's folders sit beside this one (`../corecat`, `../hubcat`): the dashboard, the extension and the
-plugin take corecat's from there while 2.0 is made. Python is managed with [uv](https://docs.astral.sh/uv/);
-`uv sync` here puts Node.js, npm, Playwright, corecat's server and the plugin (editable) in `.venv`.
+The dashboard, the extension and the plugin take corecat from its [release files](https://github.com/nda111/corecat/releases)
+(the URLs in `apps/*/package.json` and `pyproject.toml`; moving to a new corecat means changing the version in each, and
+`CORECAT_REF` in `.github/workflows/release.yml`). The plugin's tests also run corecat's own server tests, from corecat's
+folder beside this one (`../corecat`, at the same release). To try corecat's unreleased work, point at that folder
+locally (`npm i ../../../corecat/ui` in an app) and put the release URL back before committing.
+Python is managed with [uv](https://docs.astral.sh/uv/); `uv sync` here puts Node.js, npm, Playwright, corecat's server
+and the plugin (editable) in `.venv`.
 
 ```sh
 uv sync && export PATH=$PWD/.venv/bin:$PATH && npm install

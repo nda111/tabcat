@@ -2,8 +2,10 @@ name: Release
 
 # tabcat's release files: the extension's store zip and the server plugin's wheel (tabcat-server, with the dashboard's build in it, for
 # a server's own site). Run by hand: built and tested only (publish left off). A vX.Y.Z tag pushed: both on the tag's GitHub release,
-# its notes the version's section of CHANGELOG.md. hubcat's own release takes the plugin's wheel from here.
-# corecat is checked out beside tabcat, as on a developer's computer, at the release tabcat was made with (CORECAT_REF).
+# its notes the version's section of CHANGELOG.md. hubcat bundles the plugin and its release puts this wheel on PyPI: after a release,
+# write hubcat a task to move its tabcat-server pin (tabcat's .claude/tasks/45_hubcat_bundles_and_pypi.md).
+# corecat comes from its release files (the URLs in package.json and pyproject.toml); its repository is checked out beside tabcat at that
+# same release (CORECAT_REF: move it with the URLs) only for its server tests, which the plugin's tests run (tests/plugin/corecat_tests.py).
 on:
   push:
     tags: ['v*']
@@ -18,7 +20,7 @@ permissions:
   contents: write
 
 env:
-  CORECAT_REF: v1.0.0
+  CORECAT_REF: v1.0.1
 
 jobs:
   release:
@@ -39,9 +41,10 @@ jobs:
         with:
           node-version: 24
       - name: Install
+        working-directory: tabcat
         run: |
-          (cd corecat && npm ci)
-          (cd tabcat && npm ci)
+          npm ci
+          uv sync --frozen
       - name: Version (the repository's package.json)
         id: version
         run: echo "version=$(node -p "require('./tabcat/package.json').version")" >> "$GITHUB_OUTPUT"
@@ -58,7 +61,7 @@ jobs:
           cp apps/extension/.output/tabcat-${{ steps.version.outputs.version }}-chrome.zip "tabcat-extension-${{ steps.version.outputs.version }}.zip"
       - name: The plugin, tested with corecat's server tests
         working-directory: tabcat
-        run: uv run --no-default-groups --with ../corecat/server --with ./apps/plugin --with httpx --with pytest python tests/plugin/corecat_tests.py
+        run: uv run --frozen python tests/plugin/corecat_tests.py
       - name: The plugin's wheel
         working-directory: tabcat
         run: uv build --wheel apps/plugin -o dist
