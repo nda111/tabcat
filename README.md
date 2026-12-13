@@ -35,7 +35,8 @@ It has three parts:
   dashboard up with a shortcut, and saves the tab you're on from its toolbar button or the right-click menu. It keeps
   none of your data.
 - **The server plugin** (`apps/plugin`, `tabcat-server`): tabcat's part of [hubcat](https://github.com/nda111/hubcat)'s
-  server, for when you want your board in every browser. You don't need it to use tabcat.
+  server, for when you want your board in every browser. You don't need it to use tabcat, and you don't install it on
+  its own: hubcat server comes with it. To run a server, go to [hubcat](https://github.com/nda111/hubcat#getting-started).
 
 It's one of the CSW Studio family: [pdfcat](https://github.com/nda111/pdfcat) reads and edits PDFs,
 [bibcat](https://github.com/nda111/bibcat) keeps your papers, and [hubcat](https://github.com/nda111/hubcat) is the
@@ -83,7 +84,9 @@ tabs, in every dashboard open in the browser; closed tabs come back where they w
 ## Your own server
 
 When you want the same board in every browser, run **hubcat server** on a computer of yours: one server for all the
-CSW Studio apps, with tabcat's plugin in it. See [hubcat](https://github.com/nda111/hubcat#getting-started).
+CSW Studio apps, with tabcat's plugin in it. See [hubcat](https://github.com/nda111/hubcat#getting-started): that's
+where to start. The plugin's wheel on tabcat's [releases](https://github.com/nda111/tabcat/releases) is what hubcat's
+release is built with, not something to install by hand.
 
 Then, in the dashboard, open **Account** in the sidebar and connect: the connection is made through the hub at
 [hubcat.ghyeok.com](https://hubcat.ghyeok.com/), once for every app in that browser. tabcat's pages are still opened at

@@ -1,0 +1,85 @@
+name: Release
+
+# tabcat's release files: the extension's store zip and the server plugin's wheel (tabcat-server, with the dashboard's build in it, for
+# a server's own site). Run by hand: built and tested only (publish left off). A vX.Y.Z tag pushed: both on the tag's GitHub release,
+# its notes the version's section of CHANGELOG.md. hubcat's own release takes the plugin's wheel from here.
+# corecat is checked out beside tabcat, as on a developer's computer, at the release tabcat was made with (CORECAT_REF).
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Publish (the files on the tag release)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+env:
+  CORECAT_REF: v1.0.0
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      PUBLISH: ${{ startsWith(github.ref, 'refs/tags/v') || inputs.publish == true }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: tabcat
+      - uses: actions/checkout@v4
+        with:
+          repository: nda111/corecat
+          ref: ${{ env.CORECAT_REF }}
+          path: corecat
+      - uses: astral-sh/setup-uv@v6
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install
+        run: |
+          (cd corecat && npm ci)
+          (cd tabcat && npm ci)
+      - name: Version (the repository's package.json)
+        id: version
+        run: echo "version=$(node -p "require('./tabcat/package.json').version")" >> "$GITHUB_OUTPUT"
+      - name: The dashboard, built (for the plugin's wheel)
+        working-directory: tabcat
+        run: |
+          npm run typecheck -w @tabcat/web
+          npm run build -w @tabcat/web
+      - name: The extension's store zip
+        working-directory: tabcat
+        run: |
+          npm run typecheck -w @tabcat/extension
+          npm run zip -w @tabcat/extension
+          cp apps/extension/.output/tabcat-${{ steps.version.outputs.version }}-chrome.zip "tabcat-extension-${{ steps.version.outputs.version }}.zip"
+      - name: The plugin, tested with corecat's server tests
+        working-directory: tabcat
+        run: uv run --no-default-groups --with ../corecat/server --with ./apps/plugin --with httpx --with pytest python tests/plugin/corecat_tests.py
+      - name: The plugin's wheel
+        working-directory: tabcat
+        run: uv build --wheel apps/plugin -o dist
+      - name: The release's notes (CHANGELOG.md's section for this version)
+        working-directory: tabcat
+        run: |
+          v='${{ steps.version.outputs.version }}'
+          awk -v v="$v" '$0 ~ "^## "v"( |$)" {on=1; next} /^## / && on {exit} on' CHANGELOG.md > notes.md
+          test -s notes.md
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tabcat-${{ steps.version.outputs.version }}
+          path: |
+            tabcat/tabcat-extension-*.zip
+            tabcat/dist/*.whl
+            tabcat/notes.md
+      - name: On the tag's release
+        if: env.PUBLISH == 'true' && startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        working-directory: tabcat
+        run: |
+          gh release upload "${GITHUB_REF_NAME}" tabcat-extension-*.zip dist/*.whl --clobber \
+            || gh release create "${GITHUB_REF_NAME}" tabcat-extension-*.zip dist/*.whl --title "tabcat ${GITHUB_REF_NAME}" --notes-file notes.md

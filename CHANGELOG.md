@@ -4,7 +4,7 @@ What changed in each release of tabcat. From 2.0, the dashboard, the extension a
 together; before it, these are the extension's (the 1.x server's: [server/CHANGELOG.md](https://github.com/nda111/tabcat/blob/dfac348/server/CHANGELOG.md)). The full
 notes, with how to install and update, are on [GitHub Releases](https://github.com/nda111/tabcat/releases).
 
-## 2.0.0 (unreleased)
+## 2.0.0 (2026-12-13)
 
 tabcat made again on the CSW Studio apps' shared core ([corecat](https://github.com/nda111/corecat)), with the same
 board, the same data and the same layout. Update the extension and open the dashboard once: your groups come along.
