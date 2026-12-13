@@ -1,7 +1,7 @@
 """The board's motion, as 1.x's (16_v2_motion_account.md section 2, 20_v2_motion_result.md): links put in another order glide to their
 places, a group or folder folded shrinks (unfolded: grows), a link taken out shrinks away, a group to another column glides there,
-another category fades in over the last, and the search dock springs open. The sidebar folds to a rail of its icons, gliding
-(18_v2_sidebar_rail.md); on a phone the drawer follows the finger and the system's Back closes only what's over the board
+another category fades in over the last, and the search dock springs open. The sidebar folds to a rail of its icons as 1.x's, its
+rows gliding (18_v2_sidebar_rail.md, corecat's lib/fold); on a phone the drawer follows the finger and the system's Back closes only what's over the board
 (17_v2_drawer_back.md). Each is seen in the first frames after it: something
 moved by a transform, or a height between where it was and where it goes. On a computer, and on a phone (390px, a touch screen: a
 browser context of its own, without the extension, its data put in the dashboard's database)."""
@@ -111,28 +111,65 @@ def checks(d, where, tap):
 
 
 
+FRAMES = """([sel, ms]) => { window.__f = new Promise((ok) => {
+  // (each frame for a while: each of `sel`'s first elements' box, its translate (a glide) and opacity)
+  const out = [], t0 = performance.now()
+  const f = () => {
+    out.push(sel.map((s) => { const e = document.querySelector(s); if (!e || !e.getClientRects().length) return null
+      const r = e.getBoundingClientRect(), c = getComputedStyle(e); return { x: r.x, y: r.y, w: r.width, tr: c.translate === 'none' ? '' : c.translate, o: +c.opacity } }))
+    if (performance.now() - t0 < ms) requestAnimationFrame(f); else ok(out)
+  }
+  requestAnimationFrame(f)
+}) }"""
+
+
+def frames(d, sel, act, ms=700):
+    """Each frame after `act`: for each selector, its first element's box, translate and opacity (None: not shown)"""
+    d.evaluate(FRAMES, [sel, ms])
+    act()
+    return d.evaluate('window.__f')
+
+
 def rail(d):
-    """A computer: the sidebar folds to a 56px rail, gliding, its icons where they were; a workspace's tooltip beside it; opened again"""
+    """A computer: the sidebar folds to a 56px rail as 1.x's (18_v2_sidebar_rail.md, corecat's lib/fold): its words fade at once as it starts to
+    narrow, then its rows, square now, glide up to where the rail has them (the Workspaces heading gone), the panel button gliding onto
+    the logo, fading; every icon where it was across; a + at the list's end; a workspace's tooltip beside it; opened again, the rows
+    gliding back, the heading surfacing"""
     icon = lambda: d.locator('.ws-item[data-id="Home"] .sym-slot').bounding_box()
     before = icon()
-    seen = watch(d, '.corecat-rail', 'width', lambda: d.click('#sidebar .panel-toggle'))
-    check(between(seen), f'the sidebar folds, gliding ({[round(x) for x in seen[:12]]})')
-    check(abs(seen[-1] - 56) <= 1, f'to a 56px rail ({seen[-1]})')
+    sel = ['#ws-panel', '.ws-item[data-id="Home"]', '.ws-item[data-id="Home"] .name', '#sidebar .brand .panel-toggle', '.side-title']
+    seen = frames(d, sel, lambda: d.click('#sidebar .panel-toggle'))
+    widths = [f[0]['w'] for f in seen]
+    check(between(widths), f'the sidebar folds, gliding ({[round(x) for x in widths[:12]]})')
+    check(abs(widths[-1] - 56) <= 1, f'to a 56px rail ({widths[-1]})')
+    names = [f[2]['o'] for f in seen if f[2]]
+    check(names and min(names) < 1 and len(names) < 8, f"its names fade at once as it starts to narrow, then they're gone ({[round(o, 2) for o in names]})")
+    rows = [f[1] for f in seen]
+    check(any(r['tr'] for r in rows) and rows[-1]['w'] == 36 and rows[-1]['y'] < rows[0]['y'] - 30 and any(rows[-1]['y'] + 2 < r['y'] < rows[0]['y'] - 2 for r in rows if r['w'] == 36),
+          f"its rows, square, glide up to the rail's places (no heading above them) ({[round(r['y']) for r in rows[:14]]})")
+    tog = [f[3] for f in seen]
+    check(tog[-1]['x'] < 15 and any(15 < t['x'] < 150 and 0 < t['o'] < 1 for t in tog) and tog[-1]['o'] == 0, f"the panel button glides onto the logo, fading ({[(round(t['x']), round(t['o'], 2)) for t in tog[:14]]})")
+    check(seen[-1][4] is None, 'the Workspaces heading gone')
     after = icon()
     check(abs((before['x'] + before['width'] / 2) - (after['x'] + after['width'] / 2)) <= 1, f"its icons where they were ({before['x']}, {after['x']})")
-    check(d.locator('.ws-item[data-id="Home"] .name').evaluate('e => getComputedStyle(e).opacity') == '0', 'the names gone')
+    check(d.locator('.ws-item[data-id="Home"] .name').evaluate('e => getComputedStyle(e).display') == 'none', 'the names gone')
+    check(d.locator('#ws-list .rail-add').is_visible() and d.locator('#ws-list .rail-add').bounding_box()['width'] == 36, 'a + at the list\'s end')
     d.mouse.move(700, 790); d.wait_for_timeout(400)
     d.hover('.ws-item[data-id="Home"]')
     ok = until(lambda: d.evaluate("!!document.querySelector('[data-tooltip]')?.matches(':popover-open')"), 1.5)
-    tip, r = d.locator('[data-tooltip]').bounding_box(), d.locator('.corecat-rail').bounding_box()
+    tip, r = d.locator('[data-tooltip]').bounding_box(), d.locator('#ws-panel').bounding_box()
     check(ok and d.inner_text('[data-tooltip]').startswith('Home') and abs(tip['x'] - (r['x'] + r['width'] + 6)) <= 2, f"a workspace's tooltip: its name, beside the rail ({tip}, {r})")
-    seen = watch(d, '.corecat-rail', 'width', lambda: d.click('.rail-open'))
-    check(between(seen) and seen[-1] > 200, f'opened again by the logo, gliding ({[round(x) for x in seen[:12]]})')
+    seen = frames(d, sel, lambda: d.click('.rail-open'))
+    widths, rows = [f[0]['w'] for f in seen], [f[1] for f in seen]
+    check(between(widths) and widths[-1] > 200, f'opened again by the logo, gliding ({[round(x) for x in widths[:12]]})')
+    check(any(r['tr'] for r in rows) and any(rows[0]['y'] + 2 < r['y'] < rows[-1]['y'] - 2 for r in rows), f"its rows glide back down ({[round(r['y']) for r in rows[:14]]})")
+    heads = [f[4]['o'] for f in seen if f[4]]
+    check(heads and heads[0] < .5 and heads[-1] == 1, f'the heading surfaces ({[round(o, 2) for o in heads[:10]]})')
     d.hover('.rail-shut'); d.wait_for_timeout(900)
     check(not d.evaluate("!!document.querySelector('[data-tooltip]')?.matches(':popover-open')") and d.get_attribute('.rail-shut', 'title') is None, 'no tooltip on the logo')
-    seen = watch(d, '.corecat-rail', 'width', lambda: d.click('.rail-shut'))
+    seen = watch(d, '#ws-panel', 'width', lambda: d.click('.rail-shut'))
     check(between(seen) and abs(seen[-1] - 56) <= 1, f'open, the logo folds it too ({[round(x) for x in seen[:12]]})')
-    d.click('.rail-open'); until(lambda: d.locator('.corecat-rail').bounding_box()['width'] > 200)
+    d.click('.rail-open'); until(lambda: d.locator('#ws-panel').bounding_box()['width'] > 200)
 
 
 def drawer(d):

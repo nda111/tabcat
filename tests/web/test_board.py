@@ -45,7 +45,7 @@ with sync_playwright() as p:
     d.set_viewport_size({'width': 390, 'height': 844})
     d.click('.cat-tab:has-text("Papers")')
     check(until(lambda: len(cols()) == 1 and cols()[0] == ['Vision', 'Language', 'Tools', 'Later']), f'a phone: one column, in board order ({cols()})')
-    check(d.locator('.corecat-rail').count() == 0 and d.locator('[data-drawer]').count() == 0, 'the sidebar out of the way')
+    check(d.locator('#ws-panel').count() == 0 and d.locator('[data-drawer]').count() == 0, 'the sidebar out of the way')
     d.click('[aria-label="Menu"]')
     check(until(lambda: d.locator('[data-drawer] #sidebar').is_visible()), 'the menu: the workspaces slide in')
     d.click('[data-drawer] .ws-item:has-text("Home")')

@@ -1,6 +1,7 @@
 // The left panel: tabcat, the workspaces (each with how many links), and the way to the trash, help, about and settings. On a
-// computer it folds to a rail of its icons (App: corecat's Rail, 18_v2_sidebar_rail.md): `folded`, each says what it is beside the rail
-// (data-tip-at="side"), and tabcat's logo opens it again; on a phone it's in the drawer.
+// computer it folds to a rail of its icons as 1.x's did (App, corecat's <Rail>; 18_v2_sidebar_rail.md): `folded`, its rows square, each says
+// what it is beside the rail (data-tip-at="side"), a + at the workspaces' end, and tabcat's logo opens it again; on a phone it's in the
+// drawer.
 // The workspaces are a list (corecat lib/list): a click opens one, Ctrl/Shift pick; dragged, they're carried themselves, the others
 // making room. Those shared with this account by others are a list of their own, below a line.
 import { HelpCircle, Info, PanelLeft, Plus, Settings, Trash2, Users } from 'lucide-react'
@@ -26,6 +27,10 @@ import { AccountButton } from './Account'
 import { InstallButton } from './install'
 import { MailButton, received, sw, useOwnerOf } from './Sharing'
 import { Scrolls } from './scrolls'
+import { foldingNow } from '@corecat/ui/lib/fold'
+
+/** What glides as the sidebar folds to its rail and opens again (corecat's <Rail>; 1.x's PANEL_FLIP) */
+export const SIDEBAR_FLIP = '.brand-logo > *, .brand .panel-toggle, .ws-item, .ws-split, .side-btn' // (the logo itself: its button grows in the rail)
 
 const linksIn = (w: Workspace) => counts([w]).link
 
@@ -46,7 +51,7 @@ function WsItem({ id, fresh, moving, children, ...rest }: { id: string; fresh: b
   const here = useIsPresent()
   return (
     <motion.li {...(rest as object)} {...(here ? {} : LEAVING)} data-id={id}
-      layout="position" transition={{ layout: moving ? { duration: 0 } : transitions.move }} initial={fresh && !moving ? { opacity: 0, scale: 0.85 } : false}
+      layout="position" transition={{ layout: moving || foldingNow() ? { duration: 0 } : transitions.move }} initial={fresh && !moving ? { opacity: 0, scale: 0.85 } : false}
       animate={{ opacity: 1, scale: 1, transition: transitions.base }} exit={{ opacity: 0, scale: 0.96, transition: transitions.fast }}>
       {children}
     </motion.li>
@@ -112,24 +117,27 @@ export function Sidebar({ workspaces, active, onPick, onClose, onOpen, folded = 
   return (
     <nav id="sidebar" className={onOpen ? undefined : 'side-panel'} aria-label={t('workspaces')} data-tip-side={onOpen ? undefined : ''} /* (in the rail: beside the rail) */>
       <div className="brand">
-        {/* (folded: the logo opens it, its icon showing as the pointer comes, 1.x's; open: it folds it. No tooltip on it) */}
+        {/* (folded: the logo opens it, the panel button showing over it as the pointer comes, 1.x's; open: it folds it. No tooltip on it) */}
         {folded
           ? <button type="button" className="brand-logo rail-open" aria-label={t('expandSidebar')} data-no-tip="" onClick={onOpen}>
-              <Logo className="size-[22px] rail-logo" /><PanelLeft className="size-[18px] rail-ico" /></button>
+              <Logo className="size-[22px] rail-logo" /></button>
           : onOpen
             // (open beside the board: the logo folds it too)
             ? <button type="button" className="brand-logo rail-shut" aria-label={t('collapseSidebar')} data-no-tip="" onClick={onClose}><Logo className="size-[22px]" /></button>
             : <span className="brand-logo"><Logo className="size-[22px]" /></span>}
-        <span className="brand-name" data-rail-label="">tabcat</span>
-        <button type="button" className="panel-toggle" data-rail-label="" aria-label={t('collapseSidebar')} onClick={onClose}><PanelLeft className="size-[18px]" /></button>
+        <span className="brand-name">tabcat</span>
+        {/* (folded: unseen over the logo, shown there as the pointer comes to it; it glides there as the panel folds, fading) */}
+        <button type="button" className="panel-toggle" aria-label={t('collapseSidebar')} aria-hidden={folded || undefined} tabIndex={folded ? -1 : undefined} onClick={onClose}><PanelLeft className="size-[18px]" /></button>
       </div>
       <div className="side-title" data-rail-label=""><span>{t('workspaces')}</span><button type="button" className="ws-add" aria-label={t('newWorkspace')} onClick={add}><Plus className="size-4" /></button></div>
       {/* (the workspaces, and what's below them on a short window, scroll with give and tabcat's slim bar: ui/scrolls.tsx, 1.x's) */}
       <Scrolls className="ws-list-scroll"><div id="ws-list" onPointerDown={boxWorkspaces}>
         {list('mine', mine)}
         {/* (the line goes with the last shared workspace, at once) */}
-        {theirs.length > 0 && <motion.div layout="position" transition={{ layout: transitions.move }} className="ws-split" title={sw('sharedWithYou')} data-tip-at="side"><Users className="size-[13px]" /><span className="label" data-rail-label="">{sw('shared')}</span></motion.div>}
+        {theirs.length > 0 && <motion.div layout="position" transition={{ layout: foldingNow() ? { duration: 0 } : transitions.move }} className="ws-split" title={sw('sharedWithYou')} data-tip-at="side"><Users className="size-[13px]" /><span className="label" data-rail-label="">{sw('shared')}</span></motion.div>}
         {theirs.length > 0 && list('theirs', theirs)}
+        {/* (the rail: a new workspace at the list's end, as 1.x's) */}
+        <button type="button" className="rail-add" aria-label={t('newWorkspace')} title={t('newWorkspace')} data-tip-at="side" onClick={add}><Plus className="size-[17px]" /></button>
       </div></Scrolls>
       <Scrolls className="side-foot-scroll"><div className="side-foot">
         <InstallButton />

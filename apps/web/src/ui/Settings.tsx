@@ -19,7 +19,7 @@ import * as ext from '../ext'
 import { resolveLang, setLang, words } from '../i18n'
 import { setDefaultGroup } from '../data/actions'
 import { applySettings, dataFile, dataFileName, download, importWorkspaces, readJson, resetSettings, settingsFile, settingsFileName, settingsIn, workspacesIn } from '../data/io'
-import { allGroups, locate, LOGO_SYMBOL, MAX_COLUMNS, type Look } from '../data/model'
+import { allGroups, locate, MAX_COLUMNS, type Look } from '../data/model'
 import * as store from '../data/store'
 import { sendView } from '../data/view'
 import { confirmDialog } from './Confirm'
@@ -31,7 +31,7 @@ import type { PanelProps } from './panels'
 import { closePanel } from './panels'
 import { PickerHost, pickNodes } from './Picker'
 import { setUi } from './state'
-import { Logo } from './Symbol'
+import { Logo, Sym } from './Symbol'
 import { undoToast } from './undo'
 import './dialogs.css'
 import './settings.css'
@@ -90,16 +90,6 @@ function setTheme(v: Look['theme']) {
 export function openShortcuts() {
   if (ext.can('openUrls')) void ext.ask('openUrls', { sets: [{ urls: [SHORTCUTS_PAGE] }], active: true })
   else void navigator.clipboard?.writeText(SHORTCUTS_PAGE)
-}
-
-/** A name with its symbol before it, as text (a menu's options are words): an emoji as it is, tabcat's logo as a cat, a letter or digit
- *  circled (Ⓐ ①), a picture or another app's logo left out */
-function withSymbol({ name, symbol }: { name: string; symbol: string }) {
-  const s = symbol === LOGO_SYMBOL ? '🐱'
-    : /^[A-Z]$/.test(symbol) ? String.fromCodePoint(0x24b6 + symbol.charCodeAt(0) - 65)
-    : /^[1-9]$/.test(symbol) ? String.fromCodePoint(0x2460 + Number(symbol) - 1) : symbol === '0' ? '⓪'
-    : symbol && !/^(:[\w-]+:|data:)/.test(symbol) ? symbol : ''
-  return s ? `${s} ${name}` : name
 }
 
 function Field({ label, children, id }: { label: string; children: ReactNode; id?: string }) {
@@ -277,7 +267,11 @@ export function SettingsDialog({ open, onClose }: PanelProps) {
                 <Field label={w('defaultGroup')} id="default-group-field">
                   <Select label={w('defaultGroup')} value={defaultId} className="field-select default-group-select"
                     onChange={(v) => void setDefaultGroup(v === NONE ? null : v)}
-                    options={[{ value: NONE, label: w('defaultGroupNone') }, ...groups.map(({ ws, cat, group }) => ({ value: group.id, label: withSymbol(group), group: `${withSymbol(ws)} › ${cat.name}` }))]} />
+                    options={[{ value: NONE, label: w('defaultGroupNone') }, ...groups.map(({ ws, cat, group }) => ({
+                      // (as 1.x's: under "Workspace › Category", set in; its symbol as the board draws it, or the room for one)
+                      value: group.id, label: group.name, group: `${ws.name} › ${cat.name}`, depth: 1,
+                      icon: group.symbol ? <Sym symbol={group.symbol} className="menu-sym" /> : '',
+                    }))]} />
                 </Field>
                 <Check name="closeOnSave" checked={look.closeOnSave} onChange={(v) => void set('closeOnSave', v)}>{w('closeOnSave')}</Check>
               </fieldset>

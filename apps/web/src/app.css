@@ -7,6 +7,8 @@
   /* (the motion's numbers, as @corecat/ui/motion has them: transitions.fast, transitions.base; its curve, --ease-out-soft) */
   --motion-fast: .16s;
   --motion-base: .32s;
+  /* (one second while things move, none where it's still: 1.x's own numbers for the side panels' fold, corecat's lib/fold, as calc(var(--s) * n)) */
+  --s: calc(var(--motion-base) * 3.125);
   --icon: var(--muted-foreground);
   /* the groups' colours: Chrome's tab group colours (a group is shown in its tab group's colour), light and dark as Chrome draws them */
   --group-red: #d93025; --group-red-dark: #f28b82; --group-orange: #fa903e; --group-orange-dark: #fcad70;
@@ -43,36 +45,92 @@ body { overflow: hidden; }
 /* ---------- the side panel ---------- */
 .side-panel { position: relative; flex: none; background: var(--muted); border-right: 1px solid var(--border); min-height: 0; overflow: hidden; }
 #sidebar { width: 220px; display: flex; flex-direction: column; padding: 8px 8px 12px; height: 100%; }
+/* (on a computer, in its panel, which folds to a rail: as wide as the panel (220px with its border, 1.x's)) */
+#ws-panel { width: 220px; display: flex; flex-direction: column; }
+#ws-panel > #sidebar { width: auto; flex: 1; min-height: 0; }
+/* (its words as 1.x's: 13px, its line height; a phone's drawer keeps corecat's larger ones) */
+#ws-panel #sidebar { font-size: calc(13px * var(--fs, 1)); line-height: 1.45; }
 .panel-toggle { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 7px; color: var(--muted-foreground); }
 @media (hover: hover) { :root:not([data-touch]) .panel-toggle:hover { background: var(--accent); color: var(--foreground); } }
 .brand { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: calc(16px * var(--fs, 1)); padding: 0 0 16px 9px; min-height: 36px; }
 .brand-logo { display: grid; place-items: center; width: 22px; height: 22px; flex: none; }
 .brand-name { flex: 1; }
-/* folded to a rail (corecat Rail): tabcat's logo opens it, its panel icon fading in over it as the pointer comes (1.x's) */
+/* folded to a rail: tabcat's logo opens it, the panel button (lying unseen over it) showing as the pointer comes, the logo fading (1.x's) */
 .rail-open { position: relative; border-radius: 6px; color: var(--muted-foreground); }
 .rail-shut { border-radius: 6px; cursor: pointer; }
-.rail-open > * { grid-area: 1 / 1; transition: opacity var(--motion-fast) ease; }
-.rail-open .rail-ico { opacity: 0; }
-@media (hover: hover) { :root:not([data-touch]) .rail-open:hover .rail-logo { opacity: 0; } :root:not([data-touch]) .rail-open:hover .rail-ico { opacity: 1; color: var(--foreground); } }
+.rail-open > * { transition: opacity calc(var(--s) * .28) ease; }
+@media (hover: hover) { :root:not([data-touch]) .rail-open:hover .rail-logo { opacity: 0; } }
 .rail-open:focus-visible .rail-logo { opacity: 0; }
-.rail-open:focus-visible .rail-ico { opacity: 1; }
 .side-title { display: flex; justify-content: space-between; align-items: center; font-size: calc(12px * var(--fs, 1)); color: var(--muted-foreground); padding: 0 8px 4px; }
 .ws-add { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 6px; margin-right: -2px; }
 /* (the workspaces scroll in their ScrollArea, and so does what's below them when the window is too short for it, 1.x's .side-bottom) */
 .ws-list-scroll { flex: 1; min-height: 72px; }
 #ws-list, .ws-list { list-style: none; margin: 0; padding: 0; }
+/* (the rail: a new workspace at the list's end, as 1.x's) */
+.rail-add { display: none; align-items: center; justify-content: center; border-radius: 7px; color: var(--muted-foreground); }
+@media (hover: hover) { :root:not([data-touch]) .rail-add:hover { background: var(--accent); color: var(--foreground); } }
 /* (as tall as the room it has: its empty space below the workspaces is where a box is drawn to pick them) */
 #ws-list { flex: 1; }
 .ws-item { display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 11px; border-radius: 7px; cursor: pointer; user-select: none; }
 .ws-item.active { background: var(--selected); font-weight: 600; }
 @media (hover: hover) { :root:not([data-touch]) :is(.ws-item:not(.active), .ws-add, .side-btn):hover { background: var(--accent); color: var(--foreground); } }
 .ws-item .sym-slot { width: 18px; text-align: center; }
+/* (an emoji's own font, a little taller than the line, doesn't make the row taller than 1.x's: centred in a line's height) */
+#ws-panel .ws-item .sym-slot { display: grid; place-items: center; height: 18px; }
 .ws-item .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ws-item .count { flex: none; display: inline-flex; justify-content: center; width: 20px; color: var(--muted-foreground); font-size: calc(11px * var(--fs, 1)); }
 .side-foot-scroll { flex: none; max-height: 50%; }
 .side-foot { border-top: 1px solid var(--border); padding-top: 12px; display: flex; flex-direction: column; }
 .side-btn { display: flex; gap: 6px; align-items: center; width: 100%; height: 30px; text-align: left; padding: 0 8px 0 12px; border-radius: 7px; color: var(--muted-foreground); }
 .side-btn .sym svg { width: 17px; height: 17px; stroke-width: 2.2; }
+
+/* ---------- the side panels folding to their rails and opening again (corecat's <Rail> for the workspaces, lib/fold for the open tabs), as 1.x's ---------- */
+/* (the width glides: with a hint of give opening; shutting, none (a rail dipping below its width and back reads as a bounce)) */
+.side-panel { transition: width calc(var(--s) * .4) cubic-bezier(.22, 1.04, .36, 1); }
+.side-panel:is(.rail, [data-fold=fading]) { transition-timing-function: cubic-bezier(.22, 1, .36, 1); }
+/* (shutting: its words fade at once as it starts to narrow; then the rail's layout comes, and its icons and rows glide there) */
+.side-panel[data-fold=fading] :is(.brand-name, .side-title, .ws-item .name, .ws-item .count, .side-btn [data-rail-label], .ws-split .label, .side-dismiss, .panel-title,
+  .win-head .grow, .win-head .icon-btn, .tab-row .name, .tab-row .icon-btn, .panel-actions .label) {
+  opacity: 0; transition: opacity calc(var(--s) * .06) ease-out, max-width calc(var(--s) * .3) cubic-bezier(.22, 1, .36, 1), margin calc(var(--s) * .3) cubic-bezier(.22, 1, .36, 1); }
+.side-panel[data-fold=fading] { white-space: nowrap; }
+@keyframes tc-fade-in { from { opacity: 0; } }
+@keyframes tc-fade-out { to { opacity: 0; } }
+@keyframes tc-surface-in { from { opacity: 0; transform: scale(.88); } }
+
+/* the workspaces' rail: every icon where it is open (its centre 28px in), the rows square (1.x's) */
+/* (its width is <Rail>'s, 220px open and 56px shut; [data-rail] while it's laid out shut. The brand name has no [data-rail-label]: it shows at once opening, as 1.x's) */
+#ws-panel[data-rail] .brand { position: relative; }
+#ws-panel[data-rail] #sidebar :is(.brand-name, .side-title, .ws-item .name, .ws-item .count, .side-btn [data-rail-label], .ws-split .label, .side-dismiss) { display: none; }
+/* (the logo's button the panel button's size, the logo at its top as before; the panel button over it, unseen until the pointer comes) */
+#ws-panel[data-rail] .rail-open { width: 36px; height: 36px; margin: 0 -7px -14px; place-items: start center; }
+#ws-panel .brand .panel-toggle { transition: background-color var(--motion-fast) ease, color var(--motion-fast) ease, opacity calc(var(--s) * .15) ease; }
+#ws-panel[data-rail] .brand .panel-toggle { position: absolute; left: 50%; top: 0; transform: translateX(-50%); opacity: 0; pointer-events: none; transition-duration: var(--motion-fast), var(--motion-fast), calc(var(--s) * .28); }
+@media (hover: hover) { :root:not([data-touch]) #ws-panel[data-rail] .rail-open:hover ~ .panel-toggle { opacity: 1; background: var(--accent); color: var(--foreground); } }
+#ws-panel[data-rail] .rail-open:focus-visible ~ .panel-toggle { opacity: 1; }
+/* (shutting: the panel button fades as it glides onto the logo, never seen sliding under it) */
+#ws-panel[data-fold=fading] .brand .panel-toggle { opacity: 0; transition: opacity calc(var(--s) * .25) ease-out; }
+#ws-panel[data-rail] :is(.ws-item, .rail-add) { width: 36px; height: 36px; padding: 0; margin: 0 0 2px 2px; justify-content: center; }
+#ws-panel[data-rail] .rail-add { display: flex; }
+#ws-panel[data-rail] .ws-item .sym-slot { width: auto; font-size: 17px; }
+/* (fixed heights, so the rail's square buttons and the open ones ease into each other) */
+#ws-panel .side-btn { transition: background-color var(--motion-fast) ease, color var(--motion-fast) ease, width calc(var(--s) * .35) cubic-bezier(.22, 1, .36, 1),
+  height calc(var(--s) * .35) cubic-bezier(.22, 1, .36, 1), padding calc(var(--s) * .35) cubic-bezier(.22, 1, .36, 1), margin calc(var(--s) * .35) cubic-bezier(.22, 1, .36, 1); }
+#ws-panel .side-btn .sym svg { transition: width calc(var(--s) * .35) cubic-bezier(.22, 1, .36, 1), height calc(var(--s) * .35) cubic-bezier(.22, 1, .36, 1); }
+#ws-panel[data-rail] .side-btn { width: 36px; height: 36px; padding: 0 0 0 9px; margin-left: 2px; }
+#ws-panel[data-rail] .side-btn .sym svg { width: 18px; height: 18px; }
+#ws-panel .ws-split { transition: padding calc(var(--s) * .35) cubic-bezier(.22, 1, .36, 1); }
+#ws-panel[data-rail] .ws-split { margin: 8px 4px 2px 6px; padding: 9px 0 8px 8px; }
+/* (while it folds or opens: one line each; rows gliding past the heading pass over it, and its list reaches up there meanwhile, so
+   they aren't clipped where they start) */
+#ws-panel[data-fold=anim] :is(.brand-name, .side-title, .ws-item, .side-btn) { white-space: nowrap; }
+#ws-panel .side-title { position: relative; z-index: 0; }
+#ws-panel .ws-item { position: relative; z-index: 1; }
+#ws-panel[data-fold=anim] .ws-list-scroll { margin-top: -48px; }
+#ws-panel[data-fold=anim] .ws-list-scroll [data-scroll-content] { padding-top: 48px; }
+/* (what only one of them has fades in; the Workspaces heading surfaces from below the rows) */
+#ws-panel[data-rail][data-fold=anim] .rail-add,
+#ws-panel[data-fold=anim]:not([data-rail]) :is(.side-btn [data-rail-label], .ws-item .name, .ws-item .count, .ws-split .label) { animation: tc-fade-in calc(var(--s) * .3) ease-out; }
+#ws-panel[data-fold=anim]:not([data-rail]) .side-title { animation: tc-surface-in calc(var(--s) * .38) cubic-bezier(.22, 1, .36, 1) calc(var(--s) * .04) backwards; }
 
 /* ---------- the main part ---------- */
 #main { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; }

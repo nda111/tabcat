@@ -11,7 +11,7 @@ with sync_playwright() as p:
     order = d.locator('#board .group').evaluate_all('els => els.map(e => e.dataset.id)')
     check(order == ['A', 'Cc', 'B'], f'one column, in board order (column by column) ({order})')
     check(d.locator('#board .col').count() == 1, 'a single column')
-    check(d.locator('#tabs-panel').count() == 0 and d.locator('.corecat-rail').count() == 0 and d.locator('[data-drawer]').count() == 0, 'no open tabs panel, no sidebar beside the board')
+    check(d.locator('#tabs-panel').count() == 0 and d.locator('#ws-panel').count() == 0 and d.locator('[data-drawer]').count() == 0, 'no open tabs panel, no sidebar beside the board')
     wide = d.evaluate('document.documentElement.scrollWidth')
     check(wide <= 390, f'nothing wider than the screen ({wide})')
 

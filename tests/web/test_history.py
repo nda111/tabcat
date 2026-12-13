@@ -40,7 +40,7 @@ with sync_playwright() as p:
     # the toast's Undo
     d.click('.group[data-id="Inbox"] .link-row:has-text("h1")', button='right'); d.get_by_role('menuitem', name='Delete').click()
     until(lambda: names(d, 'Inbox') == ['h2'])
-    d.locator('[data-sonner-toast]:has-text("Deleted") button').last.click()
+    d.locator('[data-sonner-toast]:has-text("Deleted") button').first.click()  # (the newest toast is the first)
     check(until(lambda: names(d, 'Inbox') == ['h1', 'h2']), "the toast's Undo puts it back")
 
     # not while typing

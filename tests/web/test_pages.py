@@ -117,9 +117,6 @@ with sync_playwright() as p:
     d.click('.doc-brand')
     d.wait_for_url(lambda u: 'privacy' not in u, timeout=10000)
     check(d.evaluate("localStorage.leftWith") == 'true', 'the brand link to the dashboard: the circle as it went')
-    # (corecat's lib/pages: the browser's fade between pages aborted (the next page slow, or the page in a background tab) is left an
-    # uncaught error; corecat .claude/tasks/27_pages_aborted_fade.md. Not counted until corecat catches it)
-    errors[:] = [e for e in errors if 'Transition was aborted' not in e]
     check(not errors, f'no errors ({errors[:3]})')
     check(not failed_files, f'no files missing ({failed_files[:3]})')
     ctx.close()

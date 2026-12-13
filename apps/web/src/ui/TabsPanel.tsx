@@ -1,7 +1,8 @@
 // The open tabs panel (1.x's #tabs-panel), between the sidebar and the board, with the extension: the browser's windows (this one
 // first), each folding, with its tabs. A tab clicked: gone to; Ctrl (Command)-clicked: picked, Shift: picked up to it; a box dragged
 // over empty space picks what it covers. Dragged (the tabs themselves, see-through): moved among the windows, or onto the board
-// (saved there: the board's part). Board things dragged here open here. Right-click: what can be done to the tab, or the picked ones. Shut, it's a narrow rail of icons.
+// (saved there: the board's part). Board things dragged here open here. Right-click: what can be done to the tab, or the picked ones. Shut, it's a narrow rail of icons,
+// folding there and back as 1.x's (corecat's lib/fold): its words fade, its buttons, window heads and tabs glide to their places in the rail.
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { AppWindow, ChevronDown, CopyMinus, Moon, Save, Sun, Trash2, X } from 'lucide-react'
@@ -22,6 +23,7 @@ import { Favicon, tipIcon } from './Favicon'
 import { useLang } from './lang'
 import { Thumb, useScrollFeel } from './scrolls'
 import { getUi, setUi, useUi } from './state'
+import { fold as foldPanel, foldingNow } from '@corecat/ui/lib/fold'
 import './tabs.css'
 
 const w = words({
@@ -64,6 +66,31 @@ const WindowsIcon = () => (
     <path d="M5.5 14H3a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v2.5" /><path d="M10 18.5H7.5a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2V10" /><rect x="10" y="10" width="13" height="13" rx="2" />
   </svg>
 )
+/** What glides as the panel folds to its rail and opens again (1.x's PANEL_FLIP) */
+const TABS_FLIP = '#tabs-toggle, .panel-actions .btn, .win-head, .tab-row'
+/** The panel's width, open (tabs.css) */
+const WIDE = 290
+
+/**
+ * The account's other browsers' part as the panel folds and opens (1.x's devsAcross; the rail hasn't it): shutting, a copy of it fades
+ * where it was; opening, it fades in once the panel is wide again, held at its width meanwhile so nothing in it rewraps.
+ */
+function devsAcross(panel: HTMLElement, shutting: boolean) {
+  const devs = panel.querySelector<HTMLElement>('.devs:not(.devs-ghost)')
+  if (!devs?.childElementCount) return
+  if (shutting) {
+    const ghost = devs.cloneNode(true) as HTMLElement
+    ghost.classList.add('devs-ghost')
+    ghost.removeAttribute('id')
+    Object.assign(ghost.style, { position: 'absolute', left: `${devs.offsetLeft}px`, top: `${devs.offsetTop}px`, width: `${devs.offsetWidth}px`, margin: '0', pointerEvents: 'none' })
+    devs.parentElement!.append(ghost)
+    ghost.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, easing: 'ease-in', fill: 'forwards' }).finished.catch(() => {}).then(() => ghost.remove())
+  } else {
+    devs.style.width = `${WIDE - 1 - 12}px` // (the panel's border, #windows' sides)
+    devs.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, delay: 200, easing: 'ease-out', fill: 'backwards' }).finished.catch(() => {}).then(() => { devs.style.width = '' })
+  }
+}
+
 // the windows folded here (this browser's own; those closed since forgotten)
 const FOLDED = 'tabcat:tabsFolded'
 const readFolded = (): number[] => { try { return JSON.parse(localStorage.getItem(FOLDED) || '[]') } catch { return [] } }
@@ -97,6 +124,8 @@ function Panel() {
   const thumb = useRef<HTMLDivElement>(null)
   useScrollFeel(list, thumb)
   const actions = useRef<HTMLDivElement>(null)
+  const panel = useRef<HTMLElement>(null)
+  const fitTo = useRef<(width?: number) => void>(() => {})
   const latest = useRef({ data, picked })
   latest.current = { data, picked }
 
@@ -129,22 +158,25 @@ function Panel() {
     return () => { document.removeEventListener('pointerdown', down, true); window.removeEventListener('keydown', key) }
   }, [])
 
-  // labelled buttons, or icons only once the labelled row wouldn't fit (measured on a copy unseen)
+  // labelled buttons, or icons only once the labelled row wouldn't fit (measured on a copy unseen). Not while the panel folds or opens
+  // (the widths in between would flip it midway): opening, for its width open from the start; settled after
   useLayoutEffect(() => {
     const row = actions.current
     if (!row) return
-    const fit = () => {
+    const fit = (width?: number) => {
+      if (width === undefined && panel.current?.matches('[data-fold]')) return
       const probe = row.cloneNode(true) as HTMLElement
       probe.classList.remove('icons-only')
       Object.assign(probe.style, { position: 'absolute', visibility: 'hidden', left: '0', top: '0', width: 'max-content' })
       for (const l of probe.querySelectorAll<HTMLElement>('.label')) l.style.transition = 'none'
       row.parentElement!.append(probe)
-      const fits = probe.getBoundingClientRect().width <= row.getBoundingClientRect().width + 0.5
+      const fits = probe.getBoundingClientRect().width <= (width ?? row.getBoundingClientRect().width) + 0.5
       probe.remove()
       row.classList.toggle('icons-only', !fits)
     }
+    fitTo.current = fit
     fit()
-    const watch = new ResizeObserver(fit)
+    const watch = new ResizeObserver(() => fit())
     watch.observe(row)
     return () => watch.disconnect()
   })
@@ -257,10 +289,19 @@ function Panel() {
   const asleep = all.filter((t) => t.discarded).length, dup = dupes(all)
   const stats = [many('windowsOne', 'windowsMany', wins.length), many('tabsOne', 'tabsMany', all.length), ...(asleep ? [w('asleep', { n: asleep })] : []), ...(dup ? [many('dupesOne', 'dupesMany', dup)] : [])]
   const thisWin = wins.find((x) => x.id === data?.currentWindowId) ?? wins[0]
+  const toggle = () => {
+    if (panel.current) devsAcross(panel.current, wide)
+    foldPanel(panel.current, {
+      opening: !wide, flip: TABS_FLIP, apply: () => setUi({ tabsPanel: !wide }),
+      // (its action row is as it will be open from the start: the panel's width less its border)
+      ready: () => { if (!wide) fitTo.current(WIDE - 1) },
+      done: () => fitTo.current(),
+    })
+  }
   return (
-    <aside id="tabs-panel" className={`side-panel${wide ? '' : ' rail'}`} aria-label={w('title')} data-tip-side="">
+    <aside ref={panel} id="tabs-panel" className={`side-panel still-able${wide ? '' : ' rail'}`} aria-label={w('title')} data-tip-side="">
       <div className="panel-head">
-        <button type="button" className="panel-toggle square" id="tabs-toggle" aria-label={wide ? w('collapse') : w('expand')} title={wide ? w('collapse') : w('expand')} aria-expanded={wide} data-tip-at={wide ? undefined : 'side'} onClick={() => setUi({ tabsPanel: !wide })}><WindowsIcon /></button>
+        <button type="button" className="panel-toggle square" id="tabs-toggle" aria-label={wide ? w('collapse') : w('expand')} title={wide ? w('collapse') : w('expand')} aria-expanded={wide} data-tip-at={wide ? undefined : 'side'} onClick={toggle}><WindowsIcon /></button>
         <div className="panel-title">
           <strong>{w('title')}</strong>
           <div id="tab-stats">{stats.map((s, i) => <Fragment key={i}>{i ? ' · ' : ''}<span className="chunk">{s}</span></Fragment>)}</div>
@@ -297,7 +338,7 @@ function Panel() {
                         return (
                           <ActionMenu key={t.id} groups={menuFor(t)}>
                             <motion.div
-                              layout="position" transition={transitions.move}
+                              layout="position" transition={foldingNow() ? { duration: 0 } : transitions.move}
                               initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1, transition: transitions.base }} exit={{ opacity: 0, height: 0, paddingTop: 0, paddingBottom: 0, transition: transitions.fast }}
                               className={`tab-row${t.active ? ' active' : ''}${t.discarded ? ' discarded' : ''}${picked.has(t.id) ? ' picked' : ''}`}
                               data-tab={t.id} data-url={t.url} data-index={t.index} data-tg={tg ? tg.color : undefined} style={tabGroupStyle(tg?.color)}

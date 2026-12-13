@@ -16,7 +16,10 @@
 .settings-body legend { font-size: calc(11px * var(--fs, 1)); color: var(--muted-foreground); padding: 0 2px; }
 .field { display: flex; flex-direction: column; gap: 6px; margin: 6px 0 10px; }
 .field-label, .setting-name { font-weight: 600; }
-.field-select { width: 100%; justify-content: space-between; height: 32px; font-size: inherit; font-weight: 400; }
+.field-select { width: 100%; justify-content: flex-start; height: 32px; font-size: inherit; font-weight: 400; }
+/* (the chosen one's icon (if any) and name at the start, the chevron at the end) */
+.field-select > svg:last-child { margin-left: auto; }
+.field-select > span[aria-hidden]:empty { display: none; } /* (a group with no symbol: no room kept for one on the button) */
 .setting-row { display: flex; align-items: center; gap: 12px; min-height: 40px; }
 .setting-name { min-width: 52px; }
 .theme-opts, .motion-opts { height: 32px; }

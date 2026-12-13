@@ -1,5 +1,5 @@
 // tabcat 2.0's dashboard (.claude/tasks/07_v2_dashboard_plan.md): the sidebar, the open tabs (with the extension), the board
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { MotionConfig } from 'motion/react'
 import { toast } from 'sonner'
 import { setMotion, transitions, useReducedMotion } from '@corecat/ui/motion'
@@ -7,7 +7,6 @@ import { Toaster } from '@corecat/ui/components/toaster'
 import { Tooltips } from '@corecat/ui/components/tooltips'
 import { Loading } from '@corecat/ui/components/loading'
 import { Drawer } from '@corecat/ui/components/drawer'
-import { Rail } from '@corecat/ui/components/rail'
 import { useBack } from '@corecat/ui/lib/back'
 import { boot } from './boot'
 import * as history from './data/history'
@@ -23,7 +22,8 @@ import { watchNames } from './ui/swap'
 import { EditorHost } from './ui/Editor'
 import { useLang } from './ui/lang'
 import { NoExtension } from './ui/NoExtension'
-import { Sidebar } from './ui/Sidebar'
+import { Sidebar, SIDEBAR_FLIP } from './ui/Sidebar'
+import { Rail, useRail } from '@corecat/ui/components/rail'
 import { setUi, useNarrow, useUi } from './ui/state'
 import { TabsPanel } from './ui/TabsPanel'
 import { TourHost } from './ui/Tour'
@@ -58,6 +58,7 @@ function Dashboard() {
   useEffect(() => { const stop = watchNames(); return () => { stop() } }, [])
   useEffect(() => history.watchKeys((what, e) => { if (e) toast(undoText(what, e)) }), [])
   const pick = (id: string) => { setUi({ workspace: id }); setDrawer(false) }
+  // (on a computer it folds to its rail and opens again as 1.x's: corecat's <Rail>)
   const side = (folded: boolean) => <Sidebar workspaces={shown} active={ws?.id ?? ''} onPick={pick} folded={folded} onOpen={() => setUi({ sidebar: true })} onClose={() => (narrow ? setDrawer(false) : setUi({ sidebar: false }))} />
   // A phone's Back: closes what's over the board first (a dialog or menu, the drawer, the search), not the page. (One for all of
   // them: two of corecat's useBack would each take the step back. 17_v2_drawer_back.md)
@@ -72,8 +73,8 @@ function Dashboard() {
           {() => <>{side(false)}<Scrolls className="drawer-devices"><DeviceTabs /></Scrolls></>}
         </Drawer>
       ) : (
-        // (a computer: shut, a rail of its icons, as 1.x's)
-        <Rail open={ui.sidebar} width={221} label={t('workspaces')} className="side-panel">{side(!ui.sidebar)}</Rail>
+        // (a computer: shut, a rail of its icons, as 1.x's; its tooltips then beside it)
+        <Rail open={ui.sidebar} width={220} flip={SIDEBAR_FLIP} id="ws-panel" className="side-panel still-able" label={t('workspaces')}><Shut>{side}</Shut></Rail>
       )}
       {!narrow && <TabsPanel />}
       {ws ? <Main doc={doc} ws={ws} narrow={narrow} onMenu={() => setDrawer(true)} /> : null}
@@ -87,6 +88,11 @@ function Dashboard() {
     </div>
     </SharingProvider>
   )
+}
+
+/** (in a Rail: what's in it, drawn shut or open as the Rail lays it out) */
+function Shut({ children }: { children: (shut: boolean) => ReactNode }) {
+  return children(useRail().shut)
 }
 
 export function App() {

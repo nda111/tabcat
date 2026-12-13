@@ -11,6 +11,17 @@ GROUPED = "(w)=>chrome.tabs.query({windowId:w}).then(ts=>ts.filter(t=>t.groupId!
 
 carried = []
 
+FOLD_FRAMES = """([sel, ms]) => { window.__f = new Promise((ok) => {
+  // (each frame for a while: each of `sel`'s first elements' box, its translate (a glide) and opacity; null: not shown)
+  const out = [], t0 = performance.now()
+  const f = () => {
+    out.push(sel.map((s) => { const e = document.querySelector(s); if (!e || !e.getClientRects().length) return null
+      const r = e.getBoundingClientRect(), c = getComputedStyle(e); return { x: r.x, y: r.y, w: r.width, tr: c.translate === 'none' ? '' : c.translate, o: +c.opacity } }))
+    if (performance.now() - t0 < ms) requestAnimationFrame(f); else ok(out)
+  }
+  requestAnimationFrame(f)
+}) }"""
+
 
 def drag(d, src, dst, where=0.5):
     d.wait_for_timeout(500)  # (the rows settled)
@@ -158,12 +169,31 @@ with sync_playwright() as p:
     d.get_by_role('menuitem', name='Resume tab').click()
     check(until(lambda: 'discarded' not in (d.locator(row('d')).get_attribute('class') or '')), 'its menu: resumed')
 
-    # shut to a rail and open again
-    d.click('#tabs-toggle')
+    # shut to a rail and open again, as 1.x's (corecat's lib/fold): its words fade at once as it starts to narrow, then its buttons go into a
+    # column and its tabs to squares of their icons, gliding there from where they were (a translate), each window's count fading in;
+    # opened, they glide back and the words fade in
+    d.mouse.move(1000, 790); d.wait_for_timeout(300)
+    probe = ['#tabs-panel', '#btn-dedupe', f'{row("e")} .fav', '#tabs-panel .panel-title', f'.win[data-window="{other}"] .win-count', row('e')]
+    d.evaluate(FOLD_FRAMES, [probe, 700]); d.click('#tabs-toggle'); seen = d.evaluate('window.__f')
     check(until(lambda: d.locator('#tabs-panel').bounding_box()['width'] == 56), 'shut: a narrow rail')
     check(d.locator('#tabs-panel .panel-title').is_hidden() and d.locator(f'.win[data-window="{other}"] .win-count').is_visible(), "just icons, each window's count")
-    d.click('#tabs-toggle')
+    widths, btn, fav = [f[0]['w'] for f in seen], [f[1] for f in seen], [f[2] for f in seen]
+    check(any(56 + 10 < x < 290 - 10 for x in widths), f'the panel narrows, gliding ({[round(x) for x in widths[:12]]})')
+    titles = [f[3]['o'] for f in seen if f[3]]
+    check(titles and min(titles) < 1 and len(titles) < 8, f'its words fade at once, then are gone ({[round(o, 2) for o in titles]})')
+    check(btn[-1]['x'] < btn[0]['x'] - 50 and btn[-1]['y'] > btn[0]['y'] + 40 and any(b['tr'] for b in btn)
+          and any(btn[-1]['x'] + 3 < b['x'] < btn[0]['x'] - 3 and btn[0]['y'] + 3 < b['y'] < btn[-1]['y'] - 3 for b in btn),
+          f"its buttons glide from a row into a column ({[(round(b['x']), round(b['y'])) for b in btn[:14]]})")
+    xs = [f['x'] for f in fav if f]
+    check(any(f[5] and f[5]['tr'] for f in seen) and any(fav[-1]['x'] + 3 < x < max(xs) - 3 for x in xs),
+          f"its tabs glide to squares, each icon to the rail's middle ({[(round(f['x']), round(f['y'])) for f in fav[:14] if f]})")
+    counts = [f[4]['o'] for f in seen if f[4]]
+    check(counts and counts[0] < .5 and counts[-1] == 1, f"each window's count fades in ({[round(o, 2) for o in counts[:10]]})")
+    d.evaluate(FOLD_FRAMES, [probe, 700]); d.click('#tabs-toggle'); seen = d.evaluate('window.__f')
     check(until(lambda: d.locator('#tabs-panel').bounding_box()['width'] == 290), 'opened again')
+    btn, titles = [f[1] for f in seen], [f[3]['o'] for f in seen if f[3]]
+    check(any(b['tr'] for b in btn) and any(btn[0]['y'] - 3 > b['y'] > btn[-1]['y'] + 3 for b in btn), f"its buttons glide back into a row ({[(round(b['x']), round(b['y'])) for b in btn[:14]]})")
+    check(titles and titles[0] < .5 and titles[-1] == 1, f'its words fade in ({[round(o, 2) for o in titles[:10]]})')
 
     # Korean
     d.evaluate("""new Promise((ok) => { const r = indexedDB.open('tabcat'); r.onsuccess = () => { const s = r.result.transaction('kv', 'readwrite').objectStore('kv'); const q = s.get('doc'); q.onsuccess = () => { q.result.look.language = 'ko'; s.put(q.result, 'doc').onsuccess = ok } } })""")

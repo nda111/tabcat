@@ -9,6 +9,7 @@ import { Button } from '@corecat/ui/components/button'
 import { Checkbox } from '@corecat/ui/components/checkbox'
 import { Input } from '@corecat/ui/components/input'
 import { ChangingWord } from '@corecat/ui/components/select'
+import { Tooltips } from '@corecat/ui/components/tooltips'
 import { browserLang, t, type Key, type Lang } from '../../lib/i18n'
 import { dashboardKnown, dashboardOrigin, DEFAULT_ORIGIN } from '../../lib/env'
 import { allowedSites, takeBack } from '../../lib/sites'
@@ -126,6 +127,8 @@ export function Popup() {
         </section>
       )}
       <footer className="text-muted-foreground text-center text-[11px]"><a className="hover:text-foreground" href={PRIVACY} target="_blank" rel="noopener">{t(lang, 'privacy')}</a></footer>
+      {/* (corecat's tooltips: a name cut short on "Save to" shows whole) */}
+      <Tooltips />
     </main>
   )
 }

@@ -40,30 +40,8 @@ export const shape: Shape<Doc, Workspace> = {
   rootOf: (part) => part.workspaces[0] ?? null,
   carry,
 }
-const split = shares(shape)
-export const S = {
-  ...split,
-  /**
-   * Share `id`'s data taken whole (root id `rootId`), in its place: where its stub or placeholder is, or where this account's own
-   * workspace with that id is (shared from another browser, its mark not here yet); else last. Never in place of another share's
-   * workspace with that id (see sync.ts onList, which keeps such a share out): then not put in at all.
-   * (tabcat's fix of corecat's split.ts fill, which takes another share's root with that id as this one's place, and puts the
-   * account's own root in twice; until corecat has it)
-   */
-  fill(d: Doc, id: string, rootId: string, data: Doc) {
-    const root = shape.rootOf(data)
-    if (!root) return
-    const list = [...d.workspaces]
-    const i = list.findIndex((w) => shape.share(w) === id || (w.id === rootId && !shape.share(w)))
-    if (i < 0 && list.some((w) => w.id === rootId)) return
-    const was = i >= 0 ? list[i]! : null
-    let next = shape.mark(root, id)
-    if (was && !shape.isPlaceholder(was)) next = carry(was, next)
-    if (i >= 0) list[i] = next
-    else list.push(next)
-    d.workspaces = list
-  },
-}
+/** The shown data and its parts (corecat's split: a share's data put in its own place, never in another share's root with that id) */
+export const S = shares(shape)
 
 export const api = shareApi('tabcat', (m, p, b, h) => hub.api(m, p, b, h))
 /** The account's shares and mailbox, as this page shows them */

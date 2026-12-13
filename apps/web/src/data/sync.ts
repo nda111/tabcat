@@ -128,28 +128,12 @@ const shareStreams = createShareStreams<Doc, Body>({
       // (nothing changed: no change. Ids and marks both: a mark changed in place is a change)
       if (JSON.stringify(d.workspaces.map((w) => [w.id, w.share ?? null])) === was) return false
     }, { by: 'share', label: 'shares' })
-    if (again.length) await retakeShares(again)
+    // (each taken again from the server, the account's unsent changes put back over it)
+    for (const id of again) await shareStreams.retake(id)
   },
   onRefused: () => refused(),
 })
 setSyncRoles(() => shareStreams.refs)
-/**
- * Shares known before whose place here was lost: their data taken again from the server, whole (what this browser had of them not sent:
- * dropped). What each engine keeps is cleared, so it starts over as on a share newly in. An engine running already holds its place in
- * memory: the shares' engines are started again, once this look at the list is done (their places still empty then, the next look
- * clears them again, but no engine runs yet: it's not started again twice).
- * (corecat's createShareStreams has no retake of one share's data yet: say if it gets one)
- */
-async function retakeShares(ids: string[]) {
-  // (what an account made in it here and hadn't sent when it was signed out stays kept for it)
-  await Promise.all(ids.map(async (id) => idb.set(`share:${id}:kept`, noOnes((await idb.get<Kept<Body>>(`share:${id}:kept`))?.held ?? {}))))
-  if (!ids.some((id) => shareStreams.status(id) !== 'off')) return // (none running: each starts after this, from what's kept)
-  setTimeout(() => {
-    if (!shareStreams.running) return
-    shareStreams.stop()
-    void shareStreams.start().catch((err) => console.warn('shares:', err))
-  }, 0)
-}
 /** A share not shown because its workspace is here already as another share's (see onList): told once in this browser */
 function clash(share: string, name: string) {
   const key = `share:clash:${share}`
