@@ -29,20 +29,8 @@
   <meta name="theme-color" content="#f4f2ef" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#18171a" media="(prefers-color-scheme: dark)">
   <!-- (corecat's loading look (33_loading_rule.md): the app's logo, as a whole address (a relative url() in a custom property is read
-       from the style sheet that uses it, assets/'s, not this page), and the first paint's copy of
-       .corecat-loading, before the script and @corecat/ui/styles.css come; tabcat's colour until the theme's --primary does) -->
+       from the style sheet that uses it, assets/'s, not this page). The first circle's own style comes from corecatUi(), since corecat 1.2.3) -->
   <script>document.documentElement.style.setProperty('--app-logo', 'url("' + new URL('icons/logo.svg', document.baseURI) + '")')</script>
-  <style>
-    html, body, #root { height: 100%; margin: 0 }
-    .corecat-loading { display: flex; flex: 1; align-items: center; justify-content: center; min-height: 200px; height: 100%; padding: 32px; box-sizing: border-box; }
-    .corecat-loading-mark { position: relative; display: grid; place-items: center; width: 80px; height: 80px; color: var(--primary, light-dark(#8b5cf6, #a78bfa)); }
-    .corecat-circle { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1; stroke-linecap: round;
-      animation: corecat-turn .8s linear infinite; }
-    .corecat-circle circle { opacity: .18; }
-    @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .corecat-circle circle { opacity: .3; } }
-    .corecat-loading-logo { width: 42px; height: 42px; background: currentColor; mask: var(--app-logo, linear-gradient(transparent, transparent)) center / contain no-repeat; }
-    @keyframes corecat-turn { to { rotate: 360deg; } }
-  </style>
   <script type="module" src="./src/pages/no-workers.ts"></script>
 </head>
 <body>

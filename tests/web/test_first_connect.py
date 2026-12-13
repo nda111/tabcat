@@ -104,7 +104,7 @@ try:
         check(until(lambda: sync_status(d) == 'waiting'), f'decide later: not synced meanwhile ({sync_status(d)})')
         check(wsnames(d) == ['home', 'Spare'], 'this browser\'s data as it was')
         d.click('#btn-account')
-        d.click('#sync-choose')
+        d.click('#account-choose')
         check(ask(d), 'asked again from the account dialog')
         pick(d, 'keep')
         check(until(lambda: wsnames(d) == ['Home', 'Work'], 15), f"don't import: the account's data ({wsnames(d)})")

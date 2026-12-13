@@ -53,7 +53,6 @@
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M20 6 9 17l-5-5' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 .note input[type=checkbox]:checked::before { scale: 1; opacity: 1; transition-timing-function: cubic-bezier(.34, 1.56, .64, 1); }
-.note input[type=checkbox]:focus-visible { border-color: var(--ring); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 50%, transparent); }
 
 .note code { background: var(--g-hover); padding: 0 3px; border-radius: 3px; font-family: var(--font-mono); font-size: calc(12px * var(--fs, 1)); }
 .note .math.display { display: block; overflow-x: auto; overflow-y: hidden; text-align: center; margin: 4px 0; scrollbar-width: none; overscroll-behavior-x: contain; }

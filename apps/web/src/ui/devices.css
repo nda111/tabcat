@@ -10,7 +10,6 @@
 
 .dev { margin-bottom: 4px; overflow: hidden; }
 .dev-head { display: flex; align-items: flex-start; gap: 6px; padding: 5px 6px; border-radius: 6px; font-size: 12px; color: var(--muted-foreground); cursor: pointer; user-select: none; transition: background-color var(--motion-fast) ease; outline: none; }
-.dev-head:focus-visible { box-shadow: 0 0 0 2px var(--ring); }
 @media (hover: hover) { :root:not([data-touch]) .dev-head:hover { background: var(--accent); } }
 .dev-head .win-twisty { flex: none; display: inline-grid; place-items: center; width: 24px; height: 24px; transition: transform var(--motion-fast) ease; }
 .dev.collapsed > .dev-head .win-twisty { transform: rotate(-90deg); }

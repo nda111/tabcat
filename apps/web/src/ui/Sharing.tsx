@@ -3,9 +3,8 @@
 // (the people button, its count) and what this account may do in it (a chip); a workspace's menu: Share…, and Leave for one shared with
 // this account. The dialogs and the rest are corecat's (@corecat/ui/share), given tabcat's words, symbols and scrolling dialog here.
 import type { ReactNode } from 'react'
-import { Mail } from 'lucide-react'
 import { toast } from 'sonner'
-import { MailBadge, ShareUiProvider, useMailCount, useShareLive, type ShareUiConfig } from '@corecat/ui/share'
+import { MailIcon, ShareUiProvider, useMailCount, useShareLive, type ShareUiConfig } from '@corecat/ui/share'
 import { deleteShared, leave, live, onShareNotice, roleOf, shareWorkspace } from '../data/shares'
 import { counts, type Workspace } from '../data/model'
 import { currentLang, words } from '../i18n'
@@ -64,7 +63,7 @@ export function MailButton() {
   if (!on) return null
   return (
     <button id="btn-mail" type="button" className="side-btn" onClick={() => openPanel('mail')} title={sw('mailbox')}>
-      <span className="sym mail-sym"><Mail /><MailBadge /></span>
+      <span className="sym"><MailIcon /></span>
       <span className="label" data-rail-label="">{sw('mailbox')}</span>
     </button>
   )

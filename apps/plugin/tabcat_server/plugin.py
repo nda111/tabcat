@@ -35,7 +35,7 @@ def _web():
 
 
 # (caps: 'open' (these tabs, on a browser of the account's) is answered by the extension, on the bus: the server only passes it on)
-app = App(name='tabcat', version=_version(), caps=['open'], volatile=['device_tabs'], sync=True, corecat='>=1,<2', web=_web())
+app = App(name='tabcat', version=_version(), caps=['open'], volatile=['device_tabs'], sync=True, corecat='>=1.3.0,<2', web=_web())
 
 app.schema('''
 create table if not exists device_tabs (  -- each of an account's browsers: its windows and tabs open, as it last said

@@ -4,6 +4,26 @@ What changed in each release of tabcat. From 2.0, the dashboard, the extension a
 together; before it, these are the extension's (the 1.x server's: [server/CHANGELOG.md](https://github.com/nda111/tabcat/blob/dfac348/server/CHANGELOG.md)). The full
 notes, with how to install and update, are on [GitHub Releases](https://github.com/nda111/tabcat/releases).
 
+## 2.0.2 (2026-12-13)
+
+Built on corecat 1.3.3. The extension is built with it too, but isn't on the Chrome Web Store yet (2.0.0's is there).
+
+**The dashboard**
+
+- The account's button and dialog are now the same in every CSW Studio app. The dialog has a button for the vault
+  password, and disconnecting is asked in tabcat's own dialog as before.
+- The first loading circle is in the middle of the screen, fades in as the page first draws and fades out as the board
+  comes.
+- No thick ring or coloured border shows on what has the focus (a note's checkbox, a symbol's box, a browser's heading in
+  the open tabs panel).
+- Pressing a menu again just as it closes opens it again. The mailbox shrinks smoothly as its last mail is deleted.
+
+**The server plugin**
+
+- It asks for corecat's server 1.3 or later (`corecat-server>=1.3.0,<2`). A server moving to it updates its database
+  to version 5 the first time it starts, keeping a copy of the old one first (`<name>.v4.bak`); a server from before
+  can't open it after.
+
 ## 2.0.1 (2026-12-13)
 
 **The server plugin**

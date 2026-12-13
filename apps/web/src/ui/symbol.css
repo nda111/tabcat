@@ -6,7 +6,6 @@
   width: 40px; height: 40px; padding: 0; text-align: center; font-size: 22px; border: 1px solid var(--input); border-radius: calc(var(--radius) - 2px);
   background: transparent; outline: none; transition: border-color var(--motion-fast) ease, box-shadow var(--motion-fast) ease;
 }
-.sym-box:focus-visible { border-color: var(--ring); box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent); }
 .sym-box.letter { font-weight: 600; color: var(--primary); }
 /* the logo, a picture: the box holds the logo's code (or nothing) unseen, and shows it over itself */
 .sym-wrap.is-logo .sym-box { color: transparent; caret-color: var(--foreground); }
