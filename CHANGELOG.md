@@ -4,6 +4,20 @@ What changed in each release of tabcat. From 2.0, the dashboard, the extension a
 together; before it, these are the extension's (the 1.x server's: [server/CHANGELOG.md](https://github.com/nda111/tabcat/blob/dfac348/server/CHANGELOG.md)). The full
 notes, with how to install and update, are on [GitHub Releases](https://github.com/nda111/tabcat/releases).
 
+## 2.0.4 (2026-12-14)
+
+Built on corecat 1.5.0.
+
+**The server plugin**
+
+- It says where tabcat's releases are, so hubcat's `hubcat` command can tell you when a newer tabcat is out.
+- It asks for corecat's server 1.5 or later (`corecat-server>=1.5.0,<2`). With it, a server's admin can turn tabcat off for a while
+  and on again, its data kept as it is.
+
+**The dashboard**
+
+- A sideways row inside the page takes only sideways touches, leaving up and down to the page.
+
 ## 2.0.3 (2026-12-14)
 
 Built on corecat 1.4.0. The extension is built with it too, but isn't on the Chrome Web Store yet.
