@@ -21,7 +21,10 @@ Tabs you're not using are put to sleep to keep things light.
 <a href="https://github.com/nda111/tabcat/issues">Report a problem</a>
 </p>
 
-<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="store/v2/demo-dark.webp"><img src="store/v2/demo-light.webp" width="860" alt="tabcat in use: a tab dragged from the open tabs panel into a group on the board, the panel folded to its rail and opened again, a search, and another workspace"></picture></p>
+<p align="center"><picture>
+<source media="(prefers-color-scheme: dark)" srcset="store/v2/demo-dark.webp">
+<img src="store/v2/demo-light.webp" width="860" alt="tabcat in use: a tab dragged from the open tabs panel into a group on the board, the panel folded to its rail and opened again, a search, and another workspace">
+</picture></p>
 
 ---
 
@@ -193,6 +196,7 @@ python tests/all.py web/test_drag  # some (their paths under tests/, no .py)
   dashboard when their sources change, and use ports from 8800 up, two each (`TABCAT_TEST_PORT`). The dashboard's
   tests of the server run a corecat server with the plugin and a hub of their own (`tests/web/server.py`).
 - The plugin's tests are corecat's server tests run with the real plugin (`tests/plugin/corecat_tests.py`).
+- `THIRD_PARTY_NOTICES.txt` (the licences of the fonts and libraries tabcat is made with) is written by the build.
 - **Releases.** The version is in the root `package.json` only: the dashboard, the extension and the plugin share it.
   Work goes on a branch named for the next version, merged into `main`; pushing `main` publishes tabcat.ghyeok.com. A
   `vX.Y.Z` tag runs `.github/workflows/release.yml`, which puts the extension's zip and the plugin's wheel on the GitHub
@@ -200,13 +204,11 @@ python tests/all.py web/test_drag  # some (their paths under tests/, no .py)
 
 ## Licence
 
-[AGPL-3.0-only](LICENSE). © 2026 Yu Geunhyeok.
+© 2026 Yu Geunhyeok. [AGPL-3.0-only](LICENSE).
 
-Anyone may use, change and distribute it. Who distributes a changed version, or offers it as a service over a network,
-has to publish its source under the same licence. What you keep in tabcat, and what you export from it, comes with no
-conditions at all.
+Anyone may use, change and distribute it. Who distributes a changed version, or offers it as a service over a network, has to
+publish its source under the same licence. What you keep in tabcat, and what you export from it, comes with no conditions at all.
 
-The name tabcat and its logo are not given by this licence: a changed version that's distributed has another name and
-logo.
+The name tabcat and its logo are not given by this licence: a changed version that's distributed has another name and logo.
 
-The licences of the fonts and libraries tabcat is made with are in [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt) (written by the build).
+The licences of the fonts and libraries tabcat is made with are in [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt).
