@@ -4,6 +4,20 @@ What changed in each release of tabcat. From 2.0, the dashboard, the extension a
 together; before it, these are the extension's (the 1.x server's: [server/CHANGELOG.md](https://github.com/nda111/tabcat/blob/dfac348/server/CHANGELOG.md)). The full
 notes, with how to install and update, are on [GitHub Releases](https://github.com/nda111/tabcat/releases).
 
+## 2.0.5 (2026-12-14)
+
+Built on corecat 1.5.1.
+
+**The dashboard**
+
+- A list or the page pulled past its end with a finger gives again, as before 2.0.4.
+- Code and math wider than a note scroll sideways under a finger going sideways, and leave a finger or the wheel going up and down
+  to the board.
+
+**The server plugin**
+
+- It asks for corecat's server 1.5.1 or later (`corecat-server>=1.5.1,<2`).
+
 ## 2.0.4 (2026-12-14)
 
 Built on corecat 1.5.0.

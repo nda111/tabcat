@@ -84,11 +84,11 @@ let ticked: { id: string; line: number; done: boolean; at: number } | null = nul
 /**
  * Code and display math wider than the card scroll sideways in it with give at their ends and tabcat's slim bar along their bottom, not
  * the browser's (corecat scroll-feel, axis x). Each is put in a box (.note-x) that clips it and holds its bar. Only what goes sideways is
- * theirs: the wheel's up and down and a finger go on to the board (scroll-feel's axis x would take the wheel's up and down as sideways,
- * as a row of tabs does: hidden from it while it looks). Returns what takes them away.
+ * theirs: the wheel's up and down, and a finger going up or down, go on to the board (scroll-feel's `inline`, corecat 1.5). Returns what
+ * takes them away.
  */
 function sideways(note: HTMLElement) {
-  const feels: { destroy(): void }[] = [], gone = new AbortController(), on = { signal: gone.signal }
+  const feels: { destroy(): void }[] = [], gone = new AbortController()
   const attach = (el: HTMLElement) => {
     if (el.parentElement?.classList.contains('note-x')) return
     const box = document.createElement('div'), thumb = document.createElement('div')
@@ -98,19 +98,7 @@ function sideways(note: HTMLElement) {
     thumb.append(document.createElement('div'))
     el.replaceWith(box)
     box.append(el, thumb)
-    // (a wheel turned up or down, or a finger, kept from the sideways scroll-feel while it's on its way through: restored after it)
-    const hide = (e: Event) => {
-      if (e instanceof WheelEvent ? !e.shiftKey && Math.abs(e.deltaY) >= Math.abs(e.deltaX) : true) {
-        if (e instanceof WheelEvent) Object.defineProperties(e, { deltaY: { value: 0, configurable: true }, deltaX: { value: 0, configurable: true } })
-        else Object.defineProperty(e, 'touches', { value: { length: 0 }, configurable: true })
-      }
-    }
-    const show = (e: Event) => { for (const k of ['deltaX', 'deltaY', 'touches']) delete (e as unknown as Record<string, unknown>)[k] }
-    for (const type of ['wheel', 'touchstart']) {
-      box.addEventListener(type, hide, { ...on, capture: true, passive: true })
-      box.addEventListener(type, show, { ...on, passive: true })
-    }
-    feels.push(scrollFeel(el, thumb, { axis: 'x', keys: false }))
+    feels.push(scrollFeel(el, thumb, { axis: 'x', keys: false, inline: true }))
   }
   const math = () => note.querySelectorAll<HTMLElement>('.math.display').forEach(attach)
   note.querySelectorAll<HTMLElement>('pre').forEach(attach)
