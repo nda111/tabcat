@@ -4,7 +4,7 @@
 // this account. The dialogs and the rest are corecat's (@corecat/ui/share), given tabcat's words, symbols and scrolling dialog here.
 import type { ReactNode } from 'react'
 import { toast } from 'sonner'
-import { MailIcon, ShareUiProvider, useMailCount, useShareLive, type ShareUiConfig } from '@corecat/ui/share'
+import { MailButton as CorecatMailButton, ShareUiProvider, useShareLive, type ShareUiConfig } from '@corecat/ui/share'
 import { deleteShared, leave, live, onShareNotice, roleOf, shareWorkspace } from '../data/shares'
 import { counts, type Workspace } from '../data/model'
 import { currentLang, words } from '../i18n'
@@ -56,17 +56,11 @@ export function SharingProvider({ children }: { children: ReactNode }) {
   return <ShareUiProvider config={config(currentLang())}>{children}</ShareUiProvider>
 }
 
-/** The sidebar's Mailbox button, with its badge (invites to answer, mail not read) */
+/** The sidebar's Mailbox button, with its badge (invites to answer, mail not read): corecat's, as tabcat's own sidebar row */
 export function MailButton() {
   const on = useSharing()
-  const n = useMailCount()
   if (!on) return null
-  return (
-    <button id="btn-mail" type="button" className="side-btn" onClick={() => openPanel('mail')} title={sw('mailbox')}>
-      <span className="sym"><MailIcon /></span>
-      <span className="label" data-rail-label="">{sw('mailbox')}</span>
-    </button>
-  )
+  return <CorecatMailButton onOpen={() => openPanel('mail')} unstyled className="side-btn" title={sw('mailbox')} labelClassName="label" />
 }
 
 /** A workspace shared with this account by someone else (not its owner): listed apart */

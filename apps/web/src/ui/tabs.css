@@ -72,6 +72,13 @@
 /* (while it does: one line each, clipped, so nothing rewraps at the widths in between) */
 #tabs-panel[data-fold] :is(.panel-title, #tab-stats, .win-head .grow, .tab-row) { white-space: nowrap; }
 #tabs-panel[data-fold=anim] .chunk { display: inline; }
+/* (its content held at the width it ends at while the panel's own width glides, the panel's edge clipping it: shutting, the rail's,
+   so its square rows (aspect-ratio) are the size they end at when the glide is measured, not as wide as the panel is just then;
+   opening, the open panel's, so nothing squeezes in between (a window's name under its buttons) as it widens) */
+#tabs-panel.rail[data-fold] > :is(.panel-head, .panel-actions, .windows-box) { width: 55px; }
+#tabs-panel[data-fold=anim]:not(.rail) > :is(.panel-head, .panel-actions, .windows-box) { width: 289px; }
+/* (each window's tabs, clipped while a window folds (motion's height), not while the panel does: its rows glide in from outside it) */
+#tabs-panel[data-fold] .win-tabs { overflow: visible !important; }
 /* (opening: what only the open panel has fades in) */
 #tabs-panel[data-fold=anim]:not(.rail) :is(.panel-title, .win-head .grow, .win-head .icon-btn, .tab-row .name) { animation: tc-fade-in calc(var(--s) * .3) ease-out; }
 /* (each window's count: shutting, it fades in in the rail; opening, it fades out where it was, out of the way of the head's layout) */

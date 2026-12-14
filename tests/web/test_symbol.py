@@ -103,7 +103,10 @@ with sync_playwright() as p:
       dt.items.add(new File([Uint8Array.from(atob(data), c => c.charCodeAt(0))], 'dropped.png', { type: 'image/png' }));
       const el = document.querySelector(sel), r = el.getBoundingClientRect(), at = { bubbles: true, cancelable: true, dataTransfer: dt, clientX: r.x + 5, clientY: r.y + 5 };
       el.dispatchEvent(new DragEvent('dragenter', at)); el.dispatchEvent(new DragEvent('dragover', at));
-      return new Promise((ok) => requestAnimationFrame(() => { const on = el.closest('.sym-field').classList.contains('drop-on'); el.dispatchEvent(new DragEvent('drop', at)); ok(on) })) }'''
+      // (the field's look is React's, drawn a frame or so later: up to 10 frames, as a person's drag goes on over it)
+      return new Promise((ok) => { let n = 0; const look = () => { const on = el.closest('.sym-field').classList.contains('drop-on')
+        if (on || ++n >= 10) { el.dispatchEvent(new DragEvent('drop', at)); ok(on) } else { el.dispatchEvent(new DragEvent('dragover', at)); requestAnimationFrame(look) } }
+        requestAnimationFrame(look) }) }'''
     on = d.evaluate(DROP, [f'{E} .emoji-search', base64.b64encode(PNG).decode()])
     check(on and until(lambda: d.locator(f'{E} .sym-wrap.is-pic').count() == 1), 'a file dragged over: the field shows it takes it; dropped: in the box')
     check(d.locator(f'{E} .sym-field.drop-on').count() == 0, 'and the field plain again')

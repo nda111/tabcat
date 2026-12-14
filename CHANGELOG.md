@@ -4,6 +4,22 @@ What changed in each release of tabcat. From 2.0, the dashboard, the extension a
 together; before it, these are the extension's (the 1.x server's: [server/CHANGELOG.md](https://github.com/nda111/tabcat/blob/dfac348/server/CHANGELOG.md)). The full
 notes, with how to install and update, are on [GitHub Releases](https://github.com/nda111/tabcat/releases).
 
+## 2.0.3 (2026-12-14)
+
+Built on corecat 1.4.0. The extension is built with it too, but isn't on the Chrome Web Store yet.
+
+**The dashboard**
+
+- The open tabs panel folds to its rail and opens again smoothly: its tabs no longer vanish and fly in from far away, and a
+  window's name no longer runs under its buttons while the panel widens.
+- The account's and the mailbox's buttons in the sidebar are corecat's, the same as in the other CSW Studio apps.
+- An answered invite's buttons in the mailbox fade into "Accepted".
+
+**The extension**
+
+- A server's own site you allowed keeps working after the extension updates or reloads, or the browser starts. Before, it
+  stopped reaching the extension until it was taken back and allowed again.
+
 ## 2.0.2 (2026-12-13)
 
 Built on corecat 1.3.3. The extension is built with it too, but isn't on the Chrome Web Store yet (2.0.0's is there).

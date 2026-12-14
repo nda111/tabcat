@@ -184,8 +184,11 @@ with sync_playwright() as p:
     check(btn[-1]['x'] < btn[0]['x'] - 50 and btn[-1]['y'] > btn[0]['y'] + 40 and any(b['tr'] for b in btn)
           and any(btn[-1]['x'] + 3 < b['x'] < btn[0]['x'] - 3 and btn[0]['y'] + 3 < b['y'] < btn[-1]['y'] - 3 for b in btn),
           f"its buttons glide from a row into a column ({[(round(b['x']), round(b['y'])) for b in btn[:14]]})")
-    xs = [f['x'] for f in fav if f]
-    check(any(f[5] and f[5]['tr'] for f in seen) and any(fav[-1]['x'] + 3 < x < max(xs) - 3 for x in xs),
+    # (its rows are the rail's squares from the start of the glide, not as wide as the panel is just then (they'd jump hundreds of pixels
+    # and be clipped): an icon goes down to its square's place, smoothly, and stays in the rail's middle across)
+    ys = [f['y'] for f in fav if f]
+    check(any(f[5] and f[5]['tr'] for f in seen) and any(ys[0] + 3 < y < ys[-1] - 3 for y in ys) and max(ys) <= ys[-1] + 8
+          and abs(fav[-1]['x'] - fav[0]['x']) < 6,
           f"its tabs glide to squares, each icon to the rail's middle ({[(round(f['x']), round(f['y'])) for f in fav[:14] if f]})")
     counts = [f[4]['o'] for f in seen if f[4]]
     check(counts and counts[0] < .5 and counts[-1] == 1, f"each window's count fades in ({[round(o, 2) for o in counts[:10]]})")

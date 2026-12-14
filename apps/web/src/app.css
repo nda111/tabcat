@@ -83,9 +83,9 @@ body { overflow: hidden; }
 .side-foot { border-top: 1px solid var(--border); padding-top: 12px; display: flex; flex-direction: column; }
 .side-btn { display: flex; gap: 6px; align-items: center; width: 100%; height: 30px; text-align: left; padding: 0 8px 0 12px; border-radius: 7px; color: var(--muted-foreground); }
 .side-btn .sym svg { width: 17px; height: 17px; stroke-width: 2.2; }
-/* (corecat's own side buttons (the account's: @corecat/ui/account) and icons (the mailbox's): --side-icon, their words .side-label) */
+/* (corecat's own side buttons (the account's: @corecat/ui/account) and icons (the mailbox's): --side-icon) */
 #sidebar { --side-icon: 17px; }
-#btn-account { justify-content: flex-start; font-size: inherit; font-weight: inherit; }  /* (corecat's Button under it: tabcat's side row's) */
+.side-btn .corecat-side-icon { margin-right: 4px; }  /* (as .sym has it) */
 .side-btn .corecat-side-icon svg { width: 100%; height: 100%; stroke-width: 2.2; }
 
 /* ---------- the side panels folding to their rails and opening again (corecat's <Rail> for the workspaces, lib/fold for the open tabs), as 1.x's ---------- */
@@ -93,7 +93,7 @@ body { overflow: hidden; }
 .side-panel { transition: width calc(var(--s) * .4) cubic-bezier(.22, 1.04, .36, 1); }
 .side-panel:is(.rail, [data-fold=fading]) { transition-timing-function: cubic-bezier(.22, 1, .36, 1); }
 /* (shutting: its words fade at once as it starts to narrow; then the rail's layout comes, and its icons and rows glide there) */
-.side-panel[data-fold=fading] :is(.brand-name, .side-title, .ws-item .name, .ws-item .count, .side-btn :is([data-rail-label], .side-label), .ws-split .label, .side-dismiss, .panel-title,
+.side-panel[data-fold=fading] :is(.brand-name, .side-title, .ws-item .name, .ws-item .count, .side-btn [data-rail-label], .ws-split .label, .side-dismiss, .panel-title,
   .win-head .grow, .win-head .icon-btn, .tab-row .name, .tab-row .icon-btn, .panel-actions .label) {
   opacity: 0; transition: opacity calc(var(--s) * .06) ease-out, max-width calc(var(--s) * .3) cubic-bezier(.22, 1, .36, 1), margin calc(var(--s) * .3) cubic-bezier(.22, 1, .36, 1); }
 .side-panel[data-fold=fading] { white-space: nowrap; }
@@ -104,7 +104,7 @@ body { overflow: hidden; }
 /* the workspaces' rail: every icon where it is open (its centre 28px in), the rows square (1.x's) */
 /* (its width is <Rail>'s, 220px open and 56px shut; [data-rail] while it's laid out shut. The brand name has no [data-rail-label]: it shows at once opening, as 1.x's) */
 #ws-panel[data-rail] .brand { position: relative; }
-#ws-panel[data-rail] #sidebar :is(.brand-name, .side-title, .ws-item .name, .ws-item .count, .side-btn :is([data-rail-label], .side-label), .ws-split .label, .side-dismiss) { display: none; }
+#ws-panel[data-rail] #sidebar :is(.brand-name, .side-title, .ws-item .name, .ws-item .count, .side-btn [data-rail-label], .ws-split .label, .side-dismiss) { display: none; }
 /* (the logo's button the panel button's size, the logo at its top as before; the panel button over it, unseen until the pointer comes) */
 #ws-panel[data-rail] .rail-open { width: 36px; height: 36px; margin: 0 -7px -14px; place-items: start center; }
 #ws-panel .brand .panel-toggle { transition: background-color var(--motion-fast) ease, color var(--motion-fast) ease, opacity calc(var(--s) * .15) ease; }
@@ -124,7 +124,6 @@ body { overflow: hidden; }
 #ws-panel[data-rail] .side-btn .sym svg { width: 18px; height: 18px; }
 #ws-panel .side-btn .corecat-side-icon { transition: width calc(var(--s) * .35) cubic-bezier(.22, 1, .36, 1), height calc(var(--s) * .35) cubic-bezier(.22, 1, .36, 1); }
 #ws-panel[data-rail] #sidebar { --side-icon: 18px; }
-#ws-panel[data-fold=anim]:not([data-rail]) .side-btn .side-label { animation: corecat-rail-in calc(var(--motion-base) * .94) ease-out both; }
 #ws-panel .ws-split { transition: padding calc(var(--s) * .35) cubic-bezier(.22, 1, .36, 1); }
 #ws-panel[data-rail] .ws-split { margin: 8px 4px 2px 6px; padding: 9px 0 8px 8px; }
 /* (while it folds or opens: one line each; rows gliding past the heading pass over it, and its list reaches up there meanwhile, so

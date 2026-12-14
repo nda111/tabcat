@@ -9,9 +9,13 @@ import { save, saveWindow } from '../lib/saving'
 import { watchOwn } from '../lib/own'
 import { watchTabGroups } from '../lib/tabgroups'
 import { DEFAULT_DASHBOARD } from '../lib/env'
-import { watchSites } from '../lib/sites'
+import { followSites } from '@corecat/extension/sites'
+import { BRIDGE_SCRIPT, watchSites } from '../lib/sites'
 
 export default defineBackground(() => {
+  // (the servers' own sites allowed: their connection scripts put back after the extension updates or reloads, or the browser starts;
+  // Chrome keeps the list and the permission but drops the scripts)
+  followSites({ script: BRIDGE_SCRIPT })
   const local = import.meta.env.MODE === 'test' || import.meta.env.MODE === 'development'
   answerFamily({ app: 'tabcat', local })
   watchBridge({ local })
