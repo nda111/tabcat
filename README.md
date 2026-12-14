@@ -21,7 +21,7 @@ Tabs you're not using are put to sleep to keep things light.
 <a href="https://github.com/nda111/tabcat/issues">Report a problem</a>
 </p>
 
-<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="store/v2/screenshot-dark.webp"><img src="store/v2/screenshot-light.webp" width="860" alt="The tabcat dashboard: the workspaces on the left, the browser's open tabs beside them, and a board of groups with links, folders and checklists"></picture></p>
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="store/v2/demo-dark.webp"><img src="store/v2/demo-light.webp" width="860" alt="tabcat in use: a tab dragged from the open tabs panel into a group on the board, the panel folded to its rail and opened again, a search, and another workspace"></picture></p>
 
 ---
 
