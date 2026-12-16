@@ -13,7 +13,7 @@ serve(site='web')
 with sync_playwright() as p:
     ctx, sw, _ = launch(p, dashboard=False, bars=True)  # (the browser's own scrollbars drawn: none should show)
     d = dashboard(ctx, sw, WS)
-    d.click('#btn-settings')
+    d.click('#side-settings')
     s = d.locator('#settings')
     check(until(lambda: s.is_visible()), 'the sidebar opens Settings')
     legends = s.locator('legend').all_inner_texts()
@@ -67,7 +67,7 @@ with sync_playwright() as p:
 
     # About: a link followed closes it at once (no fading, waiting for the page's return), and the page opens
     d.keyboard.press('Escape'); until(lambda: d.locator('[role=dialog]').count() == 0, 3)
-    d.click('#btn-info')
+    d.click('#side-about')
     until(lambda: d.locator('#info').is_visible())
     with ctx.expect_page() as got:
         d.click('#info a[href*="privacy"]')
@@ -76,7 +76,7 @@ with sync_playwright() as p:
     check(gone, 'About: gone the moment its link is followed')
     check(until(lambda: 'privacy' in page.url, 5), f'and the page opened ({page.url})')
     page.close(); d.bring_to_front()
-    d.click('#btn-settings'); until(lambda: d.locator('#settings').is_visible())
+    d.click('#side-settings'); until(lambda: d.locator('#settings').is_visible())
 
     d.fill('#columns', '3')
     check(until(lambda: look(d)['columns'] == 3), 'columns: kept')
@@ -107,7 +107,7 @@ with sync_playwright() as p:
     check(until(lambda: look(d)['groupTabs'] is True), 'Ctrl+Z: the last setting back')
 
     # the shortcuts: set, nothing said
-    d.click('#btn-settings')
+    d.click('#side-settings')
     check(until(lambda: s.is_visible()) and 'Ctrl+Shift+X' in s.inner_text() and d.locator('#shortcut-missing').count() == 0, 'shortcuts listed; set: no warning')
 
     # the language: the page in Korean at once
@@ -130,7 +130,7 @@ with sync_playwright() as p:
     d.set_viewport_size({'width': 390, 'height': 844})
     d.wait_for_timeout(400)
     d.click('[aria-label=Menu]')
-    d.click('#btn-settings')
+    d.click('#side-settings')
     box = until(lambda: s.is_visible() and s.bounding_box())
     check(box and box['x'] >= 0 and box['x'] + box['width'] <= 390 and box['height'] <= 844, f'on a phone: the dialog fits the screen {box}')
     s.locator('#settings-done').scroll_into_view_if_needed()
@@ -148,7 +148,7 @@ with sync_playwright() as p:
                                                args=['--headless=new', f'--disable-extensions-except={unset}', f'--load-extension={unset}'])
     sw = ctx.service_workers[0] if ctx.service_workers else ctx.wait_for_event('serviceworker')
     d = dashboard(ctx, sw, WS)
-    d.click('#btn-settings')
+    d.click('#side-settings')
     check(until(lambda: d.locator('#shortcut-missing').is_visible()), "unset: Settings says Ctrl+Shift+X isn't set")
     d.click('#shortcut-set')
     check(until(lambda: sw.evaluate("chrome.tabs.query({}).then(ts => ts.some(t => (t.url || t.pendingUrl || '').startsWith('chrome://extensions/shortcuts')))")), 'its button opens chrome://extensions/shortcuts (through the extension)')

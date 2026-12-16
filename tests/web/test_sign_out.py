@@ -28,7 +28,8 @@ starter = lambda d: len(doc(d)['workspaces']) == 1 and 'https://www.google.com/'
 def disconnect(d):
     d.click('#btn-account')
     until(lambda: d.locator('#account-disconnect').is_visible(), 10)
-    d.click('#account-disconnect')
+    # (pressed by the page: with only the sending refused, the dialog's warning comes and goes, and the button with it never stands still)
+    d.evaluate("document.querySelector('#account-disconnect').click()")
     until(lambda: d.locator('#confirm-ok').is_visible(), 5)
     d.click('#confirm-ok')
     check(until(lambda: d.get_attribute('#btn-account', 'data-connected') is None, 15), 'disconnected through the hub')

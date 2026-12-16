@@ -45,7 +45,7 @@ def settings(d):
     """Settings opened, once no dialog is closing: a click while one still is can be swallowed (corecat's swallowNextClick); tried again if so"""
     until(lambda: d.locator('[role=dialog]').count() == 0, 4)
     for _ in range(3):
-        d.click('#btn-settings')
+        d.click('#side-settings')
         if until(lambda: d.locator('#btn-export').is_visible(), 3): return
 
 serve(site='web')

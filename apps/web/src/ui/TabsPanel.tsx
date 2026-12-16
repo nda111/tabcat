@@ -220,6 +220,7 @@ function Panel() {
         }
         setPicked(next)
       },
+      cancelled: () => setPicked(picked), // (Escape: those picked before)
     })
   }
 

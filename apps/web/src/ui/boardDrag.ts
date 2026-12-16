@@ -8,6 +8,7 @@
 //     column: a new column with a new group)
 //   groups: the middle of another card (about half its height: merged, after asking), between two columns (a column opened there),
 //     past the last column (a new column), a category's tab, a workspace
+//   links, folders, groups and open tabs: onto the category bar's + (a new category made, holding them)
 //   categories: onto a workspace.
 //   open tabs (from the open tabs panel): as links, saved (between rows by a line, into a folder or group, a new group...).
 // Held a second over a category's tab or a workspace, it opens (dwell), for the drop to go where it should there. Sent to another
@@ -15,16 +16,16 @@
 // Where a merge or a folder's middle is is judged by where things are laid out (without the room the lists make as the pointer moves:
 // `home`), so the drop doesn't flicker between going into a thing and making room beside it.
 import { createDrag, dwell, type Drop, type Point } from '@corecat/ui/lib/drag'
-import { fitsDepth, locate, MAX_COLUMNS, type Category, type Kind, type Node } from '../data/model'
+import { fitsDepth, locate, MAX_COLUMNS, uid, type Category, type Kind, type Node } from '../data/model'
 import {
   columnOf, columnsOf, insertColumn, insertPlan, mergeGroups, moveGroups, moveItems, newGroupWith, saveTabsAsGroup,
-  sendToCategory, sendToWorkspace,
+  sendToCategory, sendToNewCategory, sendToWorkspace,
 } from '../data/moves'
 import { current } from '../data/store'
 import { saveTabs, type Tab } from '../data/tabs'
 import { t } from '../i18n'
 import { confirmDialog } from './Confirm'
-import { getUi, setUi } from './state'
+import { getUi, openNew, setUi } from './state'
 
 export type { Drop }
 export type Payload =
@@ -139,6 +140,8 @@ function itemDrop(p: Payload, at: Point, el: Element, type: string): Drop | null
   if (card) return depthOk(card.dataset.id!) ? { key: `in:${card.dataset.id}`, into: card, run: putThere(p, card.dataset.id!, null) } : null
   const tab = el.closest<HTMLElement>('#cat-bar .cat-tab')
   if (tab) return { key: `cat:${tab.dataset.id}`, into: tab, run: p.kind === 'tabs' ? async () => { const g = firstGroupOf(tab.dataset.id!); if (g) await saveTabs(p.tabs, g) } : () => sendToCategory(p.ids, tab.dataset.id!) }
+  const added = newCategoryDrop(p, el)
+  if (added) return added
   const ws = el.closest<HTMLElement>('#ws-list .ws-item')
   if (ws) return wsDrop(p, ws)
   const board = el.closest('#board'), cat = catOnBoard()
@@ -155,6 +158,20 @@ function itemDrop(p: Payload, at: Point, el: Element, type: string): Drop | null
     return { key: `new:${col.dataset.col}`, into: col.querySelector('.add-group') ?? undefined, run: newGroup(p, cat, end.column, { afterId: end.afterId }) }
   }
   return null
+}
+/** The category bar's +: a new category there with what's carried in it, and opened (the user's choice; undone, the page is back on the
+ *  category it was on: state.ts openNew) */
+function newCategoryDrop(p: Payload, el: Element): Drop | null {
+  const add = el.closest<HTMLElement>('#cat-bar .cat-add'), ws = add?.dataset.ws
+  if (!add || !ws) return null
+  return { key: 'new-category', into: add, run: () => {
+    const id = uid(), from = catOnBoard()?.id
+    if (p.kind === 'tabs') return saveTabsAsGroup(p.tabs, { newIn: ws, id }, 0, {}).then((made) => { if (made) openNew(ws, id, from) })
+    // (there at once, so what's carried lands in its place on the new board)
+    const done = sendToNewCategory(p.ids, ws, id)
+    openNew(ws, id, from)
+    return done
+  } }
 }
 const firstGroupOf = (catId: string) => { const c = locate(current(), catId)?.node as Category | undefined; return c?.groups[0]?.id ?? null }
 function wsDrop(p: Payload, ws: HTMLElement): Drop | null {
@@ -190,6 +207,8 @@ function groupDrop(p: Payload & { kind: 'nodes' }, at: Point, el: Element): Drop
   }
   const tab = el.closest<HTMLElement>('#cat-bar .cat-tab')
   if (tab) return tab.dataset.id === cat?.id ? null : { key: `cat:${tab.dataset.id}`, into: tab, run: () => sendToCategory(p.ids, tab.dataset.id!) }
+  const added = newCategoryDrop(p, el)
+  if (added) return added
   const ws = el.closest<HTMLElement>('#ws-list .ws-item')
   if (ws) return wsDrop(p, ws)
   return null

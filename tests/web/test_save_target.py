@@ -30,7 +30,7 @@ serve(site='web')
 with sync_playwright() as p:
     ctx, sw, _ = launch(p, dashboard=False)
     d = dashboard(ctx, sw, WS)
-    d.click('#btn-settings')
+    d.click('#side-settings')
     s = d.locator('#settings')
     until(lambda: s.is_visible())
     open_menu(d)

@@ -4,7 +4,7 @@
 // step; the pinned dashboard is this browser's alone. Rows that need the extension are shown only with it (its caps).
 import { KeptData, SavedOnServer } from './FirstConnect'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Download, Monitor, Moon, RotateCcw, Sparkles, Sun, Upload } from 'lucide-react'
+import { Download, HardDriveDownload, HardDriveUpload, Monitor, Moon, RotateCcw, Sparkles, Sun, Upload } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@corecat/ui/components/button'
 import { Checkbox } from '@corecat/ui/components/checkbox'
@@ -24,6 +24,7 @@ import * as store from '../data/store'
 import { sendView } from '../data/view'
 import { confirmDialog } from './Confirm'
 import { useDoc } from './doc'
+import { lookForDrive, readFromDrive, saveToDrive, useDrive } from '../data/drive'
 import { useInstall } from './install'
 import { useLang } from './lang'
 import { fontScaleOf } from './look'
@@ -45,6 +46,8 @@ const w = words({
   tabs: 'Tabs', pinned: 'Keep the dashboard as a pinned tab', groupTabs: 'Group tabs when opening all',
   data: 'Data', export: 'Export data', import: 'Import data', exportSettings: 'Export settings', importSettings: 'Import settings', reset: 'Reset settings',
   dataNote: 'Import adds the selected items as new workspaces; nothing is overwritten. Settings files hold the options above.',
+  toDrive: 'Save to dbcat', fromDrive: 'Import from dbcat', settingsToDrive: 'Save settings to dbcat', settingsFromDrive: 'Import settings from dbcat', btnSettingsToDrive: 'Settings to dbcat', btnSettingsFromDrive: 'Settings from dbcat',
+  saved: 'Saved “{name}” to dbcat', saveFailed: 'Couldn’t save to dbcat: {error}', locked: 'this file is locked; unlock it in dbcat first',
   exportTitle: 'Export data', exportOk: 'Export', importTitle: 'Import from {file}', importOk: 'Import',
   imported: 'Imported {n} workspaces', imported1: 'Imported 1 workspace', importFailed: 'Import failed: {error}', settingsImported: 'Settings imported',
   resetTitle: 'Reset all settings?', resetText: 'Language, theme, text size, columns and the other options go back to their defaults. Workspaces, groups and links are not reset.',
@@ -61,6 +64,8 @@ const w = words({
   tabs: '탭', pinned: '대시보드를 고정 탭으로 쓰기', groupTabs: '모두 열기 시 탭 그룹으로 묶기',
   data: '데이터', export: '데이터 내보내기', import: '데이터 가져오기', exportSettings: '설정 내보내기', importSettings: '설정 가져오기', reset: '설정 초기화',
   dataNote: '가져온 항목은 새 워크스페이스로 추가되며 기존 데이터를 덮어쓰지 않습니다. 설정 파일에는 위의 옵션이 담깁니다.',
+  toDrive: 'dbcat에 저장', fromDrive: 'dbcat에서 가져오기', settingsToDrive: '설정을 dbcat에 저장', settingsFromDrive: 'dbcat에서 설정 가져오기', btnSettingsToDrive: '설정을 dbcat에 저장', btnSettingsFromDrive: 'dbcat에서 설정 가져오기',
+  saved: '“{name}” 파일을 dbcat에 저장했습니다.', saveFailed: 'dbcat에 저장하지 못했습니다: {error}', locked: '잠긴 파일입니다. dbcat에서 먼저 잠금을 풀어 주세요',
   exportTitle: '데이터 내보내기', exportOk: '내보내기', importTitle: '{file}에서 가져오기', importOk: '가져오기',
   imported: '워크스페이스 {n}개를 가져왔습니다.', imported1: '워크스페이스 1개를 가져왔습니다.', importFailed: '가져오기 실패: {error}', settingsImported: '설정을 가져왔습니다.',
   resetTitle: '설정을 모두 초기화할까요?', resetText: '언어, 테마, 글자 크기, 열 개수 등 모든 옵션이 기본값으로 돌아갑니다. 워크스페이스, 그룹, 링크는 초기화되지 않습니다.',
@@ -77,7 +82,7 @@ function set<K extends keyof Look>(key: K, value: Look[K]) {
   return store.change((d) => { if (d.look[key] === value) return false; d.look[key] = value }, { by: 'user', label: 'settings' })
 }
 /** The language shown at once, the page fading into it (corecat's smoothly), then kept */
-function setLanguage(v: string) {
+export function setLanguage(v: string) {
   changeSmoothly(() => setLang(resolveLang(v)))
   void set('language', v)
 }
@@ -161,14 +166,33 @@ function Shortcuts() {
 function Data() {
   const dataInput = useRef<HTMLInputElement>(null), settingsInput = useRef<HTMLInputElement>(null)
   const failed = (e: unknown) => toast(w('importFailed', { error: e instanceof Error ? e.message : String(e) }))
-  const exportData = async () => {
-    const picked = await pickNodes({ title: w('exportTitle'), ok: w('exportOk'), workspaces: store.current().workspaces.filter((x) => !x.stub) })
-    if (picked) download(dataFileName(picked), dataFile(picked))
+  // (the person's files on their server, dbcat's: there, each export and import has it beside this computer (data/drive.ts))
+  const drive = useDrive()
+  useEffect(() => { void lookForDrive() }, [])
+  const save = async (name: string, payload: unknown, title: string) => {
+    try {
+      const saved = await saveToDrive(name, payload, title)
+      if (saved) toast(w('saved', { name: saved }))
+    } catch (e) { toast(w('saveFailed', { error: e instanceof Error ? e.message : String(e) })) }
   }
-  const importData = async (file: File) => {
+  const fromDrive = async (title: string, then: (file: Blob, name: string) => Promise<void>) => {
+    try {
+      const got = await readFromDrive(title, w('importOk'))
+      if (!got) return
+      if (!got.blob) throw new Error(w('locked'))
+      await then(got.blob, got.name)
+    } catch (e) { failed(e) }
+  }
+  const exportData = async (to: 'here' | 'drive') => {
+    const picked = await pickNodes({ title: w('exportTitle'), ok: w('exportOk'), workspaces: store.current().workspaces.filter((x) => !x.stub) })
+    if (!picked) return
+    if (to === 'drive') await save(dataFileName(picked), dataFile(picked), w('toDrive'))
+    else download(dataFileName(picked), dataFile(picked))
+  }
+  const importData = async (file: Blob, name: string) => {
     try {
       const list = workspacesIn(await readJson(file))
-      const picked = await pickNodes({ title: w('importTitle', { file: file.name }), ok: w('importOk'), workspaces: list })
+      const picked = await pickNodes({ title: w('importTitle', { file: name }), ok: w('importOk'), workspaces: list })
       if (!picked?.length) return
       // (Settings closes first, so the new workspaces are seen arriving; one Undo takes them away)
       closePanel()
@@ -177,7 +201,7 @@ function Data() {
       undoToast(ids.length === 1 ? w('imported1') : w('imported', { n: ids.length }), entry)
     } catch (e) { failed(e) }
   }
-  const importSettings = async (file: File) => {
+  const importSettings = async (file: Blob) => {
     try {
       const patch = settingsIn(await readJson(file))
       if (patch.language) setLang(resolveLang(patch.language))
@@ -200,15 +224,23 @@ function Data() {
     <fieldset>
       <legend>{w('data')}</legend>
       <div className="data-row">
-        <Button type="button" variant="outline" id="btn-export" onClick={() => void exportData()}><Download />{w('export')}</Button>
+        <Button type="button" variant="outline" id="btn-export" onClick={() => void exportData('here')}><Download />{w('export')}</Button>
         <Button type="button" variant="outline" id="btn-import" onClick={() => dataInput.current?.click()}><Upload />{w('import')}</Button>
-        {file(dataInput, 'import-file', (f) => void importData(f))}
+        {file(dataInput, 'import-file', (f) => void importData(f, f.name))}
       </div>
+      {drive && <div className="data-row">
+        <Button type="button" variant="outline" id="btn-export-drive" onClick={() => void exportData('drive')}><HardDriveDownload />{w('toDrive')}</Button>
+        <Button type="button" variant="outline" id="btn-import-drive" onClick={() => void fromDrive(w('fromDrive'), importData)}><HardDriveUpload />{w('fromDrive')}</Button>
+      </div>}
       <div className="data-row">
         <Button type="button" variant="outline" id="btn-export-settings" onClick={() => download(settingsFileName(), settingsFile(store.current().look))}><Download />{w('exportSettings')}</Button>
         <Button type="button" variant="outline" id="btn-import-settings" onClick={() => settingsInput.current?.click()}><Upload />{w('importSettings')}</Button>
         {file(settingsInput, 'import-settings-file', (f) => void importSettings(f))}
       </div>
+      {drive && <div className="data-row">
+        <Button type="button" variant="outline" id="btn-export-settings-drive" onClick={() => void save(settingsFileName(), settingsFile(store.current().look), w('settingsToDrive'))}><HardDriveDownload />{w('btnSettingsToDrive')}</Button>
+        <Button type="button" variant="outline" id="btn-import-settings-drive" onClick={() => void fromDrive(w('settingsFromDrive'), importSettings)}><HardDriveUpload />{w('btnSettingsFromDrive')}</Button>
+      </div>}
       <KeptData />
       <SavedOnServer />
       <div className="data-row one">
@@ -219,6 +251,9 @@ function Data() {
   )
 }
 
+/** The language setting as the pickers show it: the browser's ('auto'), or one of the two */
+export const languageOf = (look: Look) => look.language === 'en' || look.language === 'ko' ? look.language : look.language === 'auto' || !look.language ? 'auto' : 'en'
+
 export function SettingsDialog({ open, onClose }: PanelProps) {
   const doc = useDoc()
   useLang()
@@ -228,7 +263,7 @@ export function SettingsDialog({ open, onClose }: PanelProps) {
   const groups = allGroups(doc)
   const NONE = '-'
   const defaultId = look.defaultGroupId && locate(doc, look.defaultGroupId) ? look.defaultGroupId : NONE
-  const language = look.language === 'en' || look.language === 'ko' ? look.language : look.language === 'auto' || !look.language ? 'auto' : 'en'
+  const language = languageOf(look)
   return (
     <>
       <Dialog open={open} onOpenChange={(v) => { if (!v) onClose() }}>

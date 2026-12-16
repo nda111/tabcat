@@ -3,6 +3,7 @@
 // is going, why the server can't be reached, connecting, switching account and disconnecting (the hub's, for every app at once). The
 // first-connect question (FirstConnect.tsx) is shown from here too, as this dialog is always on the page.
 import { AccountButton as CorecatButton, AccountDialog as CorecatDialog } from '@corecat/ui/account'
+import { SIDE_ROW } from '@corecat/ui/components/app-sidebar'
 import { CONNECTING, connect, hubName, manageUrl, photo, useConn } from '../data/hub'
 import { askAgain } from '../data/sync'
 import { confirmDialog } from './Confirm'
@@ -38,6 +39,6 @@ export function AccountDialog({ open, onClose }: PanelProps) {
 /** The sidebar's account button: the account's name and photo when connected ("Account" when not); shown once the hub is there */
 export function AccountButton() {
   useLang()
-  // (tabcat's own sidebar row: a plain button, its tooltip beside it, as the others)
-  return <CorecatButton conn={useConn()} lang={currentLang()} photo={photo} onOpen={() => openPanel('account')} unstyled className="side-btn" data-tip-at="side" labelClassName="label" />
+  // (a row of every app's sidebar foot (corecat's SIDE_ROW), its tooltip beside it, as the others)
+  return <CorecatButton conn={useConn()} lang={currentLang()} photo={photo} onOpen={() => openPanel('account')} className={SIDE_ROW} data-tip-at="side" />
 }

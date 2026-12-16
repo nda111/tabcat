@@ -44,6 +44,8 @@
 #tabs-panel:not(.rail) .tab-row:hover .icon-btn { display: inline-grid; }
 .tab-row.discarded:hover > .asleep { display: none; }
 .tab-row.picked { background: color-mix(in oklab, var(--primary) 12%, transparent); box-shadow: inset 0 0 0 1.5px var(--primary); }
+/* (a box being drawn: those it covers show it at once, as corecat's things do) */
+html[data-boxing] .tab-row { transition-duration: 0s; }
 /* a tab in a tab group: a bar of the tab group's colour by it */
 .tab-row[data-tg]::before { content: ''; position: absolute; left: 5px; top: 6px; bottom: 6px; width: 3px; border-radius: 2px; background: var(--tg); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .tab-row[data-tg]::before { background: var(--tg-dark); } }

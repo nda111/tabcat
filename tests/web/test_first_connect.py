@@ -118,7 +118,7 @@ try:
         check(until(lambda: names(server_doc(c)) == ['Home', 'Work', 'Imported from this browser'], 10), 'and the server has it')
         d.keyboard.press('Escape')
         d.wait_for_timeout(300)
-        d.click('#btn-settings')
+        d.click('#side-settings')
         srow = '#settings #kept-aside .corecat-kept-row[data-kind="browser"]'
         check(until(lambda: d.locator(srow).count() == 1), 'in Settings too')
         check(d.locator('#settings #saved-on-server').count() == 0, 'nothing saved on the server: no list of it')
@@ -160,7 +160,7 @@ try:
         d.keyboard.press('Escape')
         d.wait_for_timeout(300)
         # put back from Settings: the server's saved copy in place of what's there, one undo step; what was there saved too
-        d.click('#btn-settings')
+        d.click('#side-settings')
         srow = '#settings #saved-on-server .saved-row'
         check(until(lambda: d.locator(srow).count() == 1) and d.get_attribute(srow, 'data-why') == 'replace', "Settings lists what the server saved")
         check('before this browser' in d.inner_text('#saved-on-server'), 'saying what it was')

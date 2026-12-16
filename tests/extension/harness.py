@@ -54,13 +54,20 @@ def _newest(paths):
     return max(f.stat().st_mtime for p in paths for f in ([p] if p.is_file() else p.rglob('*')) if f.is_file())
 
 
+def _corecat(*parts):
+    """The sources of corecat's packages this is built with, if they're a folder linked here (while a version is made), not a release"""
+    at = [ROOT / 'node_modules' / '@corecat' / x for x in parts]
+    return [a.resolve() / 'src' for a in at if a.is_symlink()]
+
+
 WEB_OUT = WEB / '.test' / str(PORT)  # (served from a copy of its own, for the same reason)
 
 
 def build_web():
     """The dashboard, built (again when its sources are newer), and copied for this port"""
     dist = WEB / 'dist'
-    newest = _newest([WEB / 'src', WEB / 'public', WEB / 'vite.config.ts', *WEB.glob('*.html')])
+    # (corecat's too, while it's the folder beside this one)
+    newest = _newest([WEB / 'src', WEB / 'public', WEB / 'vite.config.ts', *WEB.glob('*.html'), *_corecat('ui', 'client')])
     with _Lock():
         if not ((dist / 'index.html').exists() and (dist / 'index.html').stat().st_mtime > newest):
             env = {**os.environ, 'PATH': f"{ROOT / '.venv' / 'bin'}:{os.environ['PATH']}"}
@@ -72,7 +79,7 @@ def build_web():
 
 def build():
     """The test build, for this port (made again when the sources are newer, or it's another port's), and copied for this port"""
-    newest = max(_newest([EXT_DIR / d for d in ('lib', 'entrypoints', 'public')]), (EXT_DIR / 'wxt.config.ts').stat().st_mtime)
+    newest = max(_newest([EXT_DIR / d for d in ('lib', 'entrypoints', 'public')] + _corecat('ui', 'client', 'extension')), (EXT_DIR / 'wxt.config.ts').stat().st_mtime)
     mark = OUT / '.port'
     if mark.exists() and mark.stat().st_mtime > newest:
         return

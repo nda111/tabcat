@@ -6,6 +6,7 @@
 // other's height while the board is measured, so what is below gets no slide of its own and just follows. One note is written at a time.
 import { useEffect, useLayoutEffect, useReducer, useRef, useState, useSyncExternalStore } from 'react'
 import { easeOutSoft, stillNow, transitions } from '@corecat/ui/motion'
+import { useBack } from '@corecat/ui/lib/back'
 import { scrollFeel } from '@corecat/ui/lib/scroll-feel'
 import { patchNode } from '../data/actions'
 import { readOnly } from '../data/shares'
@@ -13,6 +14,7 @@ import { current } from '../data/store'
 import { words } from '../i18n'
 import { mathPending, mathReady, typesetMath } from './math'
 import { renderMarkdown, toggleTask } from './notes'
+import { useNarrow } from './state'
 import './note.css'
 
 const nw = words({
@@ -128,6 +130,7 @@ export function Note({ id, note, editing }: { id: string; note: string; editing:
     setShown(to)
     void patchNode(id, { note: to }, 'note').finally(() => setShown(null))
   }
+  useBack(useNarrow(), editing, () => (el.current as HTMLTextAreaElement | null)?.blur()) // (kept, as a press elsewhere keeps it)
   const save = (written: string) => { if (open !== id) return; keep(written); stopNote(id) }
   useEffect(() => {
     if (editing) flush = () => (el.current as HTMLTextAreaElement | null)?.blur()

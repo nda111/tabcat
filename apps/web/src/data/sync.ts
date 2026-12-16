@@ -317,11 +317,14 @@ const twice = (d: Doc) => new Set(d.workspaces.map((w) => w.id)).size !== d.work
 // ---------- each account's own data, as 1.x kept it (a space each) ----------
 // Connected to another account than the data here is (the hub switched, say): what's here is put away as that account's, in this
 // browser, and the other account's taken out (what it had here before, caught up by the engine as it starts); an account new to this
-// browser starts afresh, from the starter doc, the first connect then taking the account's data. One account's data, shared
+// browser starts afresh, the first connect then taking the account's data (asked for first, so it comes straight in place of the last
+// account's: the starter doc isn't shown between them while this page stays open; an account with nothing yet has the starter doc). One account's data, shared
 // workspaces with it, never goes into another's. Undo starts over.
 const SPACE = (account: string) => `space:${account}`
 type Space = { doc: Doc; kept: Kept<Body> | null; list: { account: string; refs: ShareRef[] } | null; shares: Record<string, unknown> }
 async function switchSpace(from: string, to: string): Promise<boolean> {
+  const back = await idb.get<Space>(SPACE(to))
+  const first = back ? null : docOf(await conn.api<State>('GET', '/api/tabcat/sync/state'))
   const list = (await idb.get<Space['list']>('shares:list')) ?? null
   const shares: Record<string, unknown> = {}
   for (const r of list?.refs ?? []) { const k = await idb.get(`share:${r.id}:kept`); if (k !== undefined) shares[r.id] = k }
@@ -332,7 +335,6 @@ async function switchSpace(from: string, to: string): Promise<boolean> {
   await idb.set(SPACE(from), { doc: structuredClone(store.current()), kept: now, list, shares } satisfies Space)
   for (const id of Object.keys(shares)) await idb.del(`share:${id}:kept`)
   await idb.del('shares:list')
-  const back = await idb.get<Space>(SPACE(to))
   if (back) {
     if (back.kept) { const all = joinHeld(held, back.kept.held ?? {}); delete back.kept.held; await keep.save({ ...back.kept, ...(Object.keys(all).length ? { held: all } : {}) }) }
     else if (Object.keys(held).length) await keep.save(noOnes(held))
@@ -343,7 +345,7 @@ async function switchSpace(from: string, to: string): Promise<boolean> {
     await idb.del(SPACE(to))
   } else {
     if (Object.keys(held).length) await keep.save(noOnes(held)); else await idb.del(KEPT)
-    await store.replace(defaultDoc(), { by: 'remote' })
+    await store.replace(first && hasData(first) ? first : defaultDoc(), { by: 'remote' })
     await idb.set(PRISTINE, true)
   }
   forget()
@@ -390,6 +392,20 @@ export async function accountReady() {
   await Promise.race([settled, sleep(10_000)])
 }
 
+/** The shared workspaces followed, once the account's own data is in step: the engine's start may end with the server not answering
+ *  ('offline'), and what it does as it tries again (an account's data cleared for another's, say) must not find the shares under way.
+ *  Asked again every few seconds till then (the engine by itself: once a minute) */
+function startShares(e: Engine) {
+  const go = () => void shareStreams.start().catch((err) => console.warn('shares:', err))
+  if (e.status === 'synced' || e.status === 'sending') return go()
+  const end = () => { clearInterval(again); off() }
+  const again = window.setInterval(() => { if (engine !== e) end(); else void e.pull().catch(() => {}) }, 5000)
+  const off = e.on((s) => {
+    if (engine !== e) end()
+    else if (s === 'synced') { end(); go() }
+  })
+}
+
 async function begin(user: number) {
   clearing = null
   status('sending')
@@ -415,7 +431,7 @@ async function begin(user: number) {
     const waiting = held.splice(0)
     if (waiting.length) e.change(...waiting)
     await refillOnce()
-    void shareStreams.start().catch((err) => console.warn('shares:', err))
+    startShares(e)
   } catch (err) {
     settle()
     console.warn('sync:', err)

@@ -11,7 +11,7 @@ serve(site='web')
 with sync_playwright() as p:
     ctx, sw, _ = launch(p, dashboard=False)
     d = dashboard(ctx, sw, WS)
-    items = d.locator('.ws-item').all_inner_texts()
+    items = d.locator('.ws-item:not(.ws-trash)').all_inner_texts()
     check(items == ['Home\n1', 'Research\n8'], f'the workspaces, each with how many links ({items})')
     d.click('.ws-item:has-text("Research")')
     check(d.inner_text('#ws-head h1') == 'Research', 'a workspace picked: it opens')

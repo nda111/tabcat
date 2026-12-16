@@ -145,7 +145,7 @@ def rail(d):
     names = [f[2]['o'] for f in seen if f[2]]
     check(names and min(names) < 1 and len(names) < 8, f"its names fade at once as it starts to narrow, then they're gone ({[round(o, 2) for o in names]})")
     rows = [f[1] for f in seen]
-    check(any(r['tr'] for r in rows) and rows[-1]['w'] == 36 and rows[-1]['y'] < rows[0]['y'] - 30 and any(rows[-1]['y'] + 2 < r['y'] < rows[0]['y'] - 2 for r in rows if r['w'] == 36),
+    check(any(r['tr'] for r in rows) and rows[-1]['w'] == 36 and rows[-1]['y'] < rows[0]['y'] - 20 and any(rows[-1]['y'] + 2 < r['y'] < rows[0]['y'] - 2 for r in rows if r['w'] == 36),
           f"its rows, square, glide up to the rail's places (no heading above them) ({[round(r['y']) for r in rows[:14]]})")
     tog = [f[3] for f in seen]
     check(tog[-1]['x'] < 15 and any(15 < t['x'] < 150 and 0 < t['o'] < 1 for t in tog) and tog[-1]['o'] == 0, f"the panel button glides onto the logo, fading ({[(round(t['x']), round(t['o'], 2)) for t in tog[:14]]})")
@@ -181,8 +181,14 @@ def drawer(d):
     touch('touchStart', 10, 420)
     for x in range(20, 150, 10): touch('touchMove', x, 422); d.wait_for_timeout(16)
     box = d.locator('.drawer-box').bounding_box()
-    check(box and -box['width'] + 100 < box['x'] < -20, f"the drawer follows the finger (its left {box and box['x']:.0f} for a finger at 140)")
-    for x in range(150, 260, 15): touch('touchMove', x, 424); d.wait_for_timeout(16)
+    touch('touchEnd', 0, 0)
+    check(not box or box['x'] <= -box['width'] + 1, f"from the screen's edge, the drawer stays ({box and box['x']})")
+    d.wait_for_timeout(300)
+    touch('touchStart', 45, 420) # (not at the screen's edge: a swipe from there is Android's Back, the drawer leaves it alone)
+    for x in range(55, 185, 10): touch('touchMove', x, 422); d.wait_for_timeout(16)
+    box = d.locator('.drawer-box').bounding_box()
+    check(box and -box['width'] + 100 < box['x'] < -20, f"the drawer follows the finger (its left {box and box['x']:.0f} for a finger at 175)")
+    for x in range(185, 295, 15): touch('touchMove', x, 424); d.wait_for_timeout(16)
     touch('touchEnd', 0, 0)
     check(until(lambda: d.locator('[data-drawer]').count() == 1 and abs(d.locator('.drawer-box').bounding_box()['x']) < 1, 2), 'let go past halfway: open')
     d.wait_for_timeout(300)

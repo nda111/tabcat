@@ -15,6 +15,7 @@ import { ScrollingDialogContent } from './scrolls'
 import { EditableText } from '@corecat/ui/components/editable-text'
 import { Grows } from '@corecat/ui/components/grows'
 import { SortableList } from '@corecat/ui/components/sortable-list'
+import { useBack } from '@corecat/ui/lib/back'
 import { transitions } from '@corecat/ui/motion'
 import { forget, ownName, rename, setHidden, setOrder, useDevices, type Device, type RemoteTab } from '../data/devices'
 import { useConn } from '../data/hub'
@@ -22,6 +23,7 @@ import { currentLang, words } from '../i18n'
 import { confirmDialog } from './Confirm'
 import { Favicon, tipIcon } from './Favicon'
 import { openLinks } from './open'
+import { useNarrow } from './state'
 import './devices.css'
 
 const w = words({
@@ -75,6 +77,7 @@ function TabRow({ tab }: { tab: RemoteTab }) {
 
 function DevicePart({ d, open, onToggle }: { d: Device; open: boolean; onToggle: () => void }) {
   const [naming, setNaming] = useState(false)
+  useBack(useNarrow(), naming, () => setNaming(false))
   return (
     <motion.div className={`dev${open ? '' : ' collapsed'}${quiet(d) ? ' quiet' : ''}`} data-device={d.device}
       initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={transitions.panel} layout="position">
@@ -166,6 +169,7 @@ export function ThisDevice() {
   const c = useConn()
   const { self, me } = useDevices()
   const [naming, setNaming] = useState(false)
+  useBack(useNarrow(), naming, () => setNaming(false))
   if (!c.hub.server) return null
   const name = self?.name || ownName()
   return (

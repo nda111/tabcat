@@ -6,11 +6,13 @@ import { AnimatePresence, motion } from 'motion/react'
 import { Copy, HelpCircle, Moon, Save, Settings } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@corecat/ui/components/button'
+import { useBack } from '@corecat/ui/lib/back'
 import { transitions } from '@corecat/ui/motion'
 import * as ext from '../ext'
 import * as idb from '../data/idb'
 import { words } from '../i18n'
 import { useLang } from './lang'
+import { useNarrow } from './state'
 import { Logo } from './Symbol'
 import './dialogs.css'
 
@@ -54,8 +56,8 @@ const STEPS: Step[] = [
   { key: 'categories', at: '#cat-bar' },
   { key: 'groups', at: '#board .group' },
   { key: 'search', at: '#search-box, .search-btn' },
-  { key: 'install', at: '#btn-install' },
-  { key: 'more', at: '#btn-help, #btn-settings', all: true },
+  { key: 'install', at: '#side-install' },
+  { key: 'more', at: '#btn-help, #side-settings', all: true },
   { key: 'tour', at: '#btn-help' },
   { key: 'shortcut', when: () => ext.can('shortcuts') },
   { key: 'bye' },
@@ -123,6 +125,7 @@ function Tour() {
   useLayoutEffect(place, [i]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { addEventListener('resize', place); return () => removeEventListener('resize', place) })
   useEffect(() => { next.current?.focus() }, [])
+  useBack(useNarrow(), true, endTour)
   const go = (to: number) => { if (to >= steps.length) endTour(); else setI(Math.max(0, to)) }
   // while it is up: Space or → steps on, ← back, Esc ends; no other key reaches the page beneath (the card's buttons still take Tab and Enter)
   useEffect(() => {

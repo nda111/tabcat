@@ -43,7 +43,7 @@ function LangPicker() {
   const pick = (l: Lang) => {
     const url = new URL(location.href)
     url.searchParams.set('lang', l)
-    history.replaceState(null, '', url)
+    history.replaceState(history.state, '', url)
     changeSmoothly(() => setLang(l))
   }
   return <Select label={w('language')} value={lang} options={LANGS} onChange={pick} />

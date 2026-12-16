@@ -7,9 +7,10 @@
 // Cards and rows take clicks as 1.x did: each list's `click` is 1.x's rule (Board.tsx's columns, Items.tsx). While cards are picked,
 // the page is in 1.x's select mode (body.select-mode: the cards' buttons and links still, a click anywhere on a card picks or unpicks
 // it). A thing on its way out (an exit animation) is marked `LEAVING`: corecat lands nothing on it.
+import { useSyncExternalStore } from 'react'
 import type { useList } from '@corecat/ui/lib/list'
 import { createSelection } from '@corecat/ui/lib/selection'
-import { marquee } from '@corecat/ui/lib/marquee'
+import { boxing, marquee } from '@corecat/ui/lib/marquee'
 import { locate } from '../data/model'
 import { current } from '../data/store'
 
@@ -24,13 +25,23 @@ export const items = createSelection('items')
 export const workspacePicks = createSelection('workspaces')
 export const categoryPicks = createSelection('categories')
 
+// (while a box is drawn, only what it covers changes: the select mode, its dimming, and the other kind let go of wait until it's let go,
+// or they'd come and go each time the box reaches a card and leaves it)
+const selectMode = () => { if (!boxing.get()) document.body.classList.toggle('select-mode', groups.get().size > 0) }
 groups.subscribe(() => {
-  if (groups.get().size && items.get().size) items.clear()
-  document.body.classList.toggle('select-mode', groups.get().size > 0)
+  if (!boxing.get() && groups.get().size && items.get().size) items.clear()
+  selectMode()
 })
-items.subscribe(() => { if (items.get().size && groups.get().size) groups.clear() })
+items.subscribe(() => { if (!boxing.get() && items.get().size && groups.get().size) groups.clear() })
+boxing.subscribe(selectMode)
 
 export function clearSelection() { groups.clear(); items.clear() }
+
+// (everything picked, of any kind: a phone's Back lets go of it before it leaves the page (App.tsx))
+const all = [groups, items, workspacePicks, categoryPicks]
+export const clearAllPicks = () => { for (const sel of all) sel.clear() }
+const anyPicked = () => all.some((sel) => sel.get().size > 0)
+export const useAnyPicked = () => useSyncExternalStore((fn) => { const stops = all.map((sel) => sel.subscribe(fn)); return () => stops.forEach((stop) => stop()) }, anyPicked)
 
 // (workspaces and category tabs, picked: a press anywhere else, without Ctrl/⌘ or Shift, lets go of them, as a desktop's lists do. A
 // press on one of those picked keeps them (it may drag them all); one in a menu is the menu's)
@@ -40,6 +51,7 @@ if (typeof window !== 'undefined') addEventListener('pointerdown', (e) => {
   if (at?.closest('[role=menu], [data-slot=context-menu-content], [role=dialog]')) return
   for (const sel of [workspacePicks, categoryPicks]) {
     if (!sel.get().size) continue
+    if (sel === workspacePicks && at?.closest('#sidebar') && !at.closest('[data-pick], button, a, input')) continue // (Sidebar's box, or its click)
     const on = at?.closest<HTMLElement>('[data-pick][data-picked]')
     if (on && sel.has(on.dataset.key!)) continue
     sel.clear()

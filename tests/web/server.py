@@ -34,7 +34,7 @@ OWN_HUB = f'http://hub.own.localhost:{SERVER}'
 OWN_TABCAT = f'http://tabcat.own.localhost:{SERVER}'
 
 SERVE = """
-from corecat import config as C
+from corecat import App, config as C
 from corecat.server import create_app
 import tabcat_server.plugin as tabcat
 import uvicorn
@@ -42,17 +42,20 @@ site = {site!r}
 if site:
     tabcat.app.web = site['web']
 cfg = C.load({data!r}, port={port}, hub_origins={hub!r}, **({{'public_url': {srv!r}, 'site_hub': site['hub'], 'site_apps': (f"tabcat={{site['tabcat']}}",), 'hub_web': site['hub_web']}} if site else {{}}))
-uvicorn.run(create_app(cfg, apps=[tabcat.app]), host='127.0.0.1', port={port}, log_level='warning')
+# (dbcat's place, as far as tabcat sees it: the files app, whose My files the others save in and pick from)
+dbcat = [App(name='dbcat', version='1.0.0', drive=True)] if {dbcat!r} else []
+uvicorn.run(create_app(cfg, apps=[tabcat.app, *dbcat]), host='127.0.0.1', port={port}, log_level='warning')
 """
 
 
 class Server:
     """corecat's server with tabcat's plugin, its data in a folder of its own (kept across a restart: stop(), start())"""
-    def __init__(self, own_site=False):
+    def __init__(self, own_site=False, dbcat=False):
         self.data = tempfile.mkdtemp(prefix='tabcat-srv-')
         self.p = None
         self.admin = None
         self.own_site = own_site
+        self.dbcat = dbcat
 
     def start(self):
         env = {**os.environ, 'CORECAT_NO_UPDATES': '1', 'CORECAT_NO_MDNS': '1', 'CORECAT_NO_TAILSCALE': '1'}
@@ -61,7 +64,7 @@ class Server:
             if not (WEB_OUT / 'index.html').exists():
                 build_web()
             site = {'hub': OWN_HUB, 'tabcat': OWN_TABCAT, 'hub_web': str(build_hub()), 'web': str(WEB_OUT)}
-        self.p = subprocess.Popen([str(ROOT / '.venv' / 'bin' / 'python'), '-c', SERVE.format(data=self.data, port=SERVER, hub=HUB, srv=SRV, site=site)], cwd=str(ROOT), env=env)
+        self.p = subprocess.Popen([str(ROOT / '.venv' / 'bin' / 'python'), '-c', SERVE.format(data=self.data, port=SERVER, hub=HUB, srv=SRV, site=site, dbcat=self.dbcat)], cwd=str(ROOT), env=env)
         if not until(lambda: httpx.get(f'{SRV}/api/core/hello').status_code == 200, 30):
             raise RuntimeError('the server did not start')
         return self

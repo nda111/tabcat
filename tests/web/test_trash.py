@@ -1,4 +1,4 @@
-"""Recently deleted (D5's dialog): what's deleted from a menu is listed, newest first, with where it was and when; Restore puts it back
+"""The Trash (1.x's Recently deleted; D5's dialog; a row after the last workspace, as bibcat's): what's deleted from a menu is listed, newest first, with where it was and when; Restore puts it back
 where it was (and is undone by Ctrl+Z, listed again); a link whose group is gone goes into the nearest of its ancestors still there;
 one deleted for good; all emptied (after asking); past 30 days, gone after a reload; on a phone. (1.x's test_trash.py)"""
 from common import *
@@ -19,6 +19,9 @@ with sync_playwright() as p:
     ctx, sw, _ = launch(p, dashboard=False)
     d = dashboard(ctx, sw, WS)
     rows = d.locator('#trash-list .trash-row')
+    # (the Trash, as bibcat's and dbcat's: a row after the last workspace, how many in it)
+    check(d.evaluate("document.querySelector('#btn-trash').previousElementSibling?.querySelector('.ws-item:last-child') != null || document.querySelector('#btn-trash').previousElementSibling?.matches('.ws-list, ul')") and d.inner_text('#btn-trash .name') == 'Trash', 'the Trash: right after the last workspace')
+    check(d.inner_text('#btn-trash .count') == '', 'nothing in it: no count')
     d.click('#btn-trash')
     check(until(lambda: d.locator('#trash-none').is_visible()) and 'Nothing deleted in the last 30 days.' in d.inner_text('#trash'), 'nothing deleted: it says so')
     check(not d.locator('#trash-clear').is_visible(), 'and offers no Empty')
@@ -26,6 +29,7 @@ with sync_playwright() as p:
 
     delete(d, '.link-row:has-text("l1")')
     delete(d, '.group[data-id="G2"] .group-head')
+    check(until(lambda: d.inner_text('#btn-trash .count') == '2'), f"two in it: its count ({d.inner_text('#btn-trash .count')!r})")
     d.click('#btn-trash')
     check(until(lambda: names(d) == ['G2', 'l1']), f'listed, newest first {names(d)}')
     where = rows.nth(1).locator('.trash-where').inner_text()
@@ -43,6 +47,8 @@ with sync_playwright() as p:
     rows.nth(0).get_by_role('button', name='Restore').click()
     check(until(lambda: [g['id'] for g in doc(d)['workspaces'][0]['categories'][0]['groups']] == ['G1', 'G2']), 'a group restored, in its place')
 
+    until(lambda: d.locator('#trash').count() == 0)
+
     # a link whose group is gone: into the nearest ancestor still there (the category's first group)
     delete(d, '.link-row:has-text("f1")')
     delete(d, '.group[data-id="G1"] .group-head')
@@ -53,7 +59,8 @@ with sync_playwright() as p:
     gs = st and st['categories'][0]['groups']
     check(gs and [g['id'] for g in gs] == ['G2'] and gs[0]['items'][0]['id'] == 'f1', f'its folder and group gone: into the first group still in its category ({gs})')
 
-    # deleted for good; emptied
+    # deleted for good; emptied (restoring shuts the dialog: pressed again once it's gone, a press meanwhile is the closing dialog's)
+    until(lambda: d.locator('#trash').count() == 0)
     d.click('#btn-trash')
     until(lambda: names(d) == ['G1', 'l1'])
     rows.first.locator('.trash-forget').click()

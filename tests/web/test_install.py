@@ -1,6 +1,6 @@
 """The dashboard as an app (D10, 04_v2_decisions.md section 3): the manifest keeps 1.x's start_url, scope and id (so an app installed from
 1.x opens 2.0), with its icons there; Chrome's offer to install (beforeinstallprompt) shows "Install app" in the sidebar, which asks
-Chrome; its × hides it (remembered); installed, it goes. On a phone, in the sidebar's panel too. (1.x's test_install.py)"""
+Chrome; Settings hides it from there (remembered); installed, it goes. On a phone, in the sidebar's panel too. (1.x's test_install.py)"""
 import json
 from common import *
 
@@ -23,20 +23,21 @@ with sync_playwright() as p:
     ctx, _, _ = launch(p, dashboard=False, extension=False)
     ctx.add_init_script(KEEP_REAL)
     d = dashboard(ctx, None, [])
-    button = d.locator('#btn-install')
+    button = d.locator('#side-install')
     check(until(lambda: d.evaluate('window.realOffers') > 0, 10), "Chromium offers to install it (the manifest and icons will do)")
     check(button.count() == 0, 'no offer (Chromium\'s kept from it): no button')
     d.evaluate(OFFER)
-    check(until(lambda: button.is_visible()), 'Chrome offers: "Install app" in the sidebar')
-    check(button.inner_text().strip() == 'Install app', f'its words ({button.inner_text()!r})')
+    check(until(lambda: button.is_visible()), 'Chrome offers: "Install the app" in the sidebar\'s foot')
+    check(button.inner_text().strip() == 'Install the app', f'its words, every app\'s ({button.inner_text()!r})')
     check(d.evaluate("localStorage.getItem('tabcat:installable')") == '1', 'the offer remembered')
     button.click()
     check(until(lambda: d.evaluate('window.prompted') == 1), "pressed: Chrome's question")
     d.reload(); d.wait_for_selector('[data-ready]')
     check(until(lambda: button.is_visible(), 2), 'opened again: there from the start (an offer made before)')
-    button.hover()
-    d.click('#btn-install .side-dismiss')
-    check(until(lambda: button.count() == 0), 'its ×: hidden')
+    # (hidden from the sidebar in Settings: every app's foot has no × of its own)
+    d.click('#side-settings'); d.wait_for_selector('#install-row')
+    d.click('#install-row label.check'); d.keyboard.press('Escape')
+    check(until(lambda: button.count() == 0), 'Settings: not shown in the sidebar')
     check(d.evaluate("localStorage.getItem('tabcat:installHidden')") == '1', 'remembered')
     d.evaluate(OFFER)
     d.wait_for_timeout(500)
@@ -48,9 +49,9 @@ with sync_playwright() as p:
     d.reload(); d.wait_for_selector('[data-ready]')
     d.evaluate(OFFER)
     d.click('[aria-label="Menu"]')
-    check(until(lambda: d.locator('[data-drawer] #btn-install').is_visible()), 'a phone: in the panel that slides in')
+    check(until(lambda: d.locator('[data-drawer] #side-install').is_visible()), 'a phone: in the panel that slides in')
     d.evaluate("dispatchEvent(new Event('appinstalled'))")
-    check(until(lambda: d.locator('#btn-install').count() == 0), 'installed: gone')
+    check(until(lambda: d.locator('#side-install').count() == 0), 'installed: gone')
     check(until(lambda: d.locator('[data-sonner-toast]').count() >= 1), 'and a toast says so')
     check(d.evaluate("localStorage.getItem('tabcat:installable')") is None, 'the offer forgotten')
     check(not d.errors, f'no errors ({d.errors[:3]})')

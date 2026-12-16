@@ -1,4 +1,4 @@
-// Recently deleted (1.x's #trash; the data is data/trash.ts): what was deleted in the last 30 days, newest first, each with where it was
+// The Trash (1.x's Recently deleted, #trash; the data is data/trash.ts): what was deleted in the last 30 days, newest first, each with where it was
 // and how long ago. Restore puts it back where it was (or as near as is left) and shows it, as an undo step; it can be deleted for good,
 // or all of it at once. The list follows the doc (an undo that puts something back on the board takes it off the list); rows leaving
 // fold away.
@@ -23,12 +23,12 @@ import { undoToast } from './undo'
 import './dialogs.css'
 
 const w = words({
-  title: 'Recently deleted', note: 'Deleted items stay here for 30 days.', none: 'Nothing deleted in the last 30 days.', clear: 'Empty',
-  restore: 'Restore', forget: 'Delete for good', clearTitle: 'Empty Recently deleted?', clearText: '{n} items will be deleted for good.',
+  title: 'Trash', note: 'Deleted items stay here for 30 days.', none: 'Nothing deleted in the last 30 days.', clear: 'Empty',
+  restore: 'Restore', forget: 'Delete for good', clearTitle: 'Empty the Trash?', clearText: '{n} items will be deleted for good.',
   clearText1: '1 item will be deleted for good.', links: '{n} links', links1: '1 link', restored: 'Restored {name}', justNow: 'just now', close: 'Close',
 }, {
-  title: '최근 삭제', note: '삭제한 항목은 30일 동안 여기에 보관됩니다.', none: '최근 30일 동안 삭제한 항목이 없어요.', clear: '비우기',
-  restore: '복원', forget: '영구 삭제', clearTitle: '최근 삭제를 비울까요?', clearText: '항목 {n}개가 영구 삭제됩니다.',
+  title: '휴지통', note: '삭제한 항목은 30일 동안 여기에 보관됩니다.', none: '최근 30일 동안 삭제한 항목이 없어요.', clear: '비우기',
+  restore: '복원', forget: '영구 삭제', clearTitle: '휴지통을 비울까요?', clearText: '항목 {n}개가 영구 삭제됩니다.',
   clearText1: '항목 1개가 영구 삭제됩니다.', links: '링크 {n}개', links1: '링크 1개', restored: '{name}을(를) 복원했습니다.', justNow: '방금 전', close: '닫기',
 })
 

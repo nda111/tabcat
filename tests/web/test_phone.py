@@ -55,10 +55,26 @@ with sync_playwright() as p:
     check(until(lambda: d.locator('text=b1').count() >= 2), 'search finds it')
     d.keyboard.press('Escape')
 
-    d.click('#topbar .panel-toggle'); d.click('[data-drawer] #btn-settings')
+    d.click('#topbar .panel-toggle'); d.click('[data-drawer] #side-settings')
     sb = until(lambda: d.locator('[role=dialog]:not(.drawer-box)').bounding_box())
     check(sb and sb['width'] <= 390, 'settings open, as wide as the screen at most')
-    d.keyboard.press('Escape')
+    d.keyboard.press('Escape'); until(lambda: d.locator('[role=dialog]').count() == 0)
+
+    # a phone's Back: lets go of what's picked first, the page not left; the drawer open over it closed first
+    if d.locator('[data-drawer]').count():
+        d.click('[data-drawer-shade]', position={'x': 370, 'y': 400}); until(lambda: d.locator('[data-drawer]').count() == 0)
+    here = d.url
+    picked = lambda: d.evaluate("document.querySelectorAll('[data-pick][data-picked]').length")
+    d.locator('.link-row').first.click(modifiers=['Shift'])
+    check(until(lambda: picked() == 1), f'a link picked ({picked()})')
+    d.wait_for_timeout(300); d.evaluate('history.back()')
+    check(until(lambda: picked() == 0, 3) and d.url == here, f'Back: let go of, the page still here ({picked()}, {d.url})')
+    d.locator('.link-row').first.click(modifiers=['Shift']); until(lambda: picked() == 1)
+    d.click('#topbar .panel-toggle'); until(lambda: d.locator('[data-drawer] #sidebar').is_visible()); d.wait_for_timeout(400)
+    d.evaluate('history.back()')
+    check(until(lambda: d.locator('[data-drawer]').count() == 0, 3) and picked() == 1 and d.url == here, f'the drawer over it: closed first, still picked ({picked()})')
+    d.wait_for_timeout(500); d.evaluate('history.back()')
+    check(until(lambda: picked() == 0, 3) and d.url == here, 'then let go of')
     check(not d.errors, f'no page errors {d.errors}')
     d.screenshot(path='/tmp/claude-1000/s/365343611059/scratchpad/v2/phone-test.png')
     ctx.close()

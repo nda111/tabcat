@@ -117,6 +117,9 @@ with sync_playwright() as p:
     d.click('.doc-brand')
     d.wait_for_url(lambda u: 'privacy' not in u, timeout=10000)
     check(d.evaluate("localStorage.leftWith") == 'true', 'the brand link to the dashboard: the circle as it went')
+    # (Chromium's own, shown to nobody and not for a page to catch: the fade between two pages given up, the one arriving not yet having
+    # its styles, which ask for it. That message only)
+    errors = [e for e in errors if e != 'Transition was aborted because of invalid state. ViewTransition opt-in disabled']
     check(not errors, f'no errors ({errors[:3]})')
     check(not failed_files, f'no files missing ({failed_files[:3]})')
     ctx.close()

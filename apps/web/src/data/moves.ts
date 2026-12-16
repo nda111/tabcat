@@ -138,6 +138,19 @@ export const sendToCategory = (ids: string[], catId: string) => changeNow((d) =>
   return !!g && putNodes(d, ids, g, null) > 0
 }, how())
 
+/** What's dragged onto the category bar's + : a new category at the end of workspace `wsId`, holding it: groups, each in the column it
+ *  was in; links and folders in a new group there. One undo step: undone, the category's gone too. `catId`: the new one's id */
+export const sendToNewCategory = (ids: string[], wsId: string, catId: string) =>
+  // (made once, outside, as newGroupWith's)
+  ((cat, group) => changeNow((d) => {
+    const ws = locate(d, wsId)?.node as Workspace | undefined, first = locate(d, ids[0]!)?.node
+    if (!ws || ws.type !== 'workspace' || !first) return false
+    ws.categories.push(structuredClone(cat))
+    if (first.type !== 'group') return insertNode(d, cat.id, structuredClone(group)) && putNodes(d, ids, group.id, null) > 0
+    for (const id of ids) placeGroups(d, [id], cat.id, Math.min((locate(d, id)?.node as Group | undefined)?.column ?? 0, columnsOf(d) - 1))
+    return true
+  }, how()))({ ...makeCategory(), id: catId }, makeGroup({ column: 0 }))
+
 /** What's dragged onto workspace `wsId` in the sidebar: a category to its end; groups, links and folders as onto its first category */
 export const sendToWorkspace = (ids: string[], wsId: string) => changeNow((d) => {
   const first = locate(d, ids[0]!)?.node
@@ -171,14 +184,22 @@ export const newGroupWith = (catId: string, column: number, at: { beforeId?: str
     return g.id
   }, how(label)))(makeGroup({ name: name || t('defGroup'), column })) as Promise<string | false>
 
-/** Open tabs dropped where there's no group yet: a new group made with them (one undo step; closed after, if the settings say so) */
-export async function saveTabsAsGroup(tabs: { id: number; url: string; title: string; favIconUrl: string }[], catId: string, column: number, at: { beforeId?: string | null; afterId?: string | null }, newColumn = false) {
+/** Open tabs dropped where there's no group yet: a new group made with them, in category `into` (or a new one at the end of a
+ *  workspace: `{ newIn }`, its id `id`). One undo step; closed after, if the settings say so */
+export async function saveTabsAsGroup(tabs: { id: number; url: string; title: string; favIconUrl: string }[], into: string | { newIn: string; id: string }, column: number, at: { beforeId?: string | null; afterId?: string | null }, newColumn = false) {
   const ok = tabs.filter((x) => x.url)
   if (!ok.length) return false
   const close = current().look.closeOnSave && ext.can('closeTabs')
   const closed = close ? await ext.ask<TabInfo[]>('closeTabs', { tabIds: ok.map((x) => x.id) }).catch(() => undefined) : undefined
   return change((d) => {
     if (newColumn) d.look.columns = Math.min(MAX_COLUMNS, columnsOf(d) + 1)
+    let catId = into
+    if (typeof catId !== 'string') {
+      const ws = locate(d, catId.newIn)?.node as Workspace | undefined
+      if (!ws || ws.type !== 'workspace') return false
+      ws.categories.push({ ...makeCategory(), id: catId.id })
+      catId = catId.id
+    }
     const g = makeGroup({ name: t('defGroup'), column })
     if (!insertNode(d, catId, g)) return false
     placeGroups(d, [g.id], catId, column, at)

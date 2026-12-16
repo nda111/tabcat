@@ -48,7 +48,7 @@ with sync_playwright() as p:
     foot = "document.querySelector('.side-foot-scroll [data-scroller]')"
     check(d.evaluate(f'{foot}.scrollHeight > {foot}.clientHeight') and native_bars(d) == [], f"a short window: the buttons below the workspaces scroll, no browser bar ({native_bars(d)})")
     x, y = mid('.side-foot-scroll'); d.mouse.move(x, y); d.mouse.wheel(0, 200); d.wait_for_timeout(600)
-    check(d.evaluate(f'{foot}.scrollTop') > 10 and d.locator('#btn-settings').is_visible(), f"and the wheel brings the last of them in ({d.evaluate(f'{foot}.scrollTop')})")
+    check(d.evaluate(f'{foot}.scrollTop') > 10 and d.locator('#side-settings').is_visible(), f"and the wheel brings the last of them in ({d.evaluate(f'{foot}.scrollTop')})")
     d.set_viewport_size({'width': 900, 'height': 500}); d.wait_for_timeout(400)
 
     # the board: up and down with give and the slim bar
@@ -142,7 +142,7 @@ with sync_playwright() as p:
     d.click('#editor-cancel'); until(lambda: d.locator('#editor').count() == 0)
 
     # Settings' Default group menu: a long list, no browser bar
-    d.click('#btn-settings'); until(lambda: d.locator('#settings').is_visible())
+    d.click('#side-settings'); until(lambda: d.locator('#settings').is_visible())
     d.locator('#default-group-field button').scroll_into_view_if_needed()
     d.locator('#default-group-field button').click()
     until(lambda: d.locator('[role=menu]').count() == 1)

@@ -1,19 +1,15 @@
 // The dashboard as an app (1.x's app.js "the dashboard as an app"): installed, it opens in a window of its own. Chrome says when it can
-// install it (beforeinstallprompt: not when installed, or opened as the app); then the sidebar offers it (until hidden with its ×, which
-// Settings can undo: useInstall). Chrome makes its offer a few seconds after the page loads; one it made before is remembered, so the
-// button is there from the start (pressed before the offer comes, it waits for it). Installed since in some other way, no offer comes:
-// after a while the button goes. It folds open and shut, rather than popping.
+// install it (beforeinstallprompt: not when installed, or opened as the app); then the sidebar's foot offers it ("Install the app",
+// corecat's SideFoot; unless Settings hides it from there: useInstall). Chrome makes its offer a few seconds after the page loads; one it
+// made before is remembered, so the row is there from the start (pressed before the offer comes, it waits for it). Installed since in
+// some other way, no offer comes: after a while the row goes.
 import { useSyncExternalStore } from 'react'
-import { AnimatePresence, motion } from 'motion/react'
-import { Download, X } from 'lucide-react'
 import { toast } from 'sonner'
-import { transitions } from '@corecat/ui/motion'
 import { t, words } from '../i18n'
-import './install.css'
 
 const w = words(
-  { hide: 'Hide (Settings can show it again)', installed: 'Installed tabcat as an app' },
-  { hide: '숨기기 (설정에서 다시 표시할 수 있습니다)', installed: 'tabcat을 앱으로 설치했습니다.' },
+  { installed: 'Installed tabcat as an app' },
+  { installed: 'tabcat을 앱으로 설치했습니다.' },
 )
 
 type Offer = Event & { prompt(): Promise<unknown> }
@@ -77,27 +73,4 @@ export function showInSidebar(show: boolean) {
 export function useInstall() {
   const s = useSyncExternalStore((fn) => { listeners.add(fn); return () => listeners.delete(fn) }, () => state)
   return { offered: s.offered, inSidebar: s.side, install, showInSidebar }
-}
-
-export function InstallButton() {
-  const { offered, inSidebar } = useInstall()
-  return (
-    <AnimatePresence initial={false}>
-      {offered && inSidebar && (
-        <motion.div
-          key="install" className="install-fold"
-          initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1, transition: transitions.base }} exit={{ height: 0, opacity: 0, transition: transitions.fast }}
-        >
-          <button
-            type="button" id="btn-install" className="side-btn"
-            onClick={(e) => { if ((e.target as Element).closest('.side-dismiss')) showInSidebar(false); else void install() }}
-          >
-            <span className="sym"><Download /></span>
-            <span className="label" data-rail-label="">{t('installApp')}</span>
-            <span className="side-dismiss" role="button" title={w('hide')} aria-label={w('hide')}><X /></span>
-          </button>
-        </motion.div>
-      )}
-    </AnimatePresence>
-  )
 }

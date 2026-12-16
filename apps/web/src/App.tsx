@@ -8,11 +8,15 @@ import { Tooltips } from '@corecat/ui/components/tooltips'
 import { Loading } from '@corecat/ui/components/loading'
 import { Drawer } from '@corecat/ui/components/drawer'
 import { useBack } from '@corecat/ui/lib/back'
+import { useSettled } from '@corecat/ui/lib/marquee'
+import { DriveHost } from '@corecat/ui/drive'
+import { files as driveFiles } from './data/drive'
 import { boot } from './boot'
 import * as history from './data/history'
 import type { Doc } from './data/model'
-import { resolveLang, setLang, t } from './i18n'
+import { resolveLang, setLang, t, currentLang } from './i18n'
 import { Main } from './ui/Board'
+import { clearAllPicks, useAnyPicked } from './ui/selection'
 import { closeSearch, useSearching } from './ui/Search'
 import { ConfirmHost } from './ui/Confirm'
 import { Dialogs } from './ui/Dialogs'
@@ -60,10 +64,13 @@ function Dashboard() {
   const pick = (id: string) => { setUi({ workspace: id }); setDrawer(false) }
   // (on a computer it folds to its rail and opens again as 1.x's: corecat's <Rail>)
   const side = (folded: boolean) => <Sidebar workspaces={shown} active={ws?.id ?? ''} onPick={pick} folded={folded} onOpen={() => setUi({ sidebar: true })} onClose={() => (narrow ? setDrawer(false) : setUi({ sidebar: false }))} />
-  // A phone's Back: closes what's over the board first (a dialog or menu, the drawer, the search), not the page. (One for all of
-  // them: two of corecat's useBack would each take the step back. 17_v2_drawer_back.md)
-  const searching = useSearching()
-  useBack(narrow, drawer || searching, () => (drawer ? setDrawer(false) : closeSearch()))
+  // Back on a touch screen of any size, or in a narrow window: a dialog or menu closes first, then what's open or held here, the latest
+  // first, one at a time (the drawer, the search, what's picked; a note being written, a device being named and the tour hold their
+  // own), and only then is the page left. (corecat's useBack, on by itself on a touch screen: each thing one of its own, for that order)
+  const searching = useSearching(), picked = useSettled(useAnyPicked())
+  useBack(narrow, drawer, () => setDrawer(false))
+  useBack(narrow, searching, closeSearch)
+  useBack(narrow, picked, clearAllPicks)
   return (
     <SharingProvider>
     <div id="app" data-ready className={[narrow && 'narrow', ws && readOnly(doc, ws.id) && 'viewing'].filter(Boolean).join(' ') || undefined}>
@@ -81,6 +88,7 @@ function Dashboard() {
       <NoExtension />
       <EditorHost />
       <ConfirmHost />
+      <DriveHost files={driveFiles} lang={currentLang()} />
       <Dialogs />
       <TourHost />
       <Toaster />

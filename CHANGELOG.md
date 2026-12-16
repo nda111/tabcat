@@ -4,6 +4,32 @@ What changed in each release of tabcat. From 2.0, the dashboard, the extension a
 together; before it, these are the extension's (the 1.x server's: [server/CHANGELOG.md](https://github.com/nda111/tabcat/blob/dfac348/server/CHANGELOG.md)). The full
 notes, with how to install and update, are on [GitHub Releases](https://github.com/nda111/tabcat/releases).
 
+## 2.1.0 (not yet released)
+
+Built on corecat 1.6 (not yet released: corecat from the folder beside it while it's made).
+
+**The dashboard**
+
+- The sidebar is the one every CSW Studio app has: tabcat's logo and name at its head, and the same rows, in the same words, at
+  its foot: Install the app, Help (tabcat's own), Mailbox, Account, Language, Settings and About. The language is picked there too.
+- Recently deleted is now the Trash, a row after your last workspace that says how many things are in it.
+- Connected to a server with dbcat, Settings can save an export (your data or your settings) to your files there, and import one
+  from there, beside downloading and uploading. A name that's taken becomes a new version of that file, or both are kept.
+- Drop groups, links, folders or open tabs on the + beside the categories: a new category is made with them in it, and opened. What you drag is
+  see-through, so what's behind it and where it would go are easy to see.
+- Switching to an account that's new to this browser, with the dashboard open, no longer shows the starter board for a moment.
+- Switching account while the dashboard is open elsewhere keeps each account's shared workspaces in their place, and a change to one that
+  hadn't been sent yet is sent once, when its account is back.
+- On a phone or any other touch screen, Back closes what's open first, the latest first and one at a time (a menu, a dialog, the tour,
+  the search, the sidebar, a note being written, what's picked), and only then leaves the page.
+- On a phone, a dialog opening no longer brings up the keyboard.
+- Drawing a box to pick cards no longer makes the board flicker as the pointer moves in and out of them: only what the box covers changes
+  until you let go. Esc while drawing puts back what was picked before.
+
+**The server plugin**
+
+- It asks for corecat's server 1.6 or later (`corecat-server>=1.6,<2`).
+
 ## 2.0.5 (2026-12-14)
 
 Built on corecat 1.5.1.

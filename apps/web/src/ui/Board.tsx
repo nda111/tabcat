@@ -24,7 +24,7 @@ import { clickFolds, GroupCard } from './GroupCard'
 import { edit, menuFor, removePicked } from './menus'
 import { SearchDock } from './Search'
 import { asMove, categoryPicks, clearSelection, groups, items, LEAVING, letGoOfField, movingNow, type ItemProps } from './selection'
-import { setUi, useUi } from './state'
+import { shownInstead, setUi, useUi } from './state'
 import { Sym } from './Symbol'
 import { useSymbolSwap } from './swap'
 import { dropUrls } from './urls'
@@ -103,7 +103,7 @@ function CategoryBar({ ws, active, columns, narrow }: { ws: Workspace; active: s
         </ActionMenu>
       ))}
       </AnimatePresence>
-      <motion.button type="button" layout="position" transition={{ layout: switched ? { duration: 0.38, ease: SPRING_CURVE } : transitions.move }} className="icon-btn cat-add" aria-label={t('newCategory')} onClick={addCat}><Plus className="size-4" /></motion.button>
+      <motion.button type="button" layout="position" transition={{ layout: switched ? { duration: 0.38, ease: SPRING_CURVE } : transitions.move }} className="icon-btn cat-add" data-ws={ws.id} aria-label={t('newCategory')} onClick={addCat}><Plus className="size-4" /></motion.button>
     </div>
     <div ref={thumb} className="corecat-thumb" hidden><div /></div>
     </div>
@@ -202,7 +202,8 @@ export function Main({ doc, ws, narrow, onMenu }: { doc: Doc; ws: Workspace; nar
   // board stays the one that scrolls, its content in one box for the bar to follow it, from category to category)
   useScrollFeel(board, boardThumb)
   const box = useListBox({ pick: boardPicks })
-  const cat = ws.categories.find((c) => c.id === ui.categories[ws.id]) ?? ws.categories[0]
+  const open = ui.categories[ws.id], find = (id?: string) => ws.categories.find((c) => c.id === id)
+  const cat = find(open) ?? find(shownInstead(open)) ?? ws.categories[0]
   const sharing = useSharing()
   // (the workspace's symbol changed: the new springs in, the old shrinking away, its name sliding over: ui/swap.ts)
   const title = useRef<HTMLDivElement>(null)
@@ -215,6 +216,7 @@ export function Main({ doc, ws, narrow, onMenu }: { doc: Doc; ws: Workspace; nar
     const onKey = (e: KeyboardEvent) => {
       if ((e.target as HTMLElement | null)?.closest('input, textarea, select, [contenteditable], [role=dialog], [role=menu]')) return
       if (!groups.get().size && !items.get().size) return
+      if (e.defaultPrevented) return // (an Escape that closed a menu, say: what's picked stays until the next)
       if (e.key === 'Escape') clearSelection()
       else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); void removePicked() }
     }

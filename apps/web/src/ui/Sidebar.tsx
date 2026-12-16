@@ -4,8 +4,10 @@
 // drawer.
 // The workspaces are a list (corecat lib/list): a click opens one, Ctrl/Shift pick; dragged, they're carried themselves, the others
 // making room. Those shared with this account by others are a list of their own, below a line.
-import { HelpCircle, Info, PanelLeft, Plus, Settings, Trash2, Users } from 'lucide-react'
+import { HelpCircle, Languages, MonitorDown, PanelLeft, Plus, Trash2, Users } from 'lucide-react'
 import { useEffect, useRef, type ComponentProps, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
+import { SideFoot, SideHead, SideRow } from '@corecat/ui/components/app-sidebar'
+import { ChoiceMenu } from '@corecat/ui/components/choice-menu'
 import { AnimatePresence, motion, useIsPresent } from 'motion/react'
 import { useList } from '@corecat/ui/lib/list'
 import { meets } from '@corecat/ui/lib/marquee'
@@ -14,7 +16,11 @@ import { transitions } from '@corecat/ui/motion'
 import { counts, makeWorkspace, makeCategory, makeGroup, type Workspace } from '../data/model'
 import { changeNow, change } from '../data/store'
 import { putNodes } from '../data/moves'
-import { t } from '../i18n'
+import { currentLang, t } from '../i18n'
+import { useLang } from './lang'
+import { languageOf, setLanguage } from './Settings'
+import { useDoc } from './doc'
+import { listed } from '../data/trash'
 import { setUi } from './state'
 import { openPanel } from './panels'
 import { drag, type Payload } from './boardDrag'
@@ -24,13 +30,13 @@ import { useSymbolSwap } from './swap'
 import { ActionMenu } from '@corecat/ui/components/action-menu'
 import { edit, menuFor } from './menus'
 import { AccountButton } from './Account'
-import { InstallButton } from './install'
+import { useInstall } from './install'
 import { MailButton, received, sw, useOwnerOf } from './Sharing'
 import { Scrolls } from './scrolls'
 import { foldingNow } from '@corecat/ui/lib/fold'
 
 /** What glides as the sidebar folds to its rail and opens again (corecat's <Rail>; 1.x's PANEL_FLIP) */
-export const SIDEBAR_FLIP = '.brand-logo > *, .brand .panel-toggle, .ws-item, .ws-split, .side-btn' // (the logo itself: its button grows in the rail)
+export const SIDEBAR_FLIP = '.brand-logo > *, .brand .panel-toggle, .ws-item, .ws-split, .side-rows > *, [data-side-foot] > *' // (the logo itself: its button grows in the rail)
 
 const linksIn = (w: Workspace) => counts([w]).link
 
@@ -39,10 +45,6 @@ function SymSlot({ id, symbol }: { id: string; symbol: string }) {
   const slot = useRef<HTMLSpanElement>(null)
   useSymbolSwap(id, symbol, slot, ':scope > .sym')
   return <span ref={slot} className="sym-slot"><Sym symbol={symbol} /></span>
-}
-
-function SideButton({ icon, label, onClick, id, folded }: { icon: ReactNode; label: string; onClick?: () => void; id?: string; folded: boolean }) {
-  return <button id={id} type="button" className="side-btn" onClick={onClick} title={folded ? label : undefined} data-tip-at="side"><span className="sym">{icon}</span><span data-rail-label="">{label}</span></button>
 }
 
 /** A workspace in its list: what the list gives it, and its menu's, it takes as its own (on its way out, leaving: what's carried lands
@@ -96,6 +98,7 @@ function boxWorkspaces(e: ReactPointerEvent<HTMLElement>) {
   const keys = keysOf(e)
   drawBox(e, {
     box: (r, ev) => workspacePicks.box([...document.querySelectorAll<HTMLElement>('#ws-list [data-pick="workspaces"]:not([data-leaving])')].filter((x) => meets(x.getBoundingClientRect(), r)).map((x) => x.dataset.key!), keysOf(ev)),
+    cancelled: () => workspacePicks.unbox(),
     done: (drawn) => workspacePicks.boxed(drawn || keys.ctrl || keys.shift),
   })
 }
@@ -116,19 +119,16 @@ export function Sidebar({ workspaces, active, onPick, onClose, onOpen, folded = 
   const list = (id: string, ws: Workspace[]) => <WsList id={id} ws={ws} active={active} folded={folded} onPick={onPick} fresh={(w) => !seen.current.has(w.id)} ownerOf={ownerOf} />
   return (
     <nav id="sidebar" className={onOpen ? undefined : 'side-panel'} aria-label={t('workspaces')} data-tip-side={onOpen ? undefined : ''} /* (in the rail: beside the rail) */>
-      <div className="brand">
-        {/* (folded: the logo opens it, the panel button showing over it as the pointer comes, 1.x's; open: it folds it. No tooltip on it) */}
-        {folded
-          ? <button type="button" className="brand-logo rail-open" aria-label={t('expandSidebar')} data-no-tip="" onClick={onOpen}>
-              <Logo className="size-[22px] rail-logo" /></button>
-          : onOpen
-            // (open beside the board: the logo folds it too)
-            ? <button type="button" className="brand-logo rail-shut" aria-label={t('collapseSidebar')} data-no-tip="" onClick={onClose}><Logo className="size-[22px]" /></button>
-            : <span className="brand-logo"><Logo className="size-[22px]" /></span>}
-        <span className="brand-name">tabcat</span>
+      {/* (corecat's head, every app's: the logo and the name. Folded: the logo opens it, the panel button showing over it as the pointer
+          comes, 1.x's; open beside the board: the logo folds it too. No tooltip on it) */}
+      <SideHead className="brand" name="tabcat" logo={folded
+        ? <button type="button" className="brand-logo rail-open" aria-label={t('expandSidebar')} data-no-tip="" onClick={onOpen}><Logo className="size-7 rail-logo" /></button>
+        : onOpen
+          ? <button type="button" className="brand-logo rail-shut" aria-label={t('collapseSidebar')} data-no-tip="" onClick={onClose}><Logo className="size-7" /></button>
+          : <span className="brand-logo"><Logo className="size-7" /></span>}>
         {/* (folded: unseen over the logo, shown there as the pointer comes to it; it glides there as the panel folds, fading) */}
         <button type="button" className="panel-toggle" aria-label={t('collapseSidebar')} aria-hidden={folded || undefined} tabIndex={folded ? -1 : undefined} onClick={onClose}><PanelLeft className="size-[18px]" /></button>
-      </div>
+      </SideHead>
       <div className="side-title" data-rail-label=""><span>{t('workspaces')}</span><button type="button" className="ws-add" aria-label={t('newWorkspace')} onClick={add}><Plus className="size-4" /></button></div>
       {/* (the workspaces, and what's below them on a short window, scroll with give and tabcat's slim bar: ui/scrolls.tsx, 1.x's) */}
       <Scrolls className="ws-list-scroll"><div id="ws-list" onPointerDown={boxWorkspaces}>
@@ -136,19 +136,57 @@ export function Sidebar({ workspaces, active, onPick, onClose, onOpen, folded = 
         {/* (the line goes with the last shared workspace, at once) */}
         {theirs.length > 0 && <motion.div layout="position" transition={{ layout: foldingNow() ? { duration: 0 } : transitions.move }} className="ws-split" title={sw('sharedWithYou')} data-tip-at="side"><Users className="size-[13px]" /><span className="label" data-rail-label="">{sw('shared')}</span></motion.div>}
         {theirs.length > 0 && list('theirs', theirs)}
+        {/* (the Trash, after the last workspace, as bibcat's and dbcat's: what was deleted in the last 30 days, how many) */}
+        <TrashRow folded={folded} />
         {/* (the rail: a new workspace at the list's end, as 1.x's) */}
         <button type="button" className="rail-add" aria-label={t('newWorkspace')} title={t('newWorkspace')} data-tip-at="side" onClick={add}><Plus className="size-[17px]" /></button>
       </div></Scrolls>
       <Scrolls className="side-foot-scroll"><div className="side-foot">
-        <InstallButton />
-        <MailButton />
-        <SideButton id="btn-trash" folded={folded} icon={<Trash2 />} label={t('recentlyDeleted')} onClick={() => openPanel('trash')} />
-        <SideButton id="btn-help" folded={folded} icon={<HelpCircle />} label={t('help')} onClick={() => openPanel('help')} />
-        <SideButton id="btn-info" folded={folded} icon={<Info />} label={t('about')} onClick={() => openPanel('about')} />
-        <AccountButton />
-        <SideButton id="btn-settings" folded={folded} icon={<Settings />} label={t('settings')} onClick={() => openPanel('settings')} />
+        {/* (every app's foot in the one order, Install the app, Mailbox, Account, Language, Settings, About, with tabcat's Help after
+            Install the app (the user's round 4)) */}
+        <Foot folded={folded} />
       </div></Scrolls>
     </nav>
   )
 }
 export { setUi }
+
+const LANGS = [{ value: 'en', label: 'English' }, { value: 'ko', label: '한국어' }] as const
+
+/** The Trash's row, after the workspaces (a workspace's look): how many things are in it; pressed, its dialog */
+function TrashRow({ folded }: { folded: boolean }) {
+  const n = listed(useDoc()).length
+  return (
+    <div id="btn-trash" role="button" tabIndex={0} className="ws-item ws-trash" title={folded ? t('trash') : undefined} data-tip-at="side"
+      onClick={() => openPanel('trash')} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openPanel('trash') } }}>
+      <span className="sym-slot"><Trash2 className="size-4" /></span>
+      <span className="name">{t('trash')}</span>
+      <span className="count">{n || ''}</span>
+    </div>
+  )
+}
+
+/** Every app's foot (corecat's SideFoot): Install the app (while it can be, and shown in the sidebar), then tabcat's Help, Mailbox (with
+ *  sharing), Account, Language (the language's own name; a menu: the browser's or one of the two), Settings, About */
+function Foot({ folded }: { folded: boolean }) {
+  const lang = useLang()
+  const { offered, inSidebar, install } = useInstall()
+  const look = useDoc().look
+  const side = { 'data-tip-at': 'side' } as const
+  return <>
+    {/* (Install the app before Help: SideFoot's own row, drawn here so Help can follow it) */}
+    <div className="side-rows">
+      {offered && inSidebar && <SideRow id="side-install" icon={<MonitorDown />} label={t('installTheApp')} onClick={() => void install()} title={folded ? t('installTheApp') : undefined} {...side} />}
+      <SideRow id="btn-help" icon={<HelpCircle />} label={t('help')} onClick={() => openPanel('help')} title={folded ? t('help') : undefined} {...side} />
+    </div>
+    <SideFoot lang={lang}
+      mail={<MailButton />} account={<AccountButton />}
+      language={(
+        <ChoiceMenu fit label={t('language')} value={languageOf(look)} onChange={setLanguage}
+          options={[{ value: 'auto', label: t('languageAuto') }, ...LANGS]}>
+          <SideRow id="side-language" icon={<Languages />} label={LANGS.find((l) => l.value === currentLang())?.label ?? 'English'} {...side} />
+        </ChoiceMenu>
+      )}
+      settings={() => openPanel('settings')} about={() => openPanel('about')} />
+  </>
+}

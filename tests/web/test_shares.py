@@ -17,7 +17,7 @@ ann_id = ann.get('/api/core/me').json()['id']
 serve(site='web')
 serve_hub()
 wsnames = lambda d: [w['name'] for w in doc(d)['workspaces'] if not w.get('stub')]
-side = lambda d: [x.strip() for x in d.locator('#ws-list :is(.ws-item, .ws-split)').all_inner_texts()]
+side = lambda d: [x.strip() for x in d.locator('#ws-list :is(.ws-item:not(.ws-trash), .ws-split)').all_inner_texts()]
 mail_rows = lambda d: d.locator('#mail-list .mail-row:not([data-leaving])').all_inner_texts()
 badge = lambda d: (d.get_attribute('#btn-mail .mail-badge', 'data-n') or '' if d.locator('#btn-mail .mail-badge').count() else '')
 people = lambda d: d.evaluate("(() => { const b = document.querySelector('#ws-head .ws-share'); return b ? b.innerText.trim().split('\\n')[0] : '' })()")
@@ -66,7 +66,7 @@ try:
         connect(B, sw_b, 'ann')
         check(until(lambda: sync_status(B) == 'synced', 20), 'ann: synced')
         check(until(lambda: A.locator('#btn-mail').is_visible() and B.locator('#btn-mail').is_visible(), 10), 'connected: the Mailbox button')
-        check(A.evaluate("document.querySelector('#btn-mail').nextElementSibling.id") == 'btn-trash', 'right above Recently deleted, as 1.x')
+        check(A.evaluate("document.querySelector('#btn-mail').nextElementSibling.id") == 'btn-account', "in every app's foot, right above Account")
         check(badge(B) == '', 'nothing to answer: no badge')
 
         # ---------- boss shares Home with ann ----------

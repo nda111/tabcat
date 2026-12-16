@@ -4,6 +4,7 @@
 // this account. The dialogs and the rest are corecat's (@corecat/ui/share), given tabcat's words, symbols and scrolling dialog here.
 import type { ReactNode } from 'react'
 import { toast } from 'sonner'
+import { SIDE_ROW } from '@corecat/ui/components/app-sidebar'
 import { MailButton as CorecatMailButton, ShareUiProvider, useShareLive, type ShareUiConfig } from '@corecat/ui/share'
 import { deleteShared, leave, live, onShareNotice, roleOf, shareWorkspace } from '../data/shares'
 import { counts, type Workspace } from '../data/model'
@@ -21,16 +22,16 @@ export const sw = words({
   mailbox: 'Mailbox', shared: 'Shared', sharedWithYou: 'Shared with you', share: 'Share…', leave: 'Leave',
   readOnly: 'Viewers can’t edit the workspace.', sharedDelete: 'A shared workspace is left, or deleted for everyone by its owner, from its menu.',
   refused: 'You can only view this workspace now: your changes to it were undone.',
-  deleteTitle: 'Delete “{ws}” for everyone?', deleteText: 'It’s also gone for everyone you shared it with, and they’re told by mail. Your workspace moves to Recently deleted.',
-  delOne: 'Delete “{name}”?', delLinks: 'Its {n} links go to Recently deleted.', delete: 'Delete',
+  deleteTitle: 'Delete “{ws}” for everyone?', deleteText: 'It’s also gone for everyone you shared it with, and they’re told by mail. Your workspace moves to the Trash.',
+  delOne: 'Delete “{name}”?', delLinks: 'Its {n} links go to the Trash.', delete: 'Delete',
   leaveTitle: 'Leave “{ws}”?', leaveText: 'You can’t open this workspace again until you’re invited again.', leaveOk: 'Leave',
   deleted: 'Deleted “{name}”', left: 'Left “{name}”', failed: 'Couldn’t reach the server. Please try again.',
 }, {
   mailbox: '우편함', shared: '공유됨', sharedWithYou: '공유받은 워크스페이스', share: '공유…', leave: '나가기',
   readOnly: '열람자는 워크스페이스를 수정할 수 없어요.', sharedDelete: '공유한 워크스페이스는 메뉴에서 나가거나, 소유자가 모두에게서 삭제해요.',
   refused: '이제 이 워크스페이스는 보기만 할 수 있어요. 바꾼 것은 되돌렸어요.',
-  deleteTitle: '“{ws}”을(를) 모두에게서 삭제할까요?', deleteText: '공유한 사람들에게서도 사라지고, 우편으로 알려요. 내 워크스페이스는 최근 삭제로 옮겨져요.',
-  delOne: '“{name}”을(를) 삭제할까요?', delLinks: '링크 {n}개는 최근 삭제로 가요.', delete: '삭제',
+  deleteTitle: '“{ws}”을(를) 모두에게서 삭제할까요?', deleteText: '공유한 사람들에게서도 사라지고, 우편으로 알려요. 내 워크스페이스는 휴지통으로 옮겨져요.',
+  delOne: '“{name}”을(를) 삭제할까요?', delLinks: '링크 {n}개는 휴지통으로 가요.', delete: '삭제',
   leaveTitle: '“{ws}” 공유에서 나갈까요?', leaveText: '다시 초대받기 전까지 이 워크스페이스에 접근할 수 없어요.', leaveOk: '나가기',
   deleted: '“{name}” 삭제함', left: '“{name}” 공유에서 나왔어요', failed: '서버와 연결하지 못했어요. 다시 시도해 주세요.',
 })
@@ -56,11 +57,11 @@ export function SharingProvider({ children }: { children: ReactNode }) {
   return <ShareUiProvider config={config(currentLang())}>{children}</ShareUiProvider>
 }
 
-/** The sidebar's Mailbox button, with its badge (invites to answer, mail not read): corecat's, as tabcat's own sidebar row */
+/** The sidebar's Mailbox button, with its badge (invites to answer, mail not read): corecat's, a row of every app's sidebar foot */
 export function MailButton() {
   const on = useSharing()
   if (!on) return null
-  return <CorecatMailButton onOpen={() => openPanel('mail')} unstyled className="side-btn" title={sw('mailbox')} labelClassName="label" />
+  return <CorecatMailButton onOpen={() => openPanel('mail')} className={SIDE_ROW} title={sw('mailbox')} data-tip-at="side" />
 }
 
 /** A workspace shared with this account by someone else (not its owner): listed apart */
