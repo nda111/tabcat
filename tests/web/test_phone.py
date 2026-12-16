@@ -76,6 +76,6 @@ with sync_playwright() as p:
     d.wait_for_timeout(500); d.evaluate('history.back()')
     check(until(lambda: picked() == 0, 3) and d.url == here, 'then let go of')
     check(not d.errors, f'no page errors {d.errors}')
-    d.screenshot(path='/tmp/claude-1000/s/365343611059/scratchpad/v2/phone-test.png')
+    d.screenshot(path=str(SHOTS / 'phone-test.png'))
     ctx.close()
 done()

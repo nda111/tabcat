@@ -9,6 +9,7 @@ import { useEffect, useRef, type ComponentProps, type ReactNode } from 'react'
 import { Columns3, Menu, Plus } from 'lucide-react'
 import { AnimatePresence, LayoutGroup, motion, useIsPresent } from 'motion/react'
 import { ActionMenu } from '@corecat/ui/components/action-menu'
+import { NearList } from '@corecat/ui/components/long-list'
 import { NumberInput } from '@corecat/ui/components/number-input'
 import { useList, useListBox } from '@corecat/ui/lib/list'
 import type { Keys } from '@corecat/ui/lib/selection'
@@ -23,6 +24,7 @@ import { drag, type Payload } from './boardDrag'
 import { clickFolds, GroupCard } from './GroupCard'
 import { edit, menuFor, removePicked } from './menus'
 import { SearchDock } from './Search'
+import { column, keepCard, wholeUpTo } from './near'
 import { asMove, categoryPicks, clearSelection, groups, items, LEAVING, letGoOfField, movingNow, type ItemProps } from './selection'
 import { shownInstead, setUi, useUi } from './state'
 import { Sym } from './Symbol'
@@ -131,7 +133,7 @@ function placeIn(cat: Category, keys: readonly string[], column: number, ids: st
 }
 
 /** One column of cards: a list (all of them sharing the `groups` selection, so cards move between columns). Its box is the board's */
-function Column({ cat, index, gs, narrow, card, children }: { cat: Category; index: number; gs: Group[]; narrow: boolean; card: (g: Group, item: ItemProps) => ReactNode; children?: ReactNode }) {
+function Column({ cat, index, gs, whole, narrow, card, children }: { cat: Category; index: number; gs: Group[]; whole: number; narrow: boolean; card: (g: Group, item: ItemProps) => ReactNode; children?: ReactNode }) {
   const keys = gs.map((g) => g.id)
   const clicked = (id: string, k: Keys, at: Element | null) => {
     const g = gs.find((x) => x.id === id)
@@ -152,6 +154,8 @@ function Column({ cat, index, gs, narrow, card, children }: { cat: Category; ind
   const d = current()
   return (
     <div className="col" data-col={index} {...list.props}>
+      {/* (a card's body only near sight, on a board with a lot on it: near.ts) */}
+      <NearList ref={column} keys={keys} from={whole} keep={keepCard} scroller={() => document.getElementById('board')}>
       <AnimatePresence initial={false}>
         {gs.flatMap((g, k) => [
           // (a motion part, so it's let go of when it goes: AnimatePresence keeps any other for ever)
@@ -159,6 +163,7 @@ function Column({ cat, index, gs, narrow, card, children }: { cat: Category; ind
           card(g, list.item(g.id)),
         ])}
       </AnimatePresence>
+      </NearList>
       {children}
     </div>
   )
@@ -169,7 +174,8 @@ function Columns({ cat, columns, groupTabs, narrow, defaultId }: { cat: Category
   const seen = useRef<Set<string>>(new Set())
   useEffect(() => { seen.current = new Set(cat.groups.map((g) => g.id)) })
   const card = (g: Group, item: ItemProps) => <GroupCard key={g.id} group={g} groupTabs={groupTabs} isDefault={g.id === defaultId} fresh={!seen.current.has(g.id)} item={item} />
-  if (narrow) return <div className="columns narrow"><Column cat={cat} index={0} gs={boardOrder(cat, columns)} narrow card={card}>{!cat.groups.length && <div className="empty">{t('noGroups')}</div>}</Column></div>
+  const whole = wholeUpTo(cat.groups)
+  if (narrow) return <div className="columns narrow"><Column cat={cat} index={0} whole={whole} gs={boardOrder(cat, columns)} narrow card={card}>{!cat.groups.length && <div className="empty">{t('noGroups')}</div>}</Column></div>
   const n = Math.min(MAX_COLUMNS, Math.max(1, columns))
   const cols = Array.from({ length: n }, () => [] as Group[])
   cat.groups.forEach((g, i) => cols[Math.min(g.column ?? i % n, n - 1)]!.push(g))
@@ -177,7 +183,7 @@ function Columns({ cat, columns, groupTabs, narrow, defaultId }: { cat: Category
   return (
     <div className="columns">
       {cols.map((gs, i) => (
-        <Column key={i} cat={cat} index={i} gs={gs} narrow={false} card={card}>
+        <Column key={i} cat={cat} index={i} gs={gs} whole={whole} narrow={false} card={card}>
           <div className="col-tail">
             <button type="button" className="add-group" data-no-pick="" data-col={i} aria-label={t('newGroup')} onClick={() => {
               const last = gs.at(-1)

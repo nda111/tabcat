@@ -25,6 +25,13 @@ Built on corecat 1.6 (not yet released: corecat from the folder beside it while 
 - On a phone, a dialog opening no longer brings up the keyboard.
 - Drawing a box to pick cards no longer makes the board flicker as the pointer moves in and out of them: only what the box covers changes
   until you let go. Esc while drawing puts back what was picked before.
+- The first opening in a browser shows the board at once: it no longer waits 1.5 seconds for an extension from before 2.0. What such an
+  extension kept still comes in, late too: in place of the starter board, or beside it if you changed it meanwhile.
+- A board with thousands of links opens about three times as fast and takes far less memory: the links of cards far out of sight are left
+  out of the page until you scroll near them. (One card of several hundred links is no faster than before.)
+- In the window on your files in dbcat, you can rename files and folders, and put them in the trash, with Undo.
+- A file imported, or links saved from the extension, on the untouched starter board now count as yours: connecting to an account asks
+  what to do with them, rather than only showing the account's data.
 
 **The server plugin**
 

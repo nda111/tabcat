@@ -276,6 +276,6 @@ with sync_playwright() as p:
     d.keyboard.press('Delete')
     check(until(lambda: ids('C') == ['a1']), 'Delete: the picked row deleted (the board\'s key)')
     check(not d.errors, f'no page errors {d.errors}')
-    d.screenshot(path='/tmp/claude-1000/s/365343611059/scratchpad/lists.png')
+    d.screenshot(path=str(SHOTS / 'lists.png'))
     ctx.close()
 done()

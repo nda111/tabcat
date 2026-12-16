@@ -7,8 +7,6 @@ import time
 from server import *
 
 WS = [W('Home', [C('General', [G('Inbox', [L('h1'), L('h2')], 0), G('Reading', [L('r1')], 1)])]), W('Spare', [C('S', [G('Sg', [L('s1')])])])]
-SHOTS = pathlib.Path('/tmp/claude-1000/s/365343611059/scratchpad/d9')
-SHOTS.mkdir(parents=True, exist_ok=True)
 
 srv = Server().start()
 boss = srv.user('boss')

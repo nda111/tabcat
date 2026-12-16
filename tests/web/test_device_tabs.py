@@ -5,8 +5,6 @@ every browser of the account (the server keeps it). (1.x's test_device_tabs)"""
 from server import *
 
 WS = [W('Home', [C('General', [G('Inbox', [L('h1')], 0)])])]
-SHOTS = pathlib.Path('/tmp/claude-1000/s/365343611059/scratchpad/d9')
-SHOTS.mkdir(parents=True, exist_ok=True)
 
 srv = Server().start()
 boss = srv.user('boss')

@@ -241,7 +241,7 @@ def connect(d, sw, username, password=PASSWORD, hub=None, back=None):
         d.wait_for_selector('[data-ready]', timeout=30000)
     except Exception:
         print('  [not ready]', d.url, d.inner_text('body')[:200], flush=True)
-        d.screenshot(path='/tmp/claude-1000/s/365343611059/scratchpad/d9/not-ready.png')
+        d.screenshot(path=str(SHOTS / 'not-ready.png'))
         raise
 
 

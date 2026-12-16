@@ -7,8 +7,6 @@ from server import *
 
 WS_A = [W('Home', [C('General', [G('Inbox', [L('h1'), L('h2')], 0), G('Reading', [L('r1')], 1)])]), W('Spare', [C('S', [G('Sg', [L('s1')])])])]
 WS_B = [W('Own', [C('Mine', [G('Mg', [L('m1')])])])]  # (ann's browser opened without the extension: the starter doc, hers)
-SHOTS = pathlib.Path('/tmp/claude-1000/s/365343611059/scratchpad/share')
-SHOTS.mkdir(parents=True, exist_ok=True)
 
 srv = Server().start()
 boss = srv.user('boss')

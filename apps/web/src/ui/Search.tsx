@@ -11,6 +11,7 @@ import { words } from '../i18n'
 import { useDoc } from './doc'
 import { Favicon } from './Favicon'
 import { letters, matchIn, findLetters } from './hangul'
+import { bringCard } from './near'
 import { openLinks } from './open'
 import { getUi, setUi, useNarrow } from './state'
 import { Scrolls } from './scrolls'
@@ -112,8 +113,10 @@ export function reveal(n: Node, anc: Node[]) {
   const folded = anc.filter((a): a is Group | Folder => (a.type === 'group' || a.type === 'folder') && a.collapsed).map((a) => a.id)
   if (folded.length) void change((d) => { for (const id of folded) { const r = locate(d, id); if (r) (r.node as Group | Folder).collapsed = false } }, { by: 'view' })
   const sel = n.type === 'group' ? `.group[data-id="${CSS.escape(n.id)}"]` : `.item[data-id="${CSS.escape(n.id)}"]`
+  const card = n.type === 'folder' && anc.find((a) => a.type === 'group')?.id
   let tries = 0
   const look = () => {
+    if (card) bringCard(card) // (out of sight, its rows may not be in the page)
     const el = document.querySelector<HTMLElement>(sel)
     if (!el) { if (++tries < 60) requestAnimationFrame(look); return }
     el.scrollIntoView({ block: 'center', behavior: reduced() ? 'auto' : 'smooth' })

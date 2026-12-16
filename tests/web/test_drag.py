@@ -93,7 +93,7 @@ with sync_playwright() as p:
     # merged: dropped on another card's middle, after asking
     drag(d, card('B') + ' .group-head .name', card('A'), dy=10)
     ok = until(lambda: d.locator('#confirm').is_visible())
-    if not ok: d.screenshot(path='/tmp/claude-1000/s/365343611059/scratchpad/merge-fail.png'); print([g['id'] for g in find(d, 'General')['groups']], col(d, 'B'))
+    if not ok: d.screenshot(path=str(SHOTS / 'merge-fail.png')); print([g['id'] for g in find(d, 'General')['groups']], col(d, 'B'))
     check(ok, 'onto a card\'s middle: asks to merge')
     d.click('#confirm-ok')
     check(until(lambda: find(d, 'B') is None and 'b1' in ids(d, 'A')), 'merged')
@@ -129,7 +129,7 @@ with sync_playwright() as p:
     d.keyboard.press('Control+z')
     check(until(lambda: find(d, 'A') is not None), 'Ctrl+Z brings it back')
     check(not d.errors, f'no page errors {d.errors}')
-    d.screenshot(path='/tmp/claude-1000/s/365343611059/scratchpad/drag-board.png')
+    d.screenshot(path=str(SHOTS / 'drag-board.png'))
     ctx.close()
 
     # (a second browser, its own data)

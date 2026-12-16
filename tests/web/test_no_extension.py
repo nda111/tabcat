@@ -3,8 +3,6 @@ computer's Chrome a small card offers the extension (the Chrome Web Store's tabc
 none. (1.x's #no-ext screen, now a card over the board rather than a page of its own)"""
 from common import *
 
-SHOTS = pathlib.Path('/tmp/claude-1000/s/365343611059/scratchpad/pages')
-SHOTS.mkdir(parents=True, exist_ok=True)
 STORE = 'https://chromewebstore.google.com/detail/tabcat/ojkddimicblompbmfelkfocpgmeflaib'
 
 

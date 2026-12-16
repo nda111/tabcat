@@ -64,14 +64,14 @@ try:
         until(lambda: sync_status(d) == 'synced', 20)
         settings(d)
         check(until(lambda: all(d.locator(x).is_visible() for x in DRIVE), 8) and all(d.locator(x).is_visible() for x in HERE), 'connected, dbcat there: beside this computer, both ways')
-        d.screenshot(path='/tmp/claude-1000/s/365343611059/scratchpad/drive-settings.png')
+        d.screenshot(path=str(SHOTS / 'drive-settings.png'))
 
         # called off: nothing there
         d.click('#btn-export-drive'); pick_all(d)
         d.wait_for_selector('#drive-pick-name')
         name = d.input_value('#drive-pick-name')
         check(name.startswith('tabcat-') and name.endswith('.json'), f'asked where, its name given ({name})')
-        d.wait_for_timeout(700); d.screenshot(path='/tmp/claude-1000/s/365343611059/scratchpad/drive-save.png')
+        d.wait_for_timeout(700); d.screenshot(path=str(SHOTS / 'drive-save.png'))
         d.click('#drive-pick-cancel')
         check(until(lambda: d.locator('#drive-pick').count() == 0) and folder(boss, ['AppData', 'tabcat']) is None and d.locator('#settings').is_visible(), 'called off: nothing saved, Settings still there')
 
@@ -103,7 +103,7 @@ try:
         # a settings file picked as data: refused, with why
         d.click('#btn-import-drive')
         d.wait_for_selector(f'#drive-pick :text("{sname()}")')
-        d.screenshot(path='/tmp/claude-1000/s/365343611059/scratchpad/drive-open.png')
+        d.screenshot(path=str(SHOTS / 'drive-open.png'))
         d.click(f'#drive-pick :text("{sname()}")'); until(lambda: d.locator('#drive-pick-ok').is_enabled()); d.click('#drive-pick-ok')
         check(until(lambda: 'use Import settings' in ' '.join(d.locator('[data-sonner-toast]').all_inner_texts()), 8), 'a settings file as data: refused')
         # the data, back in: beside what's there

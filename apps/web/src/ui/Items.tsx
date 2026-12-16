@@ -18,6 +18,7 @@ import { drag, type Payload } from './boardDrag'
 import { Favicon } from './Favicon'
 import { Folds } from './Folds'
 import { edit, menuFor } from './menus'
+import { cardOf } from './near'
 import { openLinks } from './open'
 import { asMove, boxLook, groups, items as picks, LEAVING, movingNow, outermost, type ItemProps } from './selection'
 import { Sym } from './Symbol'
@@ -88,9 +89,6 @@ function FolderRow({ folder, item }: { folder: Folder; item: ItemProps }) {
     </Row>
   )
 }
-
-/** The card a row is in, on the board (not one on its way out of another) */
-const cardOf = (key: string) => [...document.querySelectorAll(`#board [data-pick="items"][data-key="${CSS.escape(key)}"]`)].find((x) => !x.closest('[data-leaving]'))?.closest<HTMLElement>('.group')?.dataset.id ?? null
 
 /** Links and folders carried, whichever they are */
 const rowsOf = (keys: string[]): Payload | null => {

@@ -14,6 +14,9 @@ EXT_ID = 'hfokoomgbkgbhioifhmcdgnkblnaidhl'  # (the test build's key: apps/exten
 STUB = pathlib.Path(__file__).with_name('stub')
 WEB = ROOT / 'apps' / 'web'
 SITE = STUB  # (what's served as the dashboard: the stand-in, or the real one built (serve(site='web')))
+# (the pictures tests take, to look at: a folder of their own in the temporary one, or TABCAT_SHOTS)
+SHOTS = pathlib.Path(os.environ.get('TABCAT_SHOTS') or pathlib.Path(tempfile.gettempdir()) / 'tabcat-shots')
+SHOTS.mkdir(parents=True, exist_ok=True)
 failed = []
 
 

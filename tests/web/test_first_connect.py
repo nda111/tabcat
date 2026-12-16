@@ -12,8 +12,6 @@ URL_A, URL_B, URL_C = 'https://a.example/', 'https://b.example/', 'https://c.exa
 THEIRS = [W('Home', [C('General', [G('Inbox', [L('t1', URL_A), L('t2', URL_C)], 0)])]), W('Work', [C('Projects', [G('Papers', [L('t3')])])])]
 MINE = [W('mhome', [C('mgen', [G('minbox', [L('m1', URL_A), L('m2', URL_B)], 0, name='inbox'), G('Reading', [L('m3')], 1)], ) | {'name': 'general'}], name='home'),
         W('Spare', [C('S', [G('Sg', [L('m4')])])])]
-SHOTS = pathlib.Path('/tmp/claude-1000/s/365343611059/scratchpad/d9')
-SHOTS.mkdir(parents=True, exist_ok=True)
 
 srv = Server().start()
 srv.user('admin')

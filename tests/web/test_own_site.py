@@ -10,8 +10,6 @@ srv = Server(own_site=True)
 serve(site='web')
 srv.start()
 boss = srv.user('boss')
-SHOTS = pathlib.Path('/tmp/claude-1000/s/365343611059/scratchpad/own-site')
-SHOTS.mkdir(parents=True, exist_ok=True)
 POPUP = f'chrome-extension://{EXT_ID}/popup.html'
 SITES = "chrome.storage.local.get(['corecat:sites', 'tabcat:dashboard'])"
 FAMILY_HELLO = """new Promise((done) => {

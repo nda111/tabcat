@@ -4,8 +4,6 @@ another workspace (folded ones unfolded); Esc closes; on a phone too. (1.x's tes
 import pathlib
 from common import *
 
-SHOTS = pathlib.Path('/tmp/claude-1000/s/365343611059/scratchpad/search')
-SHOTS.mkdir(parents=True, exist_ok=True)
 
 WS = [W('Home', [C('General', [G('Inbox', [L('gh', name='GitHub'), L('kr', name='깃허브'), L('h1', name='Hello')]),
                                G('Start', [L('gl', name='GitLab'), F('Sub', [L('dg', name='Digital garden')])], 1, collapsed=True)])]),

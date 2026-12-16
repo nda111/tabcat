@@ -6,8 +6,6 @@ import re, struct
 import time
 from common import *
 
-SHOTS = pathlib.Path('/tmp/claude-1000/s/365343611059/scratchpad/pages')
-SHOTS.mkdir(parents=True, exist_ok=True)
 serve(site='web')
 site = WEB_OUT
 

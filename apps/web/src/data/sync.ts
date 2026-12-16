@@ -39,6 +39,7 @@ import { toast } from 'sonner'
 import { currentLang, t } from '../i18n'
 import { startDevices, uploadSoon } from './devices'
 import { forget } from './history'
+import { alone, lateIn } from './legacy'
 
 const KEPT = 'sync:kept' // the engine's: whose data this is, how far it's caught up, what's not sent yet
 const ASIDE = 'sync:aside' // data kept aside at the first connect, for Settings (corecat's createAside keeps it here)
@@ -414,8 +415,15 @@ async function begin(user: number) {
     const me = await conn.api<conn.Me>('GET', '/api/core/me')
     const account = String(me.space ?? me.id)
     let k = await keep.load()
-    if (k?.account && k.account !== account && await switchSpace(k.account, account)) k = await keep.load()
-    if (k?.account !== account && !(await firstConnect(account, me))) { status('waiting'); settle(); return }
+    if (k?.account !== account) {
+      // (1.x's data on its way into this browser first, then this: never both at once)
+      await lateIn()
+      const first = await alone(async () => {
+        if (k?.account && await switchSpace(k.account, account)) k = await keep.load()
+        return k?.account === account || await firstConnect(account, me)
+      })
+      if (!first) { status('waiting'); settle(); return }
+    }
     settle() // (the data here is this account's now: shown)
     await queue
     phase = 'starting'
@@ -692,6 +700,10 @@ export function merge(theirs: Doc, mine: Doc): Doc {
 export type Aside = AsideOf<Doc>
 export const kept = createAside<Doc>({ app: 'tabcat', store: { get: () => idb.get<Aside[]>(ASIDE), set: (l) => idb.set(ASIDE, l) } })
 const putAside = (a: Omit<Aside, 'id' | 'at'>) => kept.put(a)
+/** An account's data is here (connected, or the server not reached just now) */
+export const accountHere = async () => !!(await keep.load())?.account
+/** 1.x's data of this browser, come after the account's: kept aside as this browser's */
+export const keepOld = (doc: Doc) => putAside({ kind: 'browser', doc, server: conn.hub.state.server ?? '', who: conn.state().me?.username ?? '' })
 /** What's kept aside, put in: this browser's as a new workspace (as choice 1); the account's in place of what's there now (the account's
  *  data as it is saved on the server first, when connected). One undo step */
 export async function useAside(id: string) {

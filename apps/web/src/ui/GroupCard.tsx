@@ -7,6 +7,7 @@
 import { useRef } from 'react'
 import { motion, useIsPresent } from 'motion/react'
 import { ChevronDown, ExternalLink, FolderPlus, Link2, MoreHorizontal, NotebookText } from 'lucide-react'
+import { useNear } from '@corecat/ui/components/long-list'
 import { transitions } from '@corecat/ui/motion'
 import { ActionMenu } from '@corecat/ui/components/action-menu'
 import { ButtonMenu } from '@corecat/ui/components/button-menu'
@@ -17,10 +18,12 @@ import { Folds } from './Folds'
 import { Items } from './Items'
 import { allLinks } from './links'
 import { add, edit, menuFor } from './menus'
+import { bodyHeight } from './near'
 import { Note, startNote, useNoting } from './Note'
 import { openLinks } from './open'
 import { groups, LEAVING, movingNow, type ItemProps } from './selection'
 import { Sym } from './Symbol'
+import { useNarrow } from './state'
 import { useSymbolSwap } from './swap'
 
 // (1.x's: a click on these in a card's head doesn't fold it)
@@ -77,12 +80,23 @@ export function GroupCard({ group, groupTabs, isDefault, fresh = false, item }: 
         </header>
       </ActionMenu>
       <Folds open={!group.collapsed && !empty}>
-        {/* (its body: its rows' own, and their list's box (Items.tsx); not a press on the card, unless cards are picked) */}
-        <div className="group-body" onPointerDown={(e) => { if (!groups.get().size) e.stopPropagation() }}>
-          <Note id={group.id} note={group.note} editing={noting} />
-          <Items items={group.items} parent={group.id} />
-        </div>
+        <Body group={group} noting={noting} />
       </Folds>
     </motion.section>
+  )
+}
+
+/** What's in a card, there only near sight on a board with a lot on it (near.ts). Its rows' own, and their list's box (Items.tsx); not a
+ *  press on the card, unless cards are picked */
+function Body({ group, noting }: { group: Group; noting: boolean }) {
+  const narrow = useNarrow()
+  const { ref, near, room } = useNear(group.id, bodyHeight(group, narrow))
+  return (
+    <div ref={ref} className="group-body" style={near ? undefined : { height: room }} onPointerDown={(e) => { if (!groups.get().size) e.stopPropagation() }}>
+      {near && <>
+        <Note id={group.id} note={group.note} editing={noting} />
+        <Items items={group.items} parent={group.id} />
+      </>}
+    </div>
   )
 }
