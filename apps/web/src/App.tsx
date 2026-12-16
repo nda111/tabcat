@@ -11,7 +11,7 @@ import { useBack } from '@corecat/ui/lib/back'
 import { useSettled } from '@corecat/ui/lib/marquee'
 import { DriveHost } from '@corecat/ui/drive'
 import { files as driveFiles } from './data/drive'
-import { boot } from './boot'
+import { boot, sayUnreached } from './boot'
 import * as history from './data/history'
 import type { Doc } from './data/model'
 import { resolveLang, setLang, t, currentLang } from './i18n'
@@ -60,6 +60,7 @@ function Dashboard() {
   useEffect(() => applyLook(real), [real])
   useEffect(() => setMotion(doc.look.motion), [doc.look.motion])
   useEffect(() => { const stop = watchNames(); return () => { stop() } }, [])
+  useEffect(sayUnreached, [])
   useEffect(() => history.watchKeys((what, e) => { if (e) toast(undoText(what, e)) }), [])
   const pick = (id: string) => { setUi({ workspace: id }); setDrawer(false) }
   // (on a computer it folds to its rail and opens again as 1.x's: corecat's <Rail>)

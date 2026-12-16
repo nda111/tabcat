@@ -374,17 +374,23 @@ async function refillOnce() {
 // (DOC_USER: the server and the account's id at the hub), and boot.ts waits (accountReady) when the hub says it's another one.
 const DOC_USER = 'tabcat:docUser'
 const whoIsIt = (h: { server: string | null; user?: { id: number } | null }) => (h.server && h.user ? `${h.server}|${h.user.id}` : '')
-let settle = () => {}
-const settled = new Promise<void>((done) => { settle = done })
+let isSettled = false, settle = () => {}
+const settled = new Promise<void>((done) => { settle = () => { isSettled = true; done() } })
 const sleep = (ms: number) => new Promise<null>((ok) => setTimeout(() => ok(null), ms))
 /** Resolves once the data here may be shown: at once if it's no account's, or the hub (asked a moment) says it's the same account, or
  *  isn't reached; the hub saying no one's signed in, once the account's data is cleared (never shown); else when the data here is the
  *  connected account's (or, at worst, after a while). Back from the hub's /connect (conn.CONNECTING), with no account's data here: the
- *  same wait, so this browser's own data (or the starter) isn't shown for a moment before the account's, or the first-connect question */
-export async function accountReady() {
+ *  same wait, so this browser's own data (or the starter) isn't shown for a moment before the account's, or the first-connect question.
+ *  `bare`: nothing here but the untouched starter board: see bareReady. False: signed in, but the account's data couldn't be had yet */
+export async function accountReady(bare: boolean): Promise<boolean> {
   const was = localStorage.getItem(DOC_USER)
   const back = sessionStorage.getItem(conn.CONNECTING)
   sessionStorage.removeItem(conn.CONNECTING)
+  if (bare && !was) return bareReady()
+  await anothers(was, !!back)
+  return true
+}
+async function anothers(was: string | null, back: boolean) {
   if (!was && !back) return
   const c = await Promise.race([conn.startHub(), sleep(back ? 5000 : 1500)])
   if (c?.hub.hub && !c.hub.server) return was ? signedOut() : undefined
@@ -393,11 +399,29 @@ export async function accountReady() {
   await Promise.race([settled, sleep(10_000)])
 }
 
+const HUB_IN = 4000, ALL_IN = 8000 // (ms from the start that the starter board is held back: for the hub's word, and for the account's data)
+/** Nothing here but the starter board: not shown before it's known that no one's signed in (the hub says so, or can't be reached). Someone
+ *  is: held back till all of the account's data is here, the shared workspaces' too, so it's all drawn at once. Not for ever: the server
+ *  refusing, or not answering in time, what there is is shown (false: to say why), and the account's comes when it can */
+async function bareReady(): Promise<boolean> {
+  const end = performance.now() + ALL_IN
+  await Promise.race([conn.startHub(), sleep(HUB_IN)])
+  for (;;) {
+    const h = conn.hub.state, sync = conn.state().sync
+    if (!h.hub || !h.server) return true // (not signed in, or the hub not reached)
+    if (asking || sync === 'waiting') return true // (the first-connect question: 1.x's data came meanwhile, say)
+    if (sync === 'offline' || performance.now() > end) return accountHere()
+    if (isSettled && (!leader || sharesKnown) && !coming.length && !store.current().workspaces.some((w) => w.stub)) return true
+    await sleep(30)
+  }
+}
+let sharesKnown = false // (the account's shares listed, each with its place here)
+
 /** The shared workspaces followed, once the account's own data is in step: the engine's start may end with the server not answering
  *  ('offline'), and what it does as it tries again (an account's data cleared for another's, say) must not find the shares under way.
  *  Asked again every few seconds till then (the engine by itself: once a minute) */
 function startShares(e: Engine) {
-  const go = () => void shareStreams.start().catch((err) => console.warn('shares:', err))
+  const go = () => void shareStreams.start().catch((err) => console.warn('shares:', err)).then(() => { sharesKnown = true })
   if (e.status === 'synced' || e.status === 'sending') return go()
   const end = () => { clearInterval(again); off() }
   const again = window.setInterval(() => { if (engine !== e) end(); else void e.pull().catch(() => {}) }, 5000)
@@ -569,6 +593,7 @@ async function firstConnect(account: string, me: conn.Me): Promise<boolean> {
   else {
     if (putOff) return false
     asking = { account }
+    settle() // (asked over what's here: shown)
     try {
       const server = (() => { try { return new URL(conn.hub.state.server ?? '').host } catch { return conn.hub.state.server ?? '' } })()
       const got = await asker({ mine, theirs, server, who: me.name || me.username })

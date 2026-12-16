@@ -22,8 +22,8 @@ const OWN = new Set(['user', 'import', 'outbox']) // (what makes the starter doc
 let touched = false
 
 const w = words(
-  { kept: 'What tabcat 1.x had in this browser is kept aside', keptWhere: 'Settings > Data' },
-  { kept: '이 브라우저에 있던 tabcat 1.x 데이터를 따로 보관했어요', keptWhere: '설정 > 데이터' },
+  { kept: 'What tabcat 1.x had in this browser is kept aside', keptWhere: 'Settings > Data', notYet: 'Your account’s data isn’t here yet', notYetWhy: 'The server didn’t answer. It comes in by itself once it does.' },
+  { kept: '이 브라우저에 있던 tabcat 1.x 데이터를 따로 보관했어요', keptWhere: '설정 > 데이터', notYet: '계정 데이터를 아직 받지 못했어요', notYetWhy: '서버가 답하지 않았어요. 서버가 답하면 자동으로 들어와요.' },
 )
 
 const first = (fn: () => Promise<void>): Promise<void> => navigator.locks?.request ? navigator.locks.request('tabcat:first', fn) as Promise<void> : fn()
@@ -59,14 +59,23 @@ export async function boot() {
   })
   void sendView(doc!)
   void tidyTrash()
+  const bare = !!(await idb.get<boolean>(PRISTINE))
   if (ask) setLate(takeLate())
   startSync()
   watchTabGroups()
   void takeOutbox()
   ext.on('outbox', () => void takeOutbox())
-  // (another account connected since this data was in step with the server: its data first, never the account before's shown)
-  await accountReady()
+  // (another account connected since this data was in step with the server: its data first, never the account before's shown; nor the
+  // starter board before an account's own)
+  unreached = !(await accountReady(bare))
   return store.current()
+}
+let unreached = false
+/** The dashboard is up (App.tsx): told if the account's data couldn't be had yet, so the board shown isn't it */
+export function sayUnreached() {
+  if (!unreached) return
+  unreached = false
+  toast(w('notYet'), { description: w('notYetWhy'), duration: 12000 })
 }
 
 /** 1.x's data, its extension answering after the board was shown (or asked again: see ASKING). In place of the starter board still

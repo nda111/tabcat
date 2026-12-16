@@ -18,6 +18,8 @@ Built on corecat 1.6 (not yet released: corecat from the folder beside it while 
 - Drop groups, links, folders or open tabs on the + beside the categories: a new category is made with them in it, and opened. What you drag is
   see-through, so what's behind it and where it would go are easy to see.
 - Switching to an account that's new to this browser, with the dashboard open, no longer shows the starter board for a moment.
+- Signed in, the first time the dashboard opens in a browser it shows your own board first, all of it at once, the shared workspaces too,
+  not the starter board until yours comes. If the server doesn't answer, it says so, and yours comes in once it does.
 - Switching account while the dashboard is open elsewhere keeps each account's shared workspaces in their place, and a change to one that
   hadn't been sent yet is sent once, when its account is back.
 - On a phone or any other touch screen, Back closes what's open first, the latest first and one at a time (a menu, a dialog, the tour,

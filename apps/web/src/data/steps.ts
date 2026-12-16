@@ -71,6 +71,8 @@ export function diff(a: Doc, b: Doc): Step[] {
       if (was.parent !== parent || moved.has(n.id)) ops.push({ o: 'move', id: n.id, p: parent, a: after })
       const f: Record<string, unknown> = {}
       for (const [k, v] of Object.entries(own(n))) if (!same(v, (was.node as Record<string, unknown>)[k])) f[k] = v
+      // (a shared workspace's data come, in place of its placeholder: said, or the other dashboards open here would keep it hidden)
+      if ((was.node as { stub?: boolean }).stub && !(n as { stub?: boolean }).stub) f.stub = false
       if (Object.keys(f).length) ops.push({ o: 'set', id: n.id, f })
     }
     const c = children(n)
