@@ -7,6 +7,13 @@ import { change } from './store'
 
 export const TRASH_DAYS = 30
 const since = () => Date.now() - TRASH_DAYS * 864e5
+/** When it's gone for good */
+export const goes = (e: TrashEntry) => e.deletedAt + TRASH_DAYS * 864e5
+/** How many days till then, as a person counts them by their own clock's dates: 0, some time today */
+export function daysLeft(e: TrashEntry, now = Date.now()) {
+  const day = (at: number) => { const d = new Date(at); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5 }
+  return Math.max(0, day(goes(e)) - day(now))
+}
 
 /** Entries in (newest first): one inside another deleted at the same time is in that one already; one of a node deleted before, replaced */
 export function addTrash(d: Doc, entries: TrashEntry[]) {

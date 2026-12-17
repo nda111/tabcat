@@ -67,7 +67,7 @@ STAY LIGHT
 AND
 • Ctrl+F searches links, folders, groups and notes.
 • Ctrl+Z undoes adding, editing, deleting, moving and saving, and closing tabs.
-• What you delete stays in Recently deleted for 30 days.
+• What you delete stays in the Trash for 30 days.
 • Light and dark themes, English and Korean.
 • The board works without the extension too, on your phone as well. Install it as an app for a window of its own.
 

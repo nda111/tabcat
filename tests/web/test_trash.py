@@ -1,5 +1,6 @@
 """The Trash (1.x's Recently deleted; D5's dialog; a row after the last workspace, as bibcat's): what's deleted from a menu is listed, newest first, with where it was and when; Restore puts it back
 where it was (and is undone by Ctrl+Z, listed again); a link whose group is gone goes into the nearest of its ancestors still there;
+each says how long it's kept still (30 days, 3, one, today; a phone: on the second line);
 one deleted for good; all emptied (after asking); past 30 days, gone after a reload; on a phone. (1.x's test_trash.py)"""
 from common import *
 
@@ -72,6 +73,32 @@ with sync_playwright() as p:
     check(until(lambda: d.locator('#trash-none').is_visible() and rows.count() == 0), 'emptied')
     check(until(lambda: not d.locator('#trash-clear').is_visible()), 'Empty fades out')
     d.keyboard.press('Escape')
+
+    # how long each is kept still, by the dates of the person's clock; its tooltip, the day it goes
+    back = lambda n, h=0: d.evaluate("""([n, h]) => new Promise((ok) => { const r = indexedDB.open('tabcat'); r.onsuccess = () => { const s = r.result.transaction('kv', 'readwrite').objectStore('kv'); const q = s.get('doc');
+      q.onsuccess = () => { const t = new Date(); const goes = new Date(t.getFullYear(), t.getMonth(), t.getDate() + n, ...(h ? [0, 0, 1] : [23, 59, 59])); for (const e of q.result.trash) e.deletedAt = goes.getTime() - 30 * 864e5; s.put(q.result, 'doc').onsuccess = ok } } })""", [n, h])
+    left = lambda: d.evaluate("""[...document.querySelectorAll('#trash-list .trash-left')].filter((x) => x.checkVisibility()).map((x) => [x.textContent, x.classList.contains('soon'), x.title, !!x.closest('.trash-second'), x.scrollWidth <= x.clientWidth + 1 || getComputedStyle(x).display === 'inline'])""")
+    day = lambda n, lang='en': d.evaluate("([n, l]) => { const t = new Date(); t.setDate(t.getDate() + n); return new Intl.DateTimeFormat(l, { dateStyle: 'long' }).format(t) }", [n, lang])
+    def again():
+        d.reload(); d.wait_for_selector('[data-ready]')
+        if d.viewport_size['width'] < 768: d.click('[aria-label=Menu]'); until(lambda: d.locator('[data-drawer] #btn-trash').is_visible()); d.click('[data-drawer] #btn-trash')
+        else: d.click('#btn-trash')
+        until(lambda: rows.count() >= 1); return left()
+    delete(d, '.link-row:has-text("f1")')
+    d.click('#btn-trash'); until(lambda: rows.count() == 1)
+    check(left() == [['30 days left', False, f'Deleted for good on {day(30)}', False, True]], f'just deleted: 30 days left, at the right end ({left()})')
+    check('for 30 days' in d.inner_text('.trash-note'), 'the note stays')
+    for n, h, text, soon in ((4, 0, '4 days left', False), (3, 0, '3 days left', True), (1, 1, '1 day left', True), (0, 0, 'Goes today', True)):
+        back(n, h); got = again()
+        check(got and got[0][:3] == [text, soon, f'Deleted for good on {day(n)}'], f'goes {"in %d" % n if n else "today"}{" (just past midnight)" if h else ""}: {text}{", in the colour of a warning" if soon else ""} ({got})')
+    d.screenshot(path=str(SHOTS / 'trash-left.png'))
+    d.set_viewport_size({'width': 390, 'height': 844}); back(3); got = again()
+    check(got and got[0][0] == '3 days left' and got[0][3] and len(got) == 1, f'a phone: on the second line, once ({got})')
+    inside = d.evaluate("(() => { const a = document.querySelector('.trash-second .trash-left').getBoundingClientRect(), b = document.querySelector('.trash-restore').getBoundingClientRect(); return a.right <= b.left + 1 })()")
+    check(inside, 'and whole: not under the buttons')
+    d.screenshot(path=str(SHOTS / 'trash-left-phone.png'))
+    d.set_viewport_size({'width': 1280, 'height': 800}); again()
+    d.locator('.trash-forget').first.click(); until(lambda: rows.count() == 0); d.keyboard.press('Escape'); until(lambda: d.locator('#trash').count() == 0)
 
     # past 30 days: gone after a reload
     delete(d, '.link-row:has-text("l3")')

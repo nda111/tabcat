@@ -10,7 +10,7 @@ dynamic = ["version"]
 description = "tabcat's plugin for the CSW Studio server: each browser's open tabs, and tabcat's data synced"
 license = "AGPL-3.0-only"
 requires-python = ">=3.11"
-dependencies = ["corecat-server>=1.6.0.dev0,<2"]  # (in step with plugin.py's App(corecat=...), and with the corecat hubcat bundles)
+dependencies = ["corecat-server>=1.6,<2"]  # (in step with plugin.py's App(corecat=...), and with the corecat hubcat bundles)
 
 [project.urls]
 Homepage = "https://tabcat.ghyeok.com"
@@ -31,4 +31,4 @@ packages = ["tabcat_server"]
 [tool.hatch.build.targets.wheel.hooks.custom]
 
 [tool.uv.sources]
-corecat-server = { path = "../../../corecat/server", editable = true }  # (while 2.1 is made; at release, the GitHub release file)
+corecat-server = { url = "https://github.com/nda111/corecat/releases/download/v1.6.0/corecat_server-1.6.0-py3-none-any.whl" }

@@ -12,6 +12,12 @@
 // What a choice could lose is kept aside here (Settings: KeptData in ui/FirstConnect.tsx), and each is one undo step; before "replace",
 // the account's data is saved on the server too (corecat's /sync/saved: Settings, SavedOnServer).
 //
+// A change is never only in this page's memory, nor missed, before the server has it: each dashboard hears its own from the moment it
+// opens. The one that talks to the server gives them to the engine, which keeps what it hasn't sent. Any other (none talks to the server
+// yet, the hub not having answered, say), or that one while its engine starts, writes them down in this browser first (EARLY), under the
+// account whose data this is; the one that talks to the server takes them from there, and only then are they struck off. (Before 2.1
+// what was changed, or put in from the extension, before the hub had answered stayed in that browser, never sent.)
+//
 // Guard (1.x's data-wipe incident, 2026-11-12): a change that leaves none of the workspaces there were, nor puts them in Recently deleted
 // (steps.ts lost(): the data read empty), is never sent; the account's copy is taken again in its place. A whole copy with nothing in it
 // is never sent either. Only "replace the account's data", asked twice, may send what takes every workspace away.
@@ -33,13 +39,14 @@ import { refused, S, setSyncRoles, startShareLive } from './shares'
 import { counts, defaultDoc, makeCategory, makeWorkspace, uid, KIDS, type Category, type Doc, type Group, type Item, type Node, type Workspace } from './model'
 import * as idb from './idb'
 import * as store from './store'
-import { apply, body, diff, lost, opsOf, type Body } from './steps'
+import { apply, body, diff, lost, opsOf, type Body, type Step } from './steps'
 import * as conn from './hub'
 import { toast } from 'sonner'
 import { currentLang, t } from '../i18n'
 import { startDevices, uploadSoon } from './devices'
 import { forget } from './history'
 import { alone, lateIn } from './legacy'
+import * as missed from './missed'
 
 const KEPT = 'sync:kept' // the engine's: whose data this is, how far it's caught up, what's not sent yet
 const ASIDE = 'sync:aside' // data kept aside at the first connect, for Settings (corecat's createAside keeps it here)
@@ -54,14 +61,14 @@ type Engine = ReturnType<typeof createSync<Doc, Body>>
 const coming: ((d: Doc) => void)[] = []
 function remote(f: (d: Doc) => void) {
   coming.push(f)
-  void store.change((d) => { coming.shift(); f(d) }, { by: 'remote' })
+  void store.change((d) => { coming.shift(); missed.guarded(d, f) }, { by: 'remote' })
 }
 /** What's shown, with the server's changes on their way to it done too */
 const shown = () => { const d = structuredClone(store.current()); for (const f of coming) f(d); return d }
 // (the account's part: each shared workspace a stub)
 const local = {
   copy(): Doc {
-    const d = S.personal(shown())
+    const d = S.personal(missed.without(shown()))
     if (!d.workspaces.length && !d.trash.length) throw new Error('an empty doc is never sent as a whole copy')
     return d
   },
@@ -80,7 +87,7 @@ const shareStreams = createShareStreams<Doc, Body>({
   app: 'tabcat',
   local: (ref: ShareRef) => ({
     copy(): Doc {
-      const p = S.part(shown(), ref.id)
+      const p = S.part(missed.without(shown()), ref.id)
       if (!p) throw new Error('that shared workspace is not here')
       return p
     },
@@ -166,12 +173,11 @@ let engine: Engine | null = null
 let engineUser = 0
 /** Where a change made here goes: 'idle' (no engine running: into what's kept, for when it starts), 'starting' (held a moment), 'ready' */
 let phase: 'idle' | 'starting' | 'ready' = 'idle'
-let held: Body[] = []
 let queue: Promise<unknown> = Promise.resolve()
 
 function send(b: Body) {
   if (phase === 'ready' && engine) return engine.change(b)
-  if (phase === 'starting') return void held.push(b)
+  if (phase === 'starting') return keepEarly([{ share: null, body: b }])
   queue = queue.then(async () => {
     const k = await keep.load()
     if (!k?.account) return // (never connected: the first connect takes the whole doc)
@@ -179,15 +185,89 @@ function send(b: Body) {
     await keep.save(k)
   }).catch(console.error)
 }
+/** What was sent to `send` is kept */
+async function queued() { for (let q; q !== queue;) { q = queue; await q } }
+
+// ---------- changes written down till they can be handed on (see the top) ----------
+type Part = { share: string | null; body: Body } // (the account's own, or a shared workspace's)
+type Early = { id: string; account: string; parts: Part[] }
+const EARLY = 'sync:early'
+let writing: Promise<unknown> = Promise.resolve(), writes = 0
+/** Some may be written down still (here, or by another dashboard): what's changed here goes after them, never past them */
+let backlog = true
+function keepEarly(parts: Part[]) {
+  backlog = true
+  writes++
+  if (conn.state().sync === 'synced') conn.setSyncStatus('sending')
+  writing = writing.then(async () => {
+    if (!leader && await oldLeads()) return void channel?.postMessage({ ask: true }) // (it heard the change itself, and sends it)
+    const account = (await keep.load())?.account
+    if (account) await idb.update<Early[]>(EARLY, (l) => [...(l ?? []), { id: crypto.randomUUID(), account, parts }]) // (none: the first connect takes the whole doc)
+  }).catch(console.error).then(() => {
+    writes--
+    if (leader) void handOn(); else channel?.postMessage({ early: true })
+  })
+}
+/** The dashboard that talks to the server is one from before 2.1, still open: it hears the others' changes and takes none written down.
+ *  (One since holds both locks: see startSync) */
+async function oldLeads() {
+  const { held = [] } = (await navigator.locks?.query?.()) ?? {}
+  const l = held.find((x) => x.name === 'tabcat:sync')
+  return !!l && !held.some((x) => x.name === LEADS && x.clientId === l.clientId)
+}
+const LEADS = 'tabcat:sync:2.1'
+
+/** A share's change: to its engine; none running, into what's kept for it */
+let sharing: Promise<unknown> = Promise.resolve()
+function toShare(account: string, id: string, b: Body) {
+  return sharing = sharing.then(() => {
+    if (shareStreams.running) return shareStreams.change(id, b)
+    const op = { id: crypto.randomUUID(), body: b }
+    // (its data not taken by this account yet: held for it, put over the server's as its engine begins)
+    return idb.update<Kept<Body>>(`share:${id}:kept`, (k) => k?.account === account ? { ...k, pending: [...k.pending, op] }
+      : { ...(k ?? noOnes({})), held: { ...k?.held, [account]: [...(k?.held?.[account] ?? []), op] } })
+  }).catch(console.error)
+}
+
+/** What's written down for the account whose data is here, handed on (to `to`, an engine let go of; else as `send` does), then struck off */
+async function handAll(to?: Engine) {
+  for (;;) {
+    const account = to ? to.kept.account : (await keep.load())?.account
+    const all = account ? (await idb.get<Early[]>(EARLY))?.filter((e) => e.account === account) ?? [] : []
+    if (!all.length) return
+    const own = all.flatMap((e) => e.parts.filter((p) => !p.share).map((p) => p.body))
+    if (own.length) { if (to) to.change(...own); else own.forEach(send) }
+    for (const e of all) for (const p of e.parts) if (p.share) await toShare(account!, p.share, p.body)
+    await queued()
+    await sleep(0) // (the engine's own keeping of them goes first: IndexedDB does the writes in the order they're asked for)
+    await strike(all)
+  }
+}
+const strike = (l: Early[]) => { const gone = new Set(l.map((e) => e.id)); return idb.update<Early[]>(EARLY, (x) => (x ?? []).filter((e) => !gone.has(e.id))) }
+let handing: Promise<unknown> = Promise.resolve()
+/** One at a time, and never while the engine starts. `then`: done with nothing left between */
+function handOn(then?: () => void) {
+  return handing = handing.then(async () => {
+    if (!leader || phase === 'starting') return
+    await handAll()
+    await queued()
+    if (then) return then()
+    if (writes) return
+    backlog = false
+    status(engine ? engine.status : conn.state().sync)
+  }).catch(console.error)
+}
 
 // ---------- the status, to every dashboard here ----------
 const channel = typeof BroadcastChannel === 'function' ? new BroadcastChannel('tabcat:sync') : null
 let leader = false
 function status(s: conn.Conn['sync']) {
+  if (s === 'synced' && backlog) s = 'sending' // (some written down, not sent yet)
   conn.setSyncStatus(s)
   if (leader) channel?.postMessage({ status: s })
 }
-channel?.addEventListener('message', ({ data }: MessageEvent<{ status?: conn.Conn['sync']; ask?: boolean; forgot?: boolean }>) => {
+channel?.addEventListener('message', ({ data }: MessageEvent<{ status?: conn.Conn['sync']; ask?: boolean; forgot?: boolean; early?: boolean }>) => {
+  if (data.early) { if (leader) { backlog = true; void handOn() } return }
   if (data.forgot) forget() // (the account's data cleared in another dashboard here: this one's undo history held it too)
   else if (data.ask && leader) channel.postMessage({ status: conn.state().sync })
   else if (data.status && !leader) { conn.setSyncStatus(data.status); if (data.status === 'synced' || data.status === 'waiting') settle() } // (the leader's engine began: the data here is the account's, or the question's up)
@@ -219,11 +299,10 @@ function stopEngine() {
   phase = 'idle'
 }
 
-/** The engine stopped for a sign-out, the changes held a moment as it started given to it first (they're the account's) */
+/** The engine stopped for a sign-out (what's written down is given to it first: signedOut) */
 let outgoing: Engine | null = null
 function takeEngine() {
   const e = engine!
-  if (held.length) e.change(...held.splice(0))
   stopEngine()
   outgoing = e
 }
@@ -239,9 +318,14 @@ async function signedOut() {
   if (engine) takeEngine()
   const e = outgoing
   outgoing = null
-  if (held.length) { const waiting = held.splice(0); phase = 'idle'; for (const b of waiting) send(b) } // (into what's kept, as the account's)
-  await queue
+  await writing
   await one('tabcat:signout', async () => {
+    await (handing = handing.then(() => handAll(e ?? undefined)).catch(console.error)) // (into what's kept, as the account's)
+    await queued()
+    await sharing
+    // (and what never got there: for its account alone, the other accounts' that were here before too)
+    const whose = (await keep.load())?.account
+    if (whose) await missed.signedOut(whose, store.current())
     const k = await keep.load()
     if (e || k?.account || localStorage.getItem(DOC_USER)) {
       // (corecat's forget: what's not sent into Kept.held, the account's id gone, local.clear. An engine made only for it, if none ran)
@@ -278,6 +362,7 @@ async function dropAccountsData() {
   const addShare = (id: string, h: Held) => shares.set(id, joinHeld(shares.get(id) ?? {}, h))
   for (const key of keys.filter((x) => x.startsWith('space:'))) {
     const sp = await idb.get<Space>(key)
+    await missed.signedOut(key.slice('space:'.length), sp?.doc ?? null)
     spaces = joinHeld(spaces, heldOf(sp?.kept))
     for (const [id, k] of Object.entries(sp?.shares ?? {})) addShare(id, heldOf(k as Kept<Body>))
     await idb.del(key)
@@ -421,7 +506,7 @@ let sharesKnown = false // (the account's shares listed, each with its place her
  *  ('offline'), and what it does as it tries again (an account's data cleared for another's, say) must not find the shares under way.
  *  Asked again every few seconds till then (the engine by itself: once a minute) */
 function startShares(e: Engine) {
-  const go = () => void shareStreams.start().catch((err) => console.warn('shares:', err)).then(() => { sharesKnown = true })
+  const go = () => void sharing.then(() => lookShares(e.kept.account)).then(() => shareStreams.start()).catch((err) => console.warn('shares:', err)).then(() => { sharesKnown = true })
   if (e.status === 'synced' || e.status === 'sending') return go()
   const end = () => { clearInterval(again); off() }
   const again = window.setInterval(() => { if (engine !== e) end(); else void e.pull().catch(() => {}) }, 5000)
@@ -431,10 +516,20 @@ function startShares(e: Engine) {
   })
 }
 
+/** What never got to the server of the shared workspaces here, the same */
+async function lookShares(account: string) {
+  const list = await idb.get<{ account: string; refs: ShareRef[] }>('shares:list')
+  for (const r of list?.account === account ? list.refs : []) {
+    const part = S.part(shown(), r.id), k = await idb.get<Kept<Body>>(`share:${r.id}:kept`)
+    if (part && k?.account === account && r.role !== 'viewer') await missed.lookShare(r.id, part, k).catch((err) => console.warn('missed:', err))
+  }
+}
+
 async function begin(user: number) {
   clearing = null
   status('sending')
   if (twice(store.current())) remote(oneEach)
+  await handOn() // (the account's before, say, before its data is put away)
   try {
     const me = await conn.api<conn.Me>('GET', '/api/core/me')
     const account = String(me.space ?? me.id)
@@ -449,8 +544,10 @@ async function begin(user: number) {
       if (!first) { status('waiting'); settle(); return }
     }
     settle() // (the data here is this account's now: shown)
-    await queue
-    phase = 'starting'
+    // (what never got to the server, found before anything of the server's takes it away: missed.ts)
+    await queued()
+    await missed.look(account, () => S.personal(shown()), (await keep.load())!)
+    await handOn(() => { phase = 'starting' })
     const e = createSync<Doc, Body>({ app: 'tabcat', local, keep, every: 60_000 })
     e.on((s) => status(s))
     engine = e
@@ -460,34 +557,47 @@ async function begin(user: number) {
     if (!e.kept.account) { stopEngine(); throw new Error('could not start') } // (the server not reached as it began: again later)
     phase = 'ready'
     localStorage.setItem(DOC_USER, whoIsIt(conn.state().hub))
-    const waiting = held.splice(0)
-    if (waiting.length) e.change(...waiting)
+    await handOn()
     await refillOnce()
     startShares(e)
   } catch (err) {
     settle()
     console.warn('sync:', err)
-    if (held.length) { const waiting = held.splice(0); phase = 'idle'; for (const b of waiting) send(b) }
-    if (!engine) { status('offline'); later() }
+    if (!engine) { phase = 'idle'; void handOn(); status('offline'); later() }
   }
 }
 
-/** The changes made here, to the server (the leader only) */
+/** The changes made here, to the server: handed on by the dashboard that talks to it, written down by any other (see the top) */
 function listen() {
   store.listen((after, steps, how, before) => {
     if (!steps.length || how.by === 'remote' || how.by === 'view') return
-    if (how.label !== REPLACE && lost(before, after)) { void recover(); return }
-    if (!S.hasAny(before) && !S.hasAny(after)) return send(body(steps))
-    // (split: the account's part, and each shared workspace's (one here before and after: one just joined or let go has no change of its own))
-    const mine = diff(S.personal(before), S.personal(after))
-    if (mine.length) send(body(mine))
-    const was = S.here(before)
-    for (const [id] of S.here(after)) {
-      if (!was.has(id)) continue
-      const ops = diff(S.part(before, id)!, S.part(after, id)!)
-      if (ops.length) void shareStreams.change(id, body(ops))
-    }
+    if (how.label !== REPLACE && lost(before, after)) { if (leader) void recover(); return }
+    if (joining) return // (the first connect takes them: firstConnect)
+    if (how.peer && (!leader || how.early)) return // (that dashboard wrote it down; from one before 2.1, sent here)
+    if (how.by === 'tidy' && !leader) return // (each browser does it for itself)
+    const parts = partsOf(before, after, steps)
+    if (!parts.length) return
+    if (!direct()) { if (!how.peer) how.early = true; return keepEarly(parts) }
+    pass(parts)
   })
+}
+const direct = () => leader && phase !== 'starting' && !backlog
+function pass(parts: Part[]) { for (const p of parts) if (p.share) void toShare(engine?.kept.account ?? '', p.share, p.body); else send(p.body) }
+missed.setPass((parts) => { if (direct()) pass(parts); else keepEarly(parts) })
+/** A change as the server's to have it: the account's part, and each shared workspace's */
+function partsOf(before: Doc, after: Doc, steps: Step[]): Part[] {
+  if (!S.hasAny(before) && !S.hasAny(after)) return [{ share: null, body: body(steps) }]
+  const out: Part[] = []
+  // (split: the account's part, and each shared workspace's (one here before and after: one just joined or let go has no change of its own))
+  const mine = diff(S.personal(before), S.personal(after))
+  if (mine.length) out.push({ share: null, body: body(mine) })
+  const was = S.here(before)
+  for (const [id] of S.here(after)) {
+    if (!was.has(id)) continue
+    const ops = diff(S.part(before, id)!, S.part(after, id)!)
+    if (ops.length) out.push({ share: id, body: body(ops) })
+  }
+  return out
 }
 
 /** The doc here lost its workspaces (read empty, say): not sent; the account's copy taken again in its place */
@@ -499,7 +609,7 @@ async function recover() {
     const there = await conn.api<State>('GET', '/api/tabcat/sync/state')
     const k = await keep.load()
     const server = docOf(there)
-    if (server) await store.change((d) => { d.workspaces = S.rejoin(server.workspaces, d); d.trash = server.trash; d.look = server.look }, { by: 'remote' })
+    if (server) await store.change((x) => missed.guarded(x, (d) => { d.workspaces = S.rejoin(server.workspaces, d); d.trash = server.trash; d.look = server.look }), { by: 'remote' })
     if (k) await keep.save({ ...k, seq: there.head, copied: there.snapshot?.seq ?? 0 })
   } catch (e) { console.warn(e) }
   void follow()
@@ -507,13 +617,13 @@ async function recover() {
 
 /** Called once, from boot.ts, the doc loaded: the hub looked for; the dashboard that leads here talks to the server */
 export function startSync() {
+  listen()
   void conn.startHub().then(() => {
     channel?.postMessage({ ask: true })
     startDevices()
     startShareLive()
     const lead = async () => {
       leader = true
-      listen()
       uploadSoon()
       conn.hub.on('change', (s) => {
         // (signed out: the engine kept for follow() to forget, stopped before it would by itself; another account: stopped before it
@@ -523,9 +633,11 @@ export function startSync() {
         void follow()
       })
       addEventListener('online', () => { if (!engine) void follow() })
+      await handOn()
       await follow()
     }
-    if (navigator.locks?.request) void navigator.locks.request('tabcat:sync', () => lead().then(() => new Promise<void>(() => {})))
+    // (two locks, this version's first: whoever holds 'tabcat:sync' without it is from before 2.1 (oldLeads))
+    if (navigator.locks?.request) void navigator.locks.request(LEADS, () => navigator.locks.request('tabcat:sync', () => lead().then(() => new Promise<void>(() => {}))))
     else void lead()
   })
 }
@@ -561,25 +673,43 @@ channel?.addEventListener('message', ({ data }: MessageEvent<{ again?: boolean }
  */
 async function firstConnect(account: string, me: conn.Me): Promise<boolean> {
   if (asking) return false
+  joining = true
+  try { return await join(account, me) } finally { joining = false }
+}
+/** (on: what's changed here isn't handed on one by one; `mine` is read anew after each wait, and what came after it is sent at the end) */
+let joining = false
+async function join(account: string, me: conn.Me): Promise<boolean> {
   // (another account's shared workspaces: plain copies here, this account's own if kept; their placeholders left out)
   if (S.hasAny(store.current())) await store.change((d) => { d.workspaces = S.ownCopy(d).workspaces }, { by: 'remote' })
-  const mine = store.current()
-  const pristine = !!(await idb.get<boolean>(PRISTINE))
   // (what this account made here and hadn't sent when it was signed out: sent now, over its data; what's held for others stays theirs)
   const was = await keep.load()
-  const back = was?.held?.[account] ?? []
+  // (and what was written down for it as it was signed out, if any)
+  const early = ((await idb.get<Early[]>(EARLY)) ?? []).filter((e) => e.account === account)
+  for (const e of early) for (const p of e.parts) if (p.share) await toShare(account, p.share, p.body)
+  const back = [...(was?.held?.[account] ?? []), ...early.flatMap((e) => e.parts.filter((p) => !p.share).map((p) => ({ id: crypto.randomUUID(), body: p.body })))]
   const others: Held = { ...was?.held }
   delete others[account]
   const keptAs = (seq: number, copied: number): Kept<Body> => ({ account, seq, copied, pending: back, ...(Object.keys(others).length ? { held: others } : {}) })
+  /** This account's from here on, as `from` was when it was given to or taken from the server: what changed here since goes to it too */
+  const ours = async (from: Doc, seq: number, copied: number) => {
+    await keep.save(keptAs(seq, copied))
+    const since = diff(S.personal(from), S.personal(store.current()))
+    joining = false
+    if (since.length) send(body(since))
+    await queued()
+    if (early.length) await strike(early)
+  }
   const putBack = () => back.length ? store.change((d) => S.withPersonal(d, (p) => { for (const o of back) apply(p, opsOf(o.body)) }), { by: 'remote' }) : undefined
   let there = await conn.api<State>('GET', '/api/tabcat/sync/state')
+  let mine = store.current()
   if (!there.snapshot && !there.ops.length) {
     // (an account with nothing yet: this browser's data starts it, a whole copy; another browser starting it the same moment: its wins)
     try {
       await conn.api('PUT', '/api/tabcat/sync/snapshot', { seq: 0, first: true, body: mine })
-      await keep.save(keptAs(0, 0))
+      await ours(mine, 0, 0)
       await putBack()
       await idb.del(PRISTINE)
+      await missed.nothingMissed(account)
       return true
     } catch (e) {
       if (!(e instanceof conn.ApiError) || e.status !== 409) throw e
@@ -587,6 +717,8 @@ async function firstConnect(account: string, me: conn.Me): Promise<boolean> {
     }
   }
   const theirs = docOf(there) ?? store.docFrom({ workspaces: [] })
+  const pristine = !!(await idb.get<boolean>(PRISTINE))
+  mine = store.current()
   let choice: FirstChoice | 'theirs' | 'mine'
   if (!hasData(theirs)) choice = 'mine'
   else if (pristine || !hasData(mine)) choice = 'theirs'
@@ -604,11 +736,13 @@ async function firstConnect(account: string, me: conn.Me): Promise<boolean> {
   // (what this choice could lose: kept aside; the account's, before this browser's takes its place, saved on the server as well. Not
   // saved: not replaced, asked again once the server answers)
   if (choice === 'replace') await saveOnServer('replace')
+  mine = store.current()
   const where = { server: conn.hub.state.server ?? '', who: me.username }
   if (choice === 'keep' || choice === 'merge' || choice === 'replace') await putAside({ kind: 'browser', doc: mine, ...where })
   if (choice === 'replace') await putAside({ kind: 'account', doc: theirs, ...where })
-  await store.replace(theirs, { by: 'remote' })
-  await keep.save(keptAs(there.head, there.snapshot?.seq ?? 0))
+  let put = theirs
+  await store.replace(theirs, { by: 'remote' }).then(() => { put = store.current() })
+  await ours(put, there.head, there.snapshot?.seq ?? 0)
   await putBack()
   await idb.del(PRISTINE)
   // (then what's wanted, as a change of the user's: goes to the server once the engine starts, kept meanwhile)
@@ -616,6 +750,7 @@ async function firstConnect(account: string, me: conn.Me): Promise<boolean> {
   else if (choice === 'merge') await store.change((d) => { const m = merge(d, mine); d.workspaces = m.workspaces; d.trash = m.trash }, { by: 'import', label: 'merge' })
   else if (choice === 'replace' || choice === 'mine') await store.change((d) => { d.workspaces = structuredClone(mine.workspaces); d.trash = structuredClone(mine.trash); d.look = structuredClone(mine.look) }, { by: 'import', label: choice === 'replace' ? REPLACE : 'import' })
   for (const f of firstDone) f(choice)
+  await missed.nothingMissed(account)
   return true
 }
 /** Told once the first connect is done, and how (for the toast that offers to undo it) */

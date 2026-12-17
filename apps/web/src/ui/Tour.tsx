@@ -72,6 +72,7 @@ const listeners = new Set<() => void>()
 const tell = () => { for (const l of listeners) l() }
 export function startTour() { running = true; tell() }
 export function endTour() { running = false; tell() }
+export const useTour = () => useSyncExternalStore((fn) => { listeners.add(fn); return () => { listeners.delete(fn) } }, () => running)
 
 type Box = { left: number; top: number; width: number; height: number }
 /** The box round what a step lights (shown ones only), or null */
@@ -167,7 +168,7 @@ function Tour() {
 
 /** The tour while it's up, and the offer of it the first time */
 export function TourHost() {
-  const on = useSyncExternalStore((fn) => { listeners.add(fn); return () => listeners.delete(fn) }, () => running)
+  const on = useTour()
   useEffect(() => {
     // (once the board is up; only on the starter board (a first visit) and a wide screen; once in this browser)
     const timer = setTimeout(() => void (async () => {

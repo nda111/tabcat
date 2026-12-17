@@ -2,6 +2,7 @@
 // saved tabs), Tabs (the pinned dashboard, tab groups when opening all), Data (export / import the data or the settings, what the first
 // connect kept aside here and the account's earlier data saved on the server, reset) and Shortcuts. Each change is the user's, one undo
 // step; the pinned dashboard is this browser's alone. Rows that need the extension are shown only with it (its caps).
+import { MissedRow } from './Missed'
 import { KeptData, SavedOnServer } from './FirstConnect'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Download, HardDriveDownload, HardDriveUpload, Monitor, Moon, RotateCcw, Sparkles, Sun, Upload } from 'lucide-react'
@@ -241,6 +242,7 @@ function Data() {
         <Button type="button" variant="outline" id="btn-export-settings-drive" onClick={() => void save(settingsFileName(), settingsFile(store.current().look), w('settingsToDrive'))}><HardDriveDownload />{w('btnSettingsToDrive')}</Button>
         <Button type="button" variant="outline" id="btn-import-settings-drive" onClick={() => void fromDrive(w('settingsFromDrive'), importSettings)}><HardDriveUpload />{w('btnSettingsFromDrive')}</Button>
       </div>}
+      <MissedRow />
       <KeptData />
       <SavedOnServer />
       <div className="data-row one">

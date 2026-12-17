@@ -2,7 +2,7 @@
 // sidebar's buttons, a menu or a shortcut; shown by Dialogs.tsx.
 import { useSyncExternalStore } from 'react'
 
-export type Panel = 'settings' | 'about' | 'help' | 'trash' | 'account' | 'mail' | 'share'
+export type Panel = 'settings' | 'about' | 'help' | 'trash' | 'account' | 'mail' | 'share' | 'missed'
 let open: { panel: Panel; arg?: unknown } | null = null
 const listeners = new Set<() => void>()
 

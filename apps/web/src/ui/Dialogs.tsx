@@ -5,6 +5,7 @@ import { HelpDialog } from './Help'
 import { closePanel, usePanel } from './panels'
 import { SettingsDialog } from './Settings'
 import { TrashDialog } from './Trash'
+import { LeavingHost, MissedAsker, MissedDialog } from './Missed'
 import { MailDialog, ShareDialogHost } from './SharingDialogs'
 
 export function Dialogs() {
@@ -18,5 +19,8 @@ export function Dialogs() {
     <AccountDialog {...props('account')} />
     <MailDialog {...props('mail')} />
     <ShareDialogHost {...props('share')} />
+    <MissedDialog {...props('missed')} />
+    <MissedAsker />
+    <LeavingHost />
   </>
 }

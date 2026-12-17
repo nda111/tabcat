@@ -1,5 +1,5 @@
 // The Trash (1.x's Recently deleted, #trash; the data is data/trash.ts): what was deleted in the last 30 days, newest first, each with where it was
-// and how long ago. Restore puts it back where it was (or as near as is left) and shows it, as an undo step; it can be deleted for good,
+// how long ago, and how long it's kept still (in dbcat's words and colour). Restore puts it back where it was (or as near as is left) and shows it, as an undo step; it can be deleted for good,
 // or all of it at once. The list follows the doc (an undo that puts something back on the board takes it off the list); rows leaving
 // fold away.
 import { AnimatePresence, motion } from 'motion/react'
@@ -9,7 +9,7 @@ import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle } fr
 import { ScrollingDialogContent } from './scrolls'
 import { transitions } from '@corecat/ui/motion'
 import { counts, locate, type TrashEntry } from '../data/model'
-import { forget, listed, restore } from '../data/trash'
+import { daysLeft, forget, goes, listed, restore } from '../data/trash'
 import * as store from '../data/store'
 import { currentLang, words } from '../i18n'
 import { confirmDialog } from './Confirm'
@@ -26,10 +26,12 @@ const w = words({
   title: 'Trash', note: 'Deleted items stay here for 30 days.', none: 'Nothing deleted in the last 30 days.', clear: 'Empty',
   restore: 'Restore', forget: 'Delete for good', clearTitle: 'Empty the Trash?', clearText: '{n} items will be deleted for good.',
   clearText1: '1 item will be deleted for good.', links: '{n} links', links1: '1 link', restored: 'Restored {name}', justNow: 'just now', close: 'Close',
+  left: '{n} days left', left1: '1 day left', leftToday: 'Goes today', goes: 'Deleted for good on {day}',
 }, {
   title: '휴지통', note: '삭제한 항목은 30일 동안 여기에 보관됩니다.', none: '최근 30일 동안 삭제한 항목이 없어요.', clear: '비우기',
   restore: '복원', forget: '영구 삭제', clearTitle: '휴지통을 비울까요?', clearText: '항목 {n}개가 영구 삭제됩니다.',
   clearText1: '항목 1개가 영구 삭제됩니다.', links: '링크 {n}개', links1: '링크 1개', restored: '{name}을(를) 복원했습니다.', justNow: '방금 전', close: '닫기',
+  left: '{n}일 남음', left1: '1일 남음', leftToday: '오늘 삭제', goes: '{day}에 영구 삭제',
 })
 
 /** "3 minutes ago", "yesterday", in the page's language (1.x's timeAgo) */
@@ -47,6 +49,16 @@ const symbolOf = (e: TrashEntry) => {
 }
 const nameOf = (e: TrashEntry) => (e.node as { name?: string }).name || (e.node as { url?: string }).url || ''
 
+/** How long it's kept still; three days or fewer, in the colour of a warning. Its tooltip: the day it goes */
+function Left({ e }: { e: TrashEntry }) {
+  const n = daysLeft(e)
+  return (
+    <span className={`trash-left${n <= 3 ? ' soon' : ''}`} title={w('goes', { day: new Intl.DateTimeFormat(currentLang(), { dateStyle: 'long' }).format(goes(e)) })}>
+      {n === 0 ? w('leftToday') : n === 1 ? w('left1') : w('left', { n })}
+    </span>
+  )
+}
+
 function Row({ e, onRestore }: { e: TrashEntry; onRestore: (e: TrashEntry) => void }) {
   const where = e.trail.map((a) => a.name).join(' › ')
   const links = e.node.type === 'link' ? 0 : counts([e.node]).link
@@ -57,8 +69,12 @@ function Row({ e, onRestore }: { e: TrashEntry; onRestore: (e: TrashEntry) => vo
       <span className="trash-sym">{symbolOf(e)}</span>
       <span className="trash-text">
         <span className="trash-name" title={e.node.type === 'link' ? e.node.url : undefined}>{nameOf(e)}</span>
-        <span className="trash-where">{about}{about ? ' · ' : ''}<span className="trash-when">{timeAgo(e.deletedAt)}</span></span>
+        <span className="trash-second">
+          <span className="trash-where">{about}{about ? ' · ' : ''}<span className="trash-when">{timeAgo(e.deletedAt)}</span></span>
+          <Left e={e} />
+        </span>
       </span>
+      <Left e={e} />
       <Button type="button" size="sm" variant="outline" className="trash-restore" onClick={() => onRestore(e)}>{w('restore')}</Button>
       <button type="button" className="icon-btn trash-forget" aria-label={w('forget')} title={w('forget')} onClick={() => void forget(e.id)}><Trash2 className="size-[15px]" /></button>
     </motion.li>

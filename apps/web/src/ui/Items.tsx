@@ -19,7 +19,7 @@ import { Favicon } from './Favicon'
 import { Folds } from './Folds'
 import { edit, menuFor } from './menus'
 import { cardOf } from './near'
-import { openLinks } from './open'
+import { mayOpen, openLinks } from './open'
 import { asMove, boxLook, groups, items as picks, LEAVING, movingNow, outermost, type ItemProps } from './selection'
 import { Sym } from './Symbol'
 import { useSymbolSwap } from './swap'
@@ -59,7 +59,7 @@ function LinkRow({ link, item }: { link: Link; item: ItemProps }) {
   return (
     <Row id={link.id} type="link" className="">
       <ActionMenu groups={menuFor(link)}>
-        <a ref={row} {...item} className="link-row" href={link.url} title={[link.name || link.url, link.url, link.description].filter(Boolean).join('\n')} draggable={false}
+        <a ref={row} {...item} className="link-row" href={mayOpen(link.url) ? link.url : undefined} title={[link.name || link.url, link.url, link.description].filter(Boolean).join('\n')} draggable={false}
           // (a click opens it: the list's; the browser's own, only by keys)
           onClick={(e) => { e.preventDefault(); if (e.detail === 0) open(false) }}
           onAuxClick={(e) => { if (e.button === 1) { e.preventDefault(); open(true) } }}>

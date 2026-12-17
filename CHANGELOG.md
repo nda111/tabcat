@@ -4,40 +4,73 @@ What changed in each release of tabcat. From 2.0, the dashboard, the extension a
 together; before it, these are the extension's (the 1.x server's: [server/CHANGELOG.md](https://github.com/nda111/tabcat/blob/dfac348/server/CHANGELOG.md)). The full
 notes, with how to install and update, are on [GitHub Releases](https://github.com/nda111/tabcat/releases).
 
-## 2.1.0 (not yet released)
+## 2.1.0 (2026-12-17)
 
-Built on corecat 1.6 (not yet released: corecat from the folder beside it while it's made).
+Built on corecat 1.6.0.
+
+**Changes that never reached your server**
+
+- Fixed: with a server, some changes stayed in the browser they were made in, though tabcat said "synced". Above all, tabs saved from the
+  extension while the dashboard was closed, and anything changed before the dashboard had reached the hub. Now every change is kept until
+  the server has it, offline, after a reload and with the dashboard closed too, and "synced" is said only then.
+- What was left behind before is found, once in each browser, and shown in a list: you pick what to send, and nothing is sent by itself.
+  Where your server can no longer tell them from links you deleted in another browser, it says so and picks none. What you don't send
+  stays in that browser, and the list is in Settings > Data.
+- With such things in a browser, tabcat asks before it disconnects or switches account, and can export them to a file first.
 
 **The dashboard**
 
-- The sidebar is the one every CSW Studio app has: tabcat's logo and name at its head, and the same rows, in the same words, at
-  its foot: Install the app, Help (tabcat's own), Mailbox, Account, Language, Settings and About. The language is picked there too.
-- Recently deleted is now the Trash, a row after your last workspace that says how many things are in it.
-- Connected to a server with dbcat, Settings can save an export (your data or your settings) to your files there, and import one
-  from there, beside downloading and uploading. A name that's taken becomes a new version of that file, or both are kept.
-- Drop groups, links, folders or open tabs on the + beside the categories: a new category is made with them in it, and opened. What you drag is
-  see-through, so what's behind it and where it would go are easy to see.
-- Switching to an account that's new to this browser, with the dashboard open, no longer shows the starter board for a moment.
-- Signed in, the first time the dashboard opens in a browser it shows your own board first, all of it at once, the shared workspaces too,
-  not the starter board until yours comes. If the server doesn't answer, it says so, and yours comes in once it does.
-- Switching account while the dashboard is open elsewhere keeps each account's shared workspaces in their place, and a change to one that
-  hadn't been sent yet is sent once, when its account is back.
-- On a phone or any other touch screen, Back closes what's open first, the latest first and one at a time (a menu, a dialog, the tour,
-  the search, the sidebar, a note being written, what's picked), and only then leaves the page.
-- On a phone, a dialog opening no longer brings up the keyboard.
-- Drawing a box to pick cards no longer makes the board flicker as the pointer moves in and out of them: only what the box covers changes
-  until you let go. Esc while drawing puts back what was picked before.
-- The first opening in a browser shows the board at once: it no longer waits 1.5 seconds for an extension from before 2.0. What such an
-  extension kept still comes in, late too: in place of the starter board, or beside it if you changed it meanwhile.
-- A board with thousands of links opens about three times as fast and takes far less memory: the links of cards far out of sight are left
-  out of the page until you scroll near them. (One card of several hundred links is no faster than before.)
-- In the window on your files in dbcat, you can rename files and folders, and put them in the trash, with Undo.
-- A file imported, or links saved from the extension, on the untouched starter board now count as yours: connecting to an account asks
-  what to do with them, rather than only showing the account's data.
+- The sidebar is the one every CSW Studio app has: the same rows, in the same words, at its foot (Install the app, Help, Mailbox,
+  Account, Language, Settings, About). The language is picked there too.
+- Recently deleted is now the Trash, a row after your last workspace that says how many things are in it. Each
+  thing there says how many days it's kept still; three or fewer stand out.
+- Drop groups, links, folders or open tabs on the + beside the categories: a new category is made with them in it. What you drag is
+  see-through, so you can see where it would go.
+- With dbcat on your server (hubcat 1.5), Settings can save an export to your files there, and import one from there.
+- Drawing a box to pick cards no longer makes the board flicker. Esc while drawing puts back what was picked before.
+
+**Opening and big boards**
+
+- The first opening in a browser no longer waits 1.5 seconds for an extension from before 2.0. What such an extension kept still comes in.
+- Signed in, that first opening shows your own board, all of it at once, not the starter board until yours comes. If the server doesn't
+  answer, it says so, and yours comes in once it does.
+- A board with thousands of links opens about three times as fast and takes far less memory. (One group of several hundred links is no
+  faster than before.)
+
+**Accounts and sharing**
+
+- Switching account while a dashboard is open keeps each account's shared workspaces in their place, and sends a change that was waiting
+  once, when its account is back.
+- With two dashboards open, a workspace newly shared with you shows in both, not only after a reload in one.
+- Tabs saved, or a file imported, on the untouched starter board now count as yours: connecting to an account asks what to do with them.
+
+**Safety**
+
+- A link whose address is a script (`javascript:` and the like) isn't opened. In a browser without the extension, one that someone had put
+  in a workspace shared with you could have run in your dashboard if you opened it.
+
+**On a phone or any touch screen**
+
+- Back closes what's open first, one thing at a time (a menu, a dialog, the search, the sidebar, a note), and only then leaves the page.
+- A dialog opening no longer brings up the keyboard.
+
+**The extension**
+
+- What you see in it is as it was. Since 2.0.0, the Chrome Web Store's version: it goes on working at your server's own site after
+  it updates.
 
 **The server plugin**
 
-- It asks for corecat's server 1.6 or later (`corecat-server>=1.6,<2`).
+- It asks for corecat's server 1.6 or later (`corecat-server>=1.6,<2`), which hubcat 1.5 has. The dashboard works with a server on hubcat
+  1.4 too, without what needs dbcat.
+
+**Good to know**
+
+- The list of what was left behind may not be complete: a changed name or a moved group isn't in it, nor what your server already has in a
+  copy from that browser. A browser that signed out before it opened 2.1 has nothing left to find.
+- If you still have 2.0 open somewhere, reload it.
+- The server plugin is updated with your server, by hubcat 1.5. That updates the server's database, and an older server can't open it
+  afterwards: hubcat's notes say how to keep a copy first.
 
 ## 2.0.5 (2026-12-14)
 

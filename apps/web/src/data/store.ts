@@ -13,8 +13,8 @@ const listeners = new Set<Listener>()
 export type TabInfo = { id: number; url: string; windowId: number; index: number; pinned: boolean; groupId: number; group?: { title: string; color: string } }
 /** What a change was. `by`: made here by the user (`user`, `outbox`, `import`: each an undo step), or not the user's own (`view`: a card
  *  folded; `remote`: the server's; `undo`, `redo`; `tidy`). `label`: what it was, for the undo history. `entry`: its undo step's id (the
- *  same in every dashboard). `peer`: made in another dashboard here first. `closed` / `reopened`: tabs that went with it */
-export type How = { by: string; label?: string; entry?: string; peer?: boolean; closed?: TabInfo[]; reopened?: TabInfo[] }
+ *  same in every dashboard). `peer`: made in another dashboard here first (`early`: that one kept it for the server itself: sync.ts). `closed` / `reopened`: tabs that went with it */
+export type How = { by: string; label?: string; entry?: string; peer?: boolean; early?: boolean; closed?: TabInfo[]; reopened?: TabInfo[] }
 
 export const current = () => doc!
 export function listen(fn: Listener) {

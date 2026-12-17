@@ -22,6 +22,8 @@ One store of values by key (`apps/web/src/data/idb.ts`). Every dashboard tab of 
 | `outbox:added` | `data/outbox.ts` | `{ <outbox item id>: [<node ids it added>] }`: for an undo of a save that's already on the board |
 | `sync:kept` | `data/sync.ts` (corecat's `createSync`) | `{ account, seq, copied, pending: [{ id, body }] }`: whose data this is (the account's `space`, or its id), the last server change applied, the seq of the last whole copy, and the changes not yet acknowledged by the server |
 | `sync:aside` | `data/sync.ts` | `[{ id, kind: 'browser' \| 'account', at, doc, server, who }]`: data kept aside at the first connect (this browser's, or the account's before it was replaced), shown in Settings until put in or deleted |
+| `sync:early` | `data/sync.ts` | `[{ id, account, parts: [{ share, body }] }]`: changes made while no dashboard talked to the server yet, till the one that does has handed them on (usually empty) |
+| `missed:<account>` | `data/missed.ts` | `{ scopes, items: [{ id, scope, sure, node, trail, after, here, later }], letGo }`: what never reached the server (before 2.1), for that account alone: `scopes` looked through, `here` on the board still or gone from it, `later` said no to |
 
 (`sync:kept` and `sync:aside` are written by code that was being finished while this page was written: check them
 against `data/sync.ts`.)

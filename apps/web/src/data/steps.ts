@@ -22,7 +22,8 @@ export type Body = { v: 1; ops: Step[] }
 
 // each browser's own, never kept in step: whether a card (or folder) is open or shut here
 export const LOCAL = ['collapsed']
-const own = (n: Node) => Object.fromEntries(Object.entries(n).filter(([k]) => !(KIDS as readonly string[]).includes(k) && k !== 'id' && !LOCAL.includes(k)))
+/** A node's own fields, as a step has them */
+export const own = (n: Node) => Object.fromEntries(Object.entries(n).filter(([k]) => !(KIDS as readonly string[]).includes(k) && k !== 'id' && !LOCAL.includes(k)))
 export const same = (a: unknown, b: unknown) => a === b || JSON.stringify(a) === JSON.stringify(b)
 
 type Flat = Map<string, { node: Node; parent: string | null; prev: string | null; index: number }>

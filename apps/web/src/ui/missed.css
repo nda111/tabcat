@@ -1,0 +1,13 @@
+/* What never reached the server (Missed.tsx): its rows are the Trash's (dialogs.css), each a label with its checkbox */
+.missed-title { line-height: 1.35; word-break: keep-all; overflow-wrap: anywhere; }
+.missed-why { margin: 0; font-size: calc(13px * var(--fs, 1)); line-height: 1.55; color: var(--muted-foreground); word-break: keep-all; }
+.missed-unsure { margin: 0; padding: 8px 10px; border-radius: 8px; background: var(--accent); font-size: calc(13px * var(--fs, 1)); line-height: 1.5; word-break: keep-all; }
+.missed-part { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.missed-part h3 { margin: 8px 0 0; font-size: calc(14px * var(--fs, 1)); font-weight: 600; overflow-wrap: anywhere; }
+.missed-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.missed-row label, .missed-all { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 6px 8px; border-radius: 8px; cursor: pointer; }
+.missed-row label:has([disabled]) { cursor: default; }
+.missed-all { min-height: 34px; font-size: calc(13px * var(--fs, 1)); }
+.missed-n { margin-left: auto; color: var(--muted-foreground); }
+.missed-goes { white-space: normal; word-break: keep-all; }
+@media (hover: hover) { :root:not([data-touch]) :is(.missed-row label, .missed-all):hover { background: var(--accent); } }

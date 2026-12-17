@@ -10,6 +10,7 @@ import { confirmDialog } from './Confirm'
 import { currentLang, words } from '../i18n'
 import { useLang } from './lang'
 import { FirstConnectHost, KeptData } from './FirstConnect'
+import { anyMissed, askBeforeLeaving } from './Missed'
 import { openPanel, type PanelProps } from './panels'
 import './account.css'
 
@@ -21,7 +22,9 @@ const w = words({
 
 // (switching account goes to the server's page and back: the page come back to waits for the data, as after connecting; the hub
 // couldn't switch, not)
-const switching = () => { sessionStorage.setItem(CONNECTING, '1'); return () => sessionStorage.removeItem(CONNECTING) }
+const switching = async () => { if (!(await askBeforeLeaving('switch'))) return false; sessionStorage.setItem(CONNECTING, '1'); return () => sessionStorage.removeItem(CONNECTING) }
+// (with something here that never got to the server, that's asked about instead: Missed.tsx)
+const sure = (o: { title: string; text?: string; ok: string; danger?: boolean }) => anyMissed() ? askBeforeLeaving('disconnect') : confirmDialog({ title: o.title, text: o.text, ok: o.ok, danger: o.danger })
 
 export function AccountDialog({ open, onClose }: PanelProps) {
   useLang()
@@ -29,7 +32,7 @@ export function AccountDialog({ open, onClose }: PanelProps) {
     <CorecatDialog open={open} onClose={onClose} conn={useConn()} lang={currentLang()} app="tabcat" intro={w('intro')}
       logo={<span className="logo account-logo" role="img" aria-label="tabcat" />} photo={photo} onConnect={connect}
       hubName={hubName()} manageUrl={manageUrl()} onAskAgain={askAgain} onSwitch={switching} sync
-      confirm={(o) => confirmDialog({ title: o.title, text: o.text, ok: o.ok, danger: o.danger })}>
+      confirm={sure}>
       <KeptData />
     </CorecatDialog>
     <FirstConnectHost />

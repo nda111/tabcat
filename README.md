@@ -33,8 +33,8 @@ one click, and puts the ones you aren't using to sleep so your browser stays qui
 your data stays in your browser (or, connected to your own CSW Studio server, the same in all your browsers).
 
 It's one of the CSW Studio family: [pdfcat](https://github.com/nda111/pdfcat) reads and edits PDFs,
-[bibcat](https://github.com/nda111/bibcat) keeps your papers, and [hubcat](https://hubcat.ghyeok.com) is the server
-they share.
+[bibcat](https://github.com/nda111/bibcat) keeps your papers, [dbcat](https://github.com/nda111/dbcat) keeps your files, and
+[hubcat](https://hubcat.ghyeok.com) is the server they share.
 
 ## Getting started
 
@@ -87,8 +87,8 @@ keeps the group's name and colour.
 consonants too).
 
 **Change your mind.** <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes adding, editing, deleting, moving and saving, and closing
-tabs, in every dashboard open in the browser; closed tabs come back where they were. What you delete stays in
-**Recently deleted** for 30 days.
+tabs, in every dashboard open in the browser; closed tabs come back where they were. What you delete stays in the
+**Trash** for 30 days, and each thing there says how many are left.
 
 **Make it yours.** Light and dark themes, text size, the number of columns, English and 한국어.
 
@@ -120,9 +120,15 @@ tabcat.ghyeok.com (or at your server's own site, below); your server only holds 
 - **Shared workspaces.** Share a workspace with other accounts on your server (**Share…** in its menu) as managers,
   editors or viewers. They accept in their **Mailbox** in the sidebar, and from then on the workspace changes for all of
   you at once. The people button in the board's heading shows who's in it; leave one shared with you from its menu.
+  A link whose address is a script (`javascript:` and the like) isn't opened, whoever put it there.
+- **Your files in dbcat.** With dbcat on the server, Settings can save an export to your files there, and import one from
+  there.
 - **Connecting a browser that has data of its own** to an account that has some too: you choose whether to import it as
   a new workspace, keep it aside, merge the two, or replace the account's. Anything a choice could lose is kept aside in
   Settings, and the choice can be undone.
+- **Left behind before 2.1.** Earlier versions could miss sending some changes (tabs saved with the dashboard closed,
+  mostly). 2.1 finds them, once in each browser, and you pick what to send; the list is in **Settings** too. Open each of
+  your browsers once before you disconnect it.
 
 Coming from tabcat server 1.x: its accounts and data move into hubcat server with
 `hubcat-server migrate --from tabcat ~/.tabcat` (try `--dry-run` first).

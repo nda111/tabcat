@@ -1,6 +1,6 @@
 {
   "name": "@tabcat/extension",
-  "version": "2.1.0-dev.9",
+  "version": "2.1.0",
   "license": "AGPL-3.0-only",
   "private": true,
   "type": "module",
@@ -13,8 +13,8 @@
     "build:hand": "wxt build --mode hand"
   },
   "dependencies": {
-    "@corecat/extension": "file:../../../corecat/extension",
-    "@corecat/ui": "file:../../../corecat/ui",
+    "@corecat/extension": "https://github.com/nda111/corecat/releases/download/v1.6.0/corecat-extension-1.6.0.tgz",
+    "@corecat/ui": "https://github.com/nda111/corecat/releases/download/v1.6.0/corecat-ui-1.6.0.tgz",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "lucide-react": "^1.88.0",

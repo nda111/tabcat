@@ -36,7 +36,7 @@ def _web():
 
 # (picks: an export saved in the person's files, an import picked from them (corecat's one drive); tabcat keeps no files of its own)
 # (caps: 'open' (these tabs, on a browser of the account's) is answered by the extension, on the bus: the server only passes it on)
-app = App(name='tabcat', version=_version(), caps=['open'], volatile=['device_tabs'], sync=True, picks=True, corecat='>=1.6.0.dev0,<2', repo='nda111/tabcat', web=_web())
+app = App(name='tabcat', version=_version(), caps=['open'], volatile=['device_tabs'], sync=True, picks=True, corecat='>=1.6,<2', repo='nda111/tabcat', web=_web())
 
 app.schema('''
 create table if not exists device_tabs (  -- each of an account's browsers: its windows and tabs open, as it last said

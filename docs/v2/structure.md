@@ -82,7 +82,8 @@ tabcat/
 | `history.ts` | Undo and redo: each change by `user`, `outbox` or `import` is an entry with its steps back and forward (`diff(after, before)`), up to 100. Tabs closed with a change are reopened on undo (`reopen`) and closed again on redo. Every dashboard here shares the history: an entry's id travels with the change |
 | `actions.ts` | What the user does to the board, as `store.change` calls (one undo step each) |
 | `moves.ts` | Moves made by dragging: links and folders into groups, groups into columns, merging groups, to another category or workspace |
-| `trash.ts` | Recently deleted (`doc.trash`, synced like the rest): put back, delete for good, tidy after 30 days |
+| `trash.ts` | The Trash (`doc.trash`, synced like the rest): put back, delete for good, tidy after 30 days; how many days each has left (`daysLeft`) |
+| `missed.ts` | What's in this browser and never reached the server (missed before 2.1): found once for each account before its engine starts, kept for that account (`missed:<account>` in IndexedDB), sent as the person picks (`ui/Missed.tsx`) |
 | `tabs.ts` | The browser's open tabs (the extension's `getTabs`, again on each `tabs` event), and what's done to them that touches the doc or the history: saving tabs, closing tabs, windows and duplicates (undoable) |
 | `tabgroups.ts` | Groups and folders whose look changed (name, symbol, colour) or that were deleted: the extension is told (`tabGroupLooks`) so the tab groups it opened follow |
 | `outbox.ts` | What was saved from the popup, the menu or a shortcut: taken from the extension (`outbox`), put on the board as one change (`by: 'outbox'`), then confirmed (`taken`). An `undo` item takes out what its save added (`outbox:added` remembers which) |
