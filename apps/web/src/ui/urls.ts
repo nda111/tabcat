@@ -13,10 +13,10 @@ export function dropUrls(e: DragEvent, cat: Category) {
   e.preventDefault()
   const link = () => makeLink({ url, name: siteName(url) || url })
   const at = e.target as HTMLElement
-  const into = at.closest<HTMLElement>('.folder')?.dataset.id ?? at.closest<HTMLElement>('.group')?.dataset.id
+  const into = at.closest<HTMLElement>('.folder')?.dataset.id ?? at.closest<HTMLElement>('.tc-group')?.dataset.id
   if (into) return void change((d) => insertNode(d, into, link()) || false, { by: 'user', label: 'add-link' })
   const col = at.closest<HTMLElement>('.col')
-  const last = col ? [...col.querySelectorAll<HTMLElement>(':scope > .group')].at(-1) : null
+  const last = col ? [...col.querySelectorAll<HTMLElement>(':scope > .tc-group')].at(-1) : null
   const g = last ? cat.groups.find((x) => x.id === last.dataset.id) : null
   void newGroupWith(cat.id, g ? columnOf(current(), cat, g) : +(col?.dataset.col ?? 0), { afterId: g?.id ?? null }, [], false, 'add-link', (d, id) => { insertNode(d, id, link()) })
 }

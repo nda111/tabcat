@@ -82,7 +82,7 @@ function Dashboard() {
         </Drawer>
       ) : (
         // (a computer: shut, a rail of its icons, as 1.x's; its tooltips then beside it)
-        <Rail open={ui.sidebar} width={220} flip={SIDEBAR_FLIP} id="ws-panel" className="side-panel still-able" label={t('workspaces')}><Shut>{side}</Shut></Rail>
+        <Rail open={ui.sidebar} width={240} flip={SIDEBAR_FLIP} id="ws-panel" className="side-panel still-able" label={t('workspaces')}><Shut>{side}</Shut></Rail>
       )}
       {!narrow && <TabsPanel />}
       {ws ? <Main doc={doc} ws={ws} narrow={narrow} onMenu={() => setDrawer(true)} /> : null}

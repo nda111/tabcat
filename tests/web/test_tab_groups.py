@@ -11,7 +11,7 @@ WS = [W('TG', [C('C', [
 GROUPS = """async () => { const out = []; for (const g of await chrome.tabGroups.query({})) { const tabs = await chrome.tabs.query({ groupId: g.id });
   out.push([g.title, g.color, tabs.map(t => (t.pendingUrl || t.url).split('?')[1]).join(',')]) } return out.sort() }"""
 RESET = """async () => { for (const t of await chrome.tabs.query({})) if ((t.pendingUrl || t.url || '').includes('/page?')) await chrome.tabs.remove(t.id) }"""
-OPEN_ALL = '.group[data-id="{}"] [aria-label="Open all"]'
+OPEN_ALL = '.tc-group[data-id="{}"] [aria-label="Open all"]'
 
 
 def drag(d, src, dst, where=0.5):
@@ -38,7 +38,7 @@ with sync_playwright() as p:
     check(until(lambda: d.locator('#windows .tab-row[data-tg="cyan"]').count() == 4), 'shown in the open tabs panel by its colour')
 
     def edit(gid, name=None, color=None):
-        d.click(f'.group[data-id="{gid}"] [aria-label="More"]')
+        d.click(f'.tc-group[data-id="{gid}"] [aria-label="More"]')
         d.get_by_role('menuitem', name='Edit…').click()
         if name is not None: d.fill('#editor input[name=name]', name)
         if color: d.click(f'#editor [data-color="{color}"]')
@@ -62,7 +62,7 @@ with sync_playwright() as p:
     # a link dragged onto the panel: opened there, where it's dropped
     here = int(d.locator('#windows .win').first.get_attribute('data-window'))
     first = d.evaluate("document.querySelector('#windows .win .tab-row').dataset.url")
-    drag(d, '.group[data-id="Reading"] .link-row:has-text("a2")', f'#windows .win:first-child .tab-row[data-url="{first}"]', 0.2)
+    drag(d, '.tc-group[data-id="Reading"] .link-row:has-text("a2")', f'#windows .win:first-child .tab-row[data-url="{first}"]', 0.2)
     check(until(lambda: sw.evaluate(f"chrome.tabs.query({{windowId: {here}}}).then(ts => ts.map(t => t.url || t.pendingUrl))").__contains__(page_url('a2'))), 'a link dragged onto the panel: opened in that window')
     order = sw.evaluate(f"chrome.tabs.query({{windowId: {here}}}).then(ts => ts.map(t => t.url || t.pendingUrl))")
     check(order.index(page_url('a2')) == order.index(first) - 1, f'before the tab it was dropped on ({order})')
@@ -73,7 +73,7 @@ with sync_playwright() as p:
     check(g == [['Letter', 'grey', 'c1']], f'a letter symbol: left out of the title; no colour: grey {g}')
 
     # deleted: its tab group left as it is
-    d.click('.group[data-id="Letter"] [aria-label="More"]'); d.get_by_role('menuitem', name='Delete').click()
+    d.click('.tc-group[data-id="Letter"] [aria-label="More"]'); d.get_by_role('menuitem', name='Move to trash').click()
     time.sleep(1)
     check(sw.evaluate(GROUPS) == [['Letter', 'grey', 'c1']], f'the group deleted: its tab group left {sw.evaluate(GROUPS)}')
 

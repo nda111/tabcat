@@ -100,8 +100,8 @@ with sync_playwright() as p:
     d.locator('.search-hit[data-id="Gizmo"]').click()
     check(until(lambda: d.inner_text('#ws-head h1') == 'Research'), 'revealed: its workspace opens')
     check(until(lambda: d.locator('.cat-tab.active').inner_text().startswith('Projects')), 'and its category')
-    check(until(lambda: d.locator('.group[data-id="Gizmo"]').is_visible()), 'the card shown')
-    check(until(lambda: d.locator('.group[data-id="Gizmo"].corecat-flash').count() == 1, wait=2), 'and flashed')
+    check(until(lambda: d.locator('.tc-group[data-id="Gizmo"]').is_visible()), 'the card shown')
+    check(until(lambda: d.locator('.tc-group[data-id="Gizmo"].corecat-flash').count() == 1, wait=2), 'and flashed')
     # a folder inside a folded group: unfolded to show it
     d.click('.search-field')
     field.fill('sub')

@@ -112,7 +112,7 @@ export function reveal(n: Node, anc: Node[]) {
   if (n.type !== 'group' && n.type !== 'folder') return
   const folded = anc.filter((a): a is Group | Folder => (a.type === 'group' || a.type === 'folder') && a.collapsed).map((a) => a.id)
   if (folded.length) void change((d) => { for (const id of folded) { const r = locate(d, id); if (r) (r.node as Group | Folder).collapsed = false } }, { by: 'view' })
-  const sel = n.type === 'group' ? `.group[data-id="${CSS.escape(n.id)}"]` : `.item[data-id="${CSS.escape(n.id)}"]`
+  const sel = n.type === 'group' ? `.tc-group[data-id="${CSS.escape(n.id)}"]` : `.item[data-id="${CSS.escape(n.id)}"]`
   const card = n.type === 'folder' && anc.find((a) => a.type === 'group')?.id
   let tries = 0
   const look = () => {

@@ -42,7 +42,7 @@ const listen = (f: () => void) => { heard.add(f); return () => void heard.delete
 // what the note looked like just before the swap, for the one drawn in its place to grow from
 type Morph = { id: string; edit: boolean; height: number; ghost: HTMLElement | null; at: number }
 let morph: Morph | null = null
-const noteOf = (id: string) => document.querySelector<HTMLElement>(`.group[data-id="${CSS.escape(id)}"] .group-body > :is(.note, .note-edit)`)
+const noteOf = (id: string) => document.querySelector<HTMLElement>(`.tc-group[data-id="${CSS.escape(id)}"] .group-body > :is(.note, .note-edit)`)
 
 /** A copy of the note / editor to fade out over its replacement (text only: no background or border) */
 function ghostOf(el: HTMLElement | null) {

@@ -14,7 +14,7 @@ with sync_playwright() as p:
     added = until(lambda: (lambda ws: ws[1:] if len(ws) == 4 else None)(doc(d)['workspaces']))
     check(added and shape(added) == [['Work', 3, 11], ['Study', 1, 3], ['Lisbon trip', 1, 5]], f'three sample workspaces {added and shape(added)}')
     check(doc(d)['workspaces'][:1] == before, 'what was there stays')
-    check(until(lambda: d.inner_text('#ws-head h1') == 'Work') and d.locator('#board .group').count() == 9, 'the first one is shown (Help made way)')
+    check(until(lambda: d.inner_text('#ws-head h1') == 'Work') and d.locator('#board .tc-group').count() == 9, 'the first one is shown (Help made way)')
     check(until(lambda: d.locator('#help').count() == 0), 'Help closed')
     check(until(lambda: d.locator('[data-sonner-toast]:has-text("Sample workspaces added")').count() == 1), 'a toast says so, with Undo')
     link = added[0]['categories'][0]['groups'][0]['items'][0]

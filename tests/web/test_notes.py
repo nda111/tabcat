@@ -15,7 +15,7 @@ WS = [W('Home', [C('General', [
     G('B', [L('b2')], 1, note='short **note**'), G('E', [], 1),
     G('Long', [L('l1')], 2, note=LONG)])])]
 
-Gs = lambda g: f'.group[data-id="{g}"]'
+Gs = lambda g: f'.tc-group[data-id="{g}"]'
 EDIT = lambda g: f'{Gs(g)} textarea.note-edit'
 
 TASKS = """(sel) => [...document.querySelectorAll(sel + ' .note li.task')].map((li) => {
@@ -105,7 +105,7 @@ with sync_playwright() as p:
     # ---------- written in place ----------
     b = Gs('B') + ' .note'
     h0 = d.evaluate(f"document.querySelector('{b}').getBoundingClientRect().height")
-    seen = watch(d, f"{Gs('B')} .group-body > :is(.note, .note-edit)", '.group[data-id="E"], .group[data-id="E"] *', lambda: d.click(b + ' strong'))
+    seen = watch(d, f"{Gs('B')} .group-body > :is(.note, .note-edit)", '.tc-group[data-id="E"], .tc-group[data-id="E"] *', lambda: d.click(b + ' strong'))
     check(d.evaluate(f"document.activeElement === document.querySelector('{EDIT('B')}')"), 'a click on the note writes it')
     check(d.evaluate(f"(() => {{ const t = document.querySelector('{EDIT('B')}'); return t.selectionStart === t.value.length && t.value === 'short **note**' }})()"), 'its text, the caret at the end')
     check(on_way([h0] + seen['hs']) and max(seen['moved']) < 1, f"the editor grows from the note's height, the card below just following ({[round(h) for h in seen['hs'][:10]]}, moved {max(seen['moved']):.1f})")
@@ -114,7 +114,7 @@ with sync_playwright() as p:
     check(d.get_attribute(EDIT('B'), 'placeholder') == 'Markdown note…  (Ctrl+Enter to save)', 'its placeholder')
     d.keyboard.type(' and more')
     h1 = d.evaluate(f"document.querySelector('{EDIT('B')}').getBoundingClientRect().height")
-    seen = watch(d, f"{Gs('B')} .group-body > :is(.note, .note-edit)", '.group[data-id="E"], .group[data-id="E"] *', lambda: d.keyboard.press('Control+Enter'))
+    seen = watch(d, f"{Gs('B')} .group-body > :is(.note, .note-edit)", '.tc-group[data-id="E"], .tc-group[data-id="E"] *', lambda: d.keyboard.press('Control+Enter'))
     check(until(lambda: note('B') == 'short **note** and more'), 'Ctrl+Enter keeps it')
     check(on_way([h1] + seen['hs']) and max(seen['moved']) < 1, f"the note shrinks from the editor's height, the card below just following ({[round(h) for h in seen['hs'][:10]]})")
     check(d.locator(b + ' strong').count() == 1 and d.locator(EDIT('B')).count() == 0, 'shown as markdown again')
@@ -146,7 +146,7 @@ with sync_playwright() as p:
 
     # ---------- emptied: it closes up ----------
     d.fill(EDIT('B'), '')
-    seen = watch(d, f"{Gs('B')} .group-body > :is(.note-edit, .note-spacer)", '.group[data-id="E"], .group[data-id="E"] *', lambda: d.keyboard.press('Control+Enter'))
+    seen = watch(d, f"{Gs('B')} .group-body > :is(.note-edit, .note-spacer)", '.tc-group[data-id="E"], .tc-group[data-id="E"] *', lambda: d.keyboard.press('Control+Enter'))
     check(until(lambda: note('B') == ''), 'emptied, kept')
     check(on_way(seen['hs']) and max(seen['moved']) < 1, f"it closes up, the card below just following ({[round(h) for h in seen['hs'][:10]]})")
     settle(d)

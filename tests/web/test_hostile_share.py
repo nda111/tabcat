@@ -61,7 +61,7 @@ try:
         check(hit() == 0 and not dialogs, f'nothing ran as they were drawn ({hit()})')
         # moved over, focused, pressed
         for a in d.locator('#board .note a').all(): a.hover(); a.evaluate('(e) => e.focus()')
-        for e in d.locator('#board .group[data-id="links"] .link-row').all(): e.hover(); d.wait_for_timeout(500)
+        for e in d.locator('#board .tc-group[data-id="links"] .link-row').all(): e.hover(); d.wait_for_timeout(500)
         check(hit() == 0 and d.evaluate(LOOK) == [], 'nor hovered over, their tooltips shown')
         # the links, opened: click, middle button, all at once
         seen = []; ctx.on('page', lambda x: seen.append(x))
@@ -74,7 +74,7 @@ try:
         pages = [x.url for x in ctx.pages]
         check(hit() == 0 and d.url.startswith(URL) and not any(u.startswith(('data:', 'javascript:')) for u in pages), f'addresses that aren\'t the web\'s, opened: nothing runs, the dashboard stays ({hit()}, {pages[:6]})')
         check(d.evaluate('window.asked.length') == 1 and until(lambda: d.get_by_text('Not opened:').count() >= 1, 3), f"none of them asked of the browser, and said so ({d.evaluate('window.asked')})")
-        d.locator('#board .group[data-id="links"] [aria-label="Open all"]').click(); d.wait_for_timeout(800)
+        d.locator('#board .tc-group[data-id="links"] [aria-label="Open all"]').click(); d.wait_for_timeout(800)
         check(hit() == 0 and d.evaluate('window.asked').__len__() == 2 and len(seen) == 2, f"Open all: the one page among them, no more ({d.evaluate('window.asked')})")
         check(not d.evaluate("[...document.querySelectorAll('#board a.link-row')].some((a) => /^(javascript|data|vbscript):/.test(a.protocol))"), 'nor in the rows\' own addresses')
         for i in ('j1', 'j4'): d.locator(f'#board .item[data-id="{i}"] .link-row').focus(); d.keyboard.press('Enter'); d.wait_for_timeout(200)
@@ -83,12 +83,12 @@ try:
         for x in seen: x.close()
         # the menu's Open all, the search, the Trash, the share dialog: names are text in each
         d.bring_to_front(); d.keyboard.press('Escape'); d.wait_for_timeout(300)
-        d.locator('#board .group[data-id="links"] .group-head').click(button='right'); d.wait_for_timeout(400); d.keyboard.press('Escape'); d.wait_for_timeout(300)
+        d.locator('#board .tc-group[data-id="links"] .group-head').click(button='right'); d.wait_for_timeout(400); d.keyboard.press('Escape'); d.wait_for_timeout(300)
         d.keyboard.press('Control+f'); d.wait_for_timeout(400); d.keyboard.type('img'); d.wait_for_timeout(800)
         check(hit() == 0 and d.evaluate(LOOK) == [], 'nor in the menu and the search'); d.keyboard.press('Escape'); d.keyboard.press('Escape'); d.wait_for_timeout(400)
         d.click('#btn-mail'); d.wait_for_timeout(800); check(hit() == 0, 'nor in the Mailbox, where the workspace is named'); d.keyboard.press('Escape'); d.wait_for_timeout(400)
         # a note written anew, and drawn again
-        d.locator('#board .group[data-id="n0"] .note').click(position={'x': 5, 'y': 5}); d.wait_for_timeout(400); d.keyboard.press('End'); d.keyboard.type(' more'); d.keyboard.press('Control+Enter'); d.wait_for_timeout(900)
+        d.locator('#board .tc-group[data-id="n0"] .note').click(position={'x': 5, 'y': 5}); d.wait_for_timeout(400); d.keyboard.press('End'); d.keyboard.type(' more'); d.keyboard.press('Control+Enter'); d.wait_for_timeout(900)
         check(hit() == 0 and d.evaluate(LOOK) == [], 'nor written and drawn again')
         d.screenshot(path=str(SHOTS / 'hostile-share.png'))
         check(not d.errors, f'no page errors ({d.errors})')
@@ -100,7 +100,7 @@ try:
         d = dashboard(ctx, sw, [W('Home', [C('General', [G('Inbox', [])])])])
         sw.evaluate("(u) => chrome.storage.local.set({ 'tabcat:outbox': [{ id: 'o1', at: 1, kind: 'save', to: 'Inbox', tabs: [{ url: u, title: 'saved', icon: '' }] }] })", BM)
         until(lambda: BM in json.dumps(doc(d)), 5)
-        d.evaluate("""(u) => { const dt = new DataTransfer(); dt.setData('text/uri-list', u); const to = document.querySelector('.group[data-id="Inbox"] .group-body, .group[data-id="Inbox"]'); const b = to.getBoundingClientRect()
+        d.evaluate("""(u) => { const dt = new DataTransfer(); dt.setData('text/uri-list', u); const to = document.querySelector('.tc-group[data-id="Inbox"] .group-body, .tc-group[data-id="Inbox"]'); const b = to.getBoundingClientRect()
           for (const t of ['dragenter', 'dragover', 'drop']) to.dispatchEvent(new DragEvent(t, { bubbles: true, cancelable: true, dataTransfer: dt, clientX: b.x + 20, clientY: b.y + 10 })) }""", BM + ';2')
         f = tempfile.mktemp(suffix='.json'); open(f, 'w').write(json.dumps({'app': 'tabcat', 'kind': 'data', 'version': 1, 'workspaces': [W('Imp', [C('Ic', [G('Ig', [L('i1', BM + ';3', 'imported')])])])]}))
         d.click('#side-settings'); d.wait_for_timeout(500); d.set_input_files('#import-file', f); d.wait_for_timeout(900); d.locator('[data-slot=dialog-content]').last.get_by_role('button', name='Import').last.click(); d.wait_for_timeout(1200)
@@ -117,7 +117,7 @@ try:
             if how == 'the installed app': check(d.evaluate("matchMedia('(display-mode: standalone)').matches"), '(as the installed app: it believes so)')
             if how == 'a phone': d.set_viewport_size({'width': 390, 'height': 844}); d.wait_for_timeout(600)
             if how == 'a computer':  # (one written by hand, in the editor)
-                d.locator('.group[data-id="Inbox"] [aria-label="Add a link"]').click(); d.wait_for_timeout(500); d.fill('#editor input[name=url]', BM + ';4'); d.wait_for_timeout(200)
+                d.locator('.tc-group[data-id="Inbox"] [aria-label="Add a link"]').click(); d.wait_for_timeout(500); d.fill('#editor input[name=url]', BM + ';4'); d.wait_for_timeout(200)
                 d.locator('#editor').get_by_role('button', name='Save', exact=True).click()
                 check(until(lambda: json.dumps(BM + ';4') in json.dumps(doc(d)), 5) and until(lambda: d.locator('#editor').count() == 0, 5), '(one written in the editor: kept)'); d.wait_for_timeout(500)
             n = 0

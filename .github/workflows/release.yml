@@ -20,7 +20,7 @@ permissions:
   contents: write
 
 env:
-  CORECAT_REF: v1.6.0
+  CORECAT_REF: v1.7.0
 
 jobs:
   release:

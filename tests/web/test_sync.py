@@ -70,7 +70,7 @@ try:
         check(until(lambda: len(wsnames(B)) == 3, 10), f'a workspace added in one browser: in the other ({wsnames(B)})')
         check(time.time() - t0 < 6, f'at once, told on the bus ({time.time() - t0:.1f}s)')
         B.click('.ws-item:has-text("Spare")', button='right')
-        B.get_by_role('menuitem', name='Delete').click()
+        B.get_by_role('menuitem', name='Move to trash').click()
         if B.locator('#confirm-ok').count() or until(lambda: B.locator('#confirm-ok').is_visible(), 2):
             B.click('#confirm-ok')
         check(until(lambda: 'Spare' not in wsnames(A), 10), f'and back: a workspace deleted in the other ({wsnames(A)})')

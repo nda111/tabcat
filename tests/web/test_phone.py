@@ -8,7 +8,7 @@ serve(site='web')
 with sync_playwright() as p:
     ctx, sw, _ = launch(p, dashboard=False)
     d = dashboard(ctx, sw, WS, size=(390, 844))
-    order = d.locator('#board .group').evaluate_all('els => els.map(e => e.dataset.id)')
+    order = d.locator('#board .tc-group').evaluate_all('els => els.map(e => e.dataset.id)')
     check(order == ['A', 'Cc', 'B'], f'one column, in board order (column by column) ({order})')
     check(d.locator('#board .col').count() == 1, 'a single column')
     check(d.locator('#tabs-panel').count() == 0 and d.locator('#ws-panel').count() == 0 and d.locator('[data-drawer]').count() == 0, 'no open tabs panel, no sidebar beside the board')
@@ -29,7 +29,7 @@ with sync_playwright() as p:
     check(until(lambda: d.locator('#editor').is_visible(), 4), "a mouse's double click still edits")
     d.keyboard.press('Escape'); until(lambda: d.locator('#editor').count() == 0)
 
-    mb, card = d.locator('#topbar .panel-toggle').bounding_box(), d.locator('#board .group').first.bounding_box()
+    mb, card = d.locator('#topbar .panel-toggle').bounding_box(), d.locator('#board .tc-group').first.bounding_box()
     check(abs((mb['x'] + 9) - card['x']) <= 2, f"the menu button's icon in line with the cards ({mb['x']}, {card['x']})")
     d.click('#topbar .panel-toggle')
     check(until(lambda: d.locator('[data-drawer] #sidebar').is_visible()), 'the menu button brings the workspaces in')
@@ -45,7 +45,7 @@ with sync_playwright() as p:
     check(until(lambda: len(tabs(sw)) == before + 1), 'a tap on a link opens it')
     d.bring_to_front()
 
-    d.click('.group[data-id="A"] [aria-label="Add a link"]')
+    d.click('.tc-group[data-id="A"] [aria-label="Add a link"]')
     box = until(lambda: d.locator('#editor').bounding_box())
     check(box and box['x'] >= 0 and box['x'] + box['width'] <= 390, f'the editor fits the screen ({box})')
     d.click('#editor-cancel')

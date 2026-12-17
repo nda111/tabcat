@@ -242,7 +242,7 @@ export function Main({ doc, ws, narrow, onMenu }: { doc: Doc; ws: Workspace; nar
       {/* (another category or workspace: the cards there leave, then the new ones arrive, 1.x's switchBoard) */}
       <BoardSwitch of={`${ws.id}/${cat?.id ?? ''}`} className="board-box">
       <div id="board" ref={(el) => { board.current = el; box.props.ref(el) }} data-parent={cat?.id} className={cat && !cat.groups.length ? 'board empty-cat' : 'board'}
-        onPointerDown={(e) => { if (!(e.target as Element).closest('#board .group')) letGoOfField(e); box.props.onPointerDown(e) }}
+        onPointerDown={(e) => { if (!(e.target as Element).closest('#board .tc-group')) letGoOfField(e); box.props.onPointerDown(e) }}
         onDragOver={(e) => { if (cat && e.dataTransfer.types.includes('text/uri-list')) e.preventDefault() }}
         onDrop={(e) => { if (cat) dropUrls(e, cat) }}>
         <div className="board-content">

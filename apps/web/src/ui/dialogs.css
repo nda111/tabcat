@@ -109,6 +109,8 @@
 
 /* ---------- the tour: the page dimmed (the spot's shadow) but for the part a step is about; the spot and the card glide ---------- */
 #tour { position: fixed; inset: 0; z-index: 60; }
+/* The tour's offer (a toast, above everything) gives way to a window opened by hand over it, as What's new on a first visit */
+body:has([data-slot=dialog-overlay]) [data-sonner-toast].tour-offer { opacity: 0; pointer-events: none; }
 .tour-spot { position: fixed; border-radius: 12px; pointer-events: none; box-shadow: 0 0 0 200vmax rgb(0 0 0 / .5); }
 .tour-card {
   position: fixed; width: min(340px, calc(100vw - 32px)); padding: 18px 18px 14px; border: 1px solid var(--border); border-radius: 14px; overflow: hidden;

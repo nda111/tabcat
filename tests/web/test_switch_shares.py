@@ -40,8 +40,8 @@ def switch(e, username):
 def rename(d, gid, name):
     d.bring_to_front()  # (behind another tab it's drawn about once a second)
     d.click('#ws-list .ws-item:has-text("Team")')
-    d.wait_for_selector(f'.group[data-id="{gid}"]')
-    d.click(f'.group[data-id="{gid}"] .group-head', button='right'); d.get_by_role('menuitem', name='Edit…').click()
+    d.wait_for_selector(f'.tc-group[data-id="{gid}"]')
+    d.click(f'.tc-group[data-id="{gid}"] .group-head', button='right'); d.get_by_role('menuitem', name='Edit…').click()
     d.wait_for_selector('#editor'); d.fill('#editor input[name=name]', name); d.keyboard.press('Enter')
     until(lambda: d.locator('#editor').count() == 0)
 

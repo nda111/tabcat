@@ -13,8 +13,8 @@ SAMPLER = """() => new Promise((ok) => {
   const look = (e) => { if (!e) return null; const s = getComputedStyle(e), m = new DOMMatrix(s.transform); return { o: +s.opacity, k: m.a, y: m.f } }
   const f = () => {
     out.push({ t: performance.now() - t0,
-      copy: look(document.querySelector('.board[data-fading] .group')),
-      n1: look(document.querySelectorAll('#board .group')[0]), n2: look(document.querySelectorAll('#board .group')[1]),
+      copy: look(document.querySelector('.board[data-fading] .tc-group')),
+      n1: look(document.querySelectorAll('#board .tc-group')[0]), n2: look(document.querySelectorAll('#board .tc-group')[1]),
       tabGhost: look(document.querySelector('.cat-bar-box > .cat-tab-leaving')), tab: look(document.querySelector('#cat-bar .cat-tab')),
       headGhost: look(document.querySelector('.swap-leaving[data-fading]')), headGhostText: document.querySelector('.swap-leaving[data-fading]')?.textContent ?? null,
       head: look(document.querySelector('#ws-head h1')),
@@ -36,7 +36,7 @@ def watch(d, act, start=('copy', 'tabGhost', 'headGhost')):
 
 
 def edit(d, gid):
-    d.click(f'.group[data-id="{gid}"] .group-head', button='right'); d.get_by_role('menuitem', name='Edit…').click()
+    d.click(f'.tc-group[data-id="{gid}"] .group-head', button='right'); d.get_by_role('menuitem', name='Edit…').click()
     d.wait_for_selector('#editor'); d.wait_for_timeout(500)
 
 
@@ -86,11 +86,11 @@ with sync_playwright() as p:
           f"the old heading fades out where it was ({[(round(f['t']), round(f['headGhost']['o'], 2)) for f in heads[:8]]})")
     check(any(f['head'] and f['headGhost'] and .05 < f['head']['o'] < .95 for f in frames) and frames[-1]['head']['o'] == 1,
           f"as the new one fades in over it ({[(round(f['t']), round(f['head']['o'], 2)) for f in frames[:12]]})")
-    check(d.locator('[data-fading]').count() == 0 and d.locator('#board .group').count() == 2, 'nothing left over: the new board only')
+    check(d.locator('[data-fading]').count() == 0 and d.locator('#board .tc-group').count() == 2, 'nothing left over: the new board only')
 
     # ---- another category: the same for the cards; the tabs stay
     frames = watch(d, lambda: d.click('.cat-tab[data-id="S2"]'))
-    check(until(lambda: d.locator('#board .group[data-id="U"]').count() == 1), 'another category: it opens')
+    check(until(lambda: d.locator('#board .tc-group[data-id="U"]').count() == 1), 'another category: it opens')
     copies = [f for f in frames if f['copy']]
     check(copies and any(.05 < f['copy']['o'] < .95 and f['copy']['k'] < .995 for f in copies) and not any(f['tabGhost'] or f['headGhost'] for f in frames),
           'another category: its old cards leave as they do, the tabs and the heading as they are')
@@ -101,13 +101,13 @@ with sync_playwright() as p:
     # back, quickly twice: it ends on the last, nothing left over
     d.click('.ws-item[data-id="Home"]'); d.wait_for_timeout(60); d.click('.ws-item[data-id="Spare"]')
     d.wait_for_timeout(900)
-    check(d.inner_text('#ws-head h1') == 'Spare' and d.locator('[data-fading]').count() == 0 and d.locator('#board .group[data-id="U"]').count() == 1
-          and d.evaluate("[...document.querySelectorAll('#board .group')].every((e) => getComputedStyle(e).opacity === '1')"), 'switched twice quickly: the last, as it is')
+    check(d.inner_text('#ws-head h1') == 'Spare' and d.locator('[data-fading]').count() == 0 and d.locator('#board .tc-group[data-id="U"]').count() == 1
+          and d.evaluate("[...document.querySelectorAll('#board .tc-group')].every((e) => getComputedStyle(e).opacity === '1')"), 'switched twice quickly: the last, as it is')
 
     # ---- the editor closing (Esc), what was typed put back
     edit(d, 'U')
     d.fill('#editor input[name=name]', 'U typed')
-    check(until(lambda: d.inner_text('.group[data-id="U"] .group-head .name') == 'U typed'), 'the editor: what is typed shows on the card')
+    check(until(lambda: d.inner_text('.tc-group[data-id="U"] .group-head .name') == 'U typed'), 'the editor: what is typed shows on the card')
     frames = watch(d, lambda: d.keyboard.press('Escape'), start=())
     open_ = [f for f in frames if f['dlg']]
     check(open_ and any(.05 < f['dlg']['o'] < .95 and .95 <= f['dlg']['k'] < .995 for f in open_),
@@ -117,7 +117,7 @@ with sync_playwright() as p:
     check(gone is not None and 60 < gone < 220, f'in about 120ms (gone at {gone and round(gone)}ms)')
     veils = [f['veil']['o'] for f in frames if f['veil']]
     check(veils and any(.05 < o < .95 for o in veils) and frames[-1]['veil'] is None, f'the page behind lightens alongside ({[round(o, 2) for o in veils[:8]]})')
-    check(until(lambda: d.inner_text('.group[data-id="U"] .group-head .name') == 'U'), 'and what was typed is put back')
+    check(until(lambda: d.inner_text('.tc-group[data-id="U"] .group-head .name') == 'U'), 'and what was typed is put back')
     check(find(d, 'U')['name'] == 'U', 'the doc untouched')
 
     # saved: it goes the same way, kept
@@ -125,7 +125,7 @@ with sync_playwright() as p:
     d.fill('#editor input[name=name]', 'U kept')
     frames = watch(d, lambda: d.click('#editor button[type=submit]'), start=())
     check(any(f['dlg'] and .05 < f['dlg']['o'] < .95 for f in frames) and frames[-1]['dlg'] is None, 'saved: it goes the same way')
-    check(until(lambda: find(d, 'U')['name'] == 'U kept') and d.inner_text('.group[data-id="U"] .group-head .name') == 'U kept', 'and is kept')
+    check(until(lambda: find(d, 'U')['name'] == 'U kept') and d.inner_text('.tc-group[data-id="U"] .group-head .name') == 'U kept', 'and is kept')
 
     # opened again at once while closing: it stays open, its fields as they are now
     edit(d, 'U')

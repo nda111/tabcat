@@ -66,11 +66,11 @@ with sync_playwright() as p:
     check(8 < max(py) <= 110 and py[-1] == 0, f'past its top the wheel pulls the board, and it springs back ({max(py):.0f})')
     check(native_bars(d) == [], f'no browser scrollbar ({native_bars(d)})')
     # a box drawn on the board still picks cards (the board's box, not the board, holds the bar)
-    g0 = d.locator('#board .group[data-id="T0"]').bounding_box()
+    g0 = d.locator('#board .tc-group[data-id="T0"]').bounding_box()
     d.mouse.move(g0['x'] + g0['width'] + 40, g0['y'] - 6); d.mouse.down(); d.mouse.move(g0['x'] + 20, g0['y'] + 30, steps=6); d.mouse.up()
-    check(until(lambda: d.locator('#board .group[data-picked]').count() >= 1, 3), 'a box drawn on the board picks the cards it covers')
+    check(until(lambda: d.locator('#board .tc-group[data-picked]').count() >= 1, 3), 'a box drawn on the board picks the cards it covers')
     # (Esc: the focused list's picks go first, then the board's; with cards picked, their notes are still: 1.x's select mode)
-    until(lambda: d.keyboard.press('Escape') or not d.locator('#board .group[data-picked]').count(), 3)
+    until(lambda: d.keyboard.press('Escape') or not d.locator('#board .tc-group[data-picked]').count(), 3)
 
     # a note's wide code and math: sideways with give and a slim bar along their bottom; the wheel's up and down: the board's
     until(lambda: d.locator('.note-x > .math.display mjx-container').count() == 1, 15)
@@ -122,7 +122,7 @@ with sync_playwright() as p:
     # the editor: a short window, no browser bar; its note field grows (the dialog scrolls)
     d.evaluate("document.querySelector('#cat-bar .cat-tab[data-id=\"Tall\"]').click()"); d.wait_for_timeout(400)
     d.set_viewport_size({'width': 900, 'height': 360}); d.wait_for_timeout(300)
-    d.dblclick('#board .group[data-id="T0"] .group-head .name')
+    d.dblclick('#board .tc-group[data-id="T0"] .group-head .name')
     until(lambda: d.locator('#editor').is_visible())
     d.fill('#editor textarea[name=note]', '\n'.join(f'line {i}' for i in range(30))); d.wait_for_timeout(300)
     sc = "document.querySelector('#editor [data-scroller]')"

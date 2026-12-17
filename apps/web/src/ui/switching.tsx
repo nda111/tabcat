@@ -20,7 +20,7 @@ const GOING = 'cubic-bezier(.4, 0, 1, 1)'
 export const BOARD = { leave: 150, arrive: 340, stagger: 25 }
 /** 1.x's switchCats: the old tabs fade (ms), the new settle in (ms) after a moment (ms), each this much after the one before (up to the eighth) */
 export const CATS = { leave: 180, arrive: 320, delay: 60, stagger: 30 }
-const CARDS = '.group, .add-group, .empty'
+const CARDS = '.tc-group, .add-group, .empty'
 
 type Copy = { copy: HTMLElement; scrolled: [HTMLElement, number, number][] }
 /** The board, `of` what (workspace/category): another, its cards leave and the new ones arrive. Its box has to be placed itself ("relative"). */
@@ -62,7 +62,7 @@ export class BoardSwitch extends Component<{ of: string; className?: string; chi
     const wait = leaving.length ? BOARD.leave : 0
     const board = box.querySelector<HTMLElement>(':scope > .board')
     if (!board) return
-    const now = [...board.querySelectorAll<HTMLElement>(board.classList.contains('empty-cat') ? '.col:first-child .add-group, .empty' : '.group, .empty')]
+    const now = [...board.querySelectorAll<HTMLElement>(board.classList.contains('empty-cat') ? '.col:first-child .add-group, .empty' : '.tc-group, .empty')]
     now.forEach((e, i) => {
       e.animate([{ opacity: 0, transform: 'scale(.94)' }, { opacity: 1, transform: 'none' }],
         { duration: BOARD.arrive, easing: SPRING, delay: wait + Math.min(i, 10) * BOARD.stagger, fill: 'backwards' })

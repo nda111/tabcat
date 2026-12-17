@@ -71,13 +71,11 @@ with sync_playwright() as p:
     d = dashboard(ctx, sw, [W('Home', [C('General', [G('Inbox', [L('h1')])])])])
     d.wait_for_timeout(1800)
     check(d.locator('[data-sonner-toast]:has-text("Take a quick tour")').count() == 0, "on 1.x's data: not offered")
-    # a phone: the tour from Help, the steps there only
+    # a phone: no tour (the user, 2026-12-17): Help has no Take the tour there
     d.set_viewport_size({'width': 390, 'height': 844})
     d.wait_for_timeout(400)
     d.click('[aria-label=Menu]')
-    d.click('#btn-help'); d.click('#help-tour')
-    check(until(lambda: d.locator('#tour').is_visible()), 'on a phone too')
-    card = d.locator('.tour-card').bounding_box()
-    check(card['x'] >= 0 and card['x'] + card['width'] <= 390, f'the card fits {card}')
+    d.click('#btn-help'); until(lambda: d.locator('#help').is_visible())
+    check(d.locator('#help-tour').count() == 0 and d.locator('#help-sample').is_visible(), 'on a phone: Help has no tour (Add sample workspaces still there)')
     check(not d.errors, f'no page errors {d.errors}')
 done()

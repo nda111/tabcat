@@ -276,10 +276,13 @@ function Panel() {
     const where = T.saveTarget(current(), getUi())
     const then = (fn: () => void) => () => { clear(); fn() }
     return [
-      [{ label: many('saveToOne', 'saveToMany', n, { name: where.name }), icon: Save, shortcut: 'S', key: { key: 's' }, run: then(() => void T.saveTabs(tabs, where.id ?? '')) }],
+      // (07's order: saved or changed, then where it goes and what's picked, then closed)
       [
+        { label: many('saveToOne', 'saveToMany', n, { name: where.name }), icon: Save, shortcut: 'S', key: { key: 's' }, run: then(() => void T.saveTabs(tabs, where.id ?? '')) },
         ...(awake.length ? [{ label: many('suspendOne', 'suspendMany', awake.length), icon: Moon, shortcut: 'Z', key: { key: 'z' }, run: then(() => void T.suspend({ ids: awake.map((x) => x.id) })) }] : []),
         ...(asleep.length ? [{ label: many('wakeOne', 'wakeMany', asleep.length), icon: Sun, shortcut: 'U', key: { key: 'u' }, run: then(() => void T.wake(asleep.map((x) => x.id))) }] : []),
+      ],
+      [
         { label: w('moveWindow'), icon: AppWindow, shortcut: 'W', key: { key: 'w' }, run: then(() => T.toNewWindow(ids)) },
         ...(picked.size ? [{ label: w('clearSel'), icon: X, shortcut: 'X', key: { key: 'x' }, run: clear }] : []),
       ],

@@ -18,7 +18,7 @@ with sync_playwright() as p:
 
     def run(d, phone):
         tag = ' (phone)' if phone else ''
-        card = lambda gid, sel: d.locator(f'.group[data-id="{gid}"] > .group-head {sel}')
+        card = lambda gid, sel: d.locator(f'.tc-group[data-id="{gid}"] > .group-head {sel}')
         anims = lambda: d.evaluate('window.__anims')
         sprang = lambda: any('scale(.6)' in a['ks'] or 'scale(0.6)' in a['ks'] for a in anims())
         shrank = lambda: any('swap-leaving' in a['cls'] for a in anims())
@@ -35,7 +35,7 @@ with sync_playwright() as p:
 
         # ---- a group: name, symbol, colour, note; Esc puts it back
         before = doc(d)
-        edit('.group[data-id="Inbox"] .group-head')
+        edit('.tc-group[data-id="Inbox"] .group-head')
         typed('input[name=name]', 'Inbox live')
         check(until(lambda: card('Inbox', '.node-line .name').inner_text() == 'Inbox live'), f'a group: its name on the card as typed{tag}')
         check(find(d, 'Inbox')['name'] == 'Inbox', f'not in the doc{tag}')
@@ -48,20 +48,20 @@ with sync_playwright() as p:
         check(until(lambda: '🐶' in card('Inbox', '.node-sym').inner_text()), f'another symbol{tag}')
         check(until(shrank) and sprang(), f'the old one shrinks away as the new one springs in{tag}')
         d.click(f'{E} [data-color="blue"]')
-        check(until(lambda: d.locator('.group[data-id="Inbox"]').get_attribute('data-color') == 'blue'), f'its colour on the card{tag}')
+        check(until(lambda: d.locator('.tc-group[data-id="Inbox"]').get_attribute('data-color') == 'blue'), f'its colour on the card{tag}')
         typed('textarea[name=note]', 'live note')
-        check(until(lambda: 'live note' in d.locator('.group[data-id="Inbox"] .note').inner_text()), f'its note on the card{tag}')
+        check(until(lambda: 'live note' in d.locator('.tc-group[data-id="Inbox"] .note').inner_text()), f'its note on the card{tag}')
         check(doc(d) == before, f'the doc untouched while typing{tag}')
         d.evaluate(WATCH)
         d.keyboard.press('Escape'); gone()
         check(until(lambda: card('Inbox', '.node-line .name').inner_text() == 'Inbox' and card('Inbox', '.node-sym').count() == 0
-                    and d.locator('.group[data-id="Inbox"]').get_attribute('data-color') is None and d.locator('.group[data-id="Inbox"] .note').count() == 0),
+                    and d.locator('.tc-group[data-id="Inbox"]').get_attribute('data-color') is None and d.locator('.tc-group[data-id="Inbox"] .note').count() == 0),
               f'Esc: back as it was{tag}')
         check(shrank(), f'the symbol shrinks away going back{tag}')
         check(doc(d) == before, f'and the doc unchanged{tag}')
 
         # ---- saved: kept as one change, Ctrl+Z takes it back
-        edit('.group[data-id="Inbox"] .group-head')
+        edit('.tc-group[data-id="Inbox"] .group-head')
         typed('input[name=name]', 'Kept'); typed('input[name=symbol]', '📚')
         d.click(f'{E} button[type=submit]'); gone()
         g = until(lambda: (lambda g: g['name'] == 'Kept' and g)(find(d, 'Inbox')))
@@ -143,24 +143,24 @@ with sync_playwright() as p:
         sw.evaluate(f"chrome.windows.create({{url: '{URL}', type: 'popup', width: 1300, height: 800}})")
     e = info.value; e.errors = []; e.on('pageerror', lambda x: e.errors.append(str(x))); e.wait_for_selector('[data-ready]')
     d.bring_to_front()
-    d.click('.group[data-id="Reading"] .group-head', button='right'); d.get_by_role('menuitem', name='Edit…').click()
+    d.click('.tc-group[data-id="Reading"] .group-head', button='right'); d.get_by_role('menuitem', name='Edit…').click()
     d.fill(f'{E} input[name=name]', 'Draft name')
-    check(until(lambda: d.locator('.group[data-id="Reading"] .node-line .name').inner_text() == 'Draft name'), 'the draft shown here')
+    check(until(lambda: d.locator('.tc-group[data-id="Reading"] .node-line .name').inner_text() == 'Draft name'), 'the draft shown here')
     e.wait_for_timeout(500)
-    check(e.locator('.group[data-id="Reading"] .node-line .name').inner_text() == 'Reading', 'the other dashboard: not')
+    check(e.locator('.tc-group[data-id="Reading"] .node-line .name').inner_text() == 'Reading', 'the other dashboard: not')
     e.bring_to_front()
-    e.click('.group[data-id="Reading"] .group-head', button='right'); e.get_by_role('menuitem', name='Edit…').click()
+    e.click('.tc-group[data-id="Reading"] .group-head', button='right'); e.get_by_role('menuitem', name='Edit…').click()
     e.fill(f'{E} input[name=name]', 'Theirs'); e.click(f'{E} [data-color="green"]'); e.click(f'{E} button[type=submit]')
     until(lambda: e.locator(E).count() == 0)
     d.bring_to_front()
-    check(until(lambda: d.locator('.group[data-id="Reading"]').get_attribute('data-color') == 'green'), "saved elsewhere: its colour shows under the draft")
-    check(d.locator('.group[data-id="Reading"] .node-line .name').inner_text() == 'Draft name', 'the name typed here still shown')
+    check(until(lambda: d.locator('.tc-group[data-id="Reading"]').get_attribute('data-color') == 'green'), "saved elsewhere: its colour shows under the draft")
+    check(d.locator('.tc-group[data-id="Reading"] .node-line .name').inner_text() == 'Draft name', 'the name typed here still shown')
     check(until(lambda: d.locator(f'{E} [data-color="green"]').get_attribute('aria-checked') == 'true'), "the editor's colour (not edited here) follows")
     e.evaluate(WATCH)
     d.click(f'{E} button[type=submit]'); until(lambda: d.locator(E).count() == 0)
     r = until(lambda: (lambda g: g['name'] == 'Draft name' and g)(find(d, 'Reading')))
     check(r and r['color'] == 'green', f'saved over it: the name typed here, the colour saved there ({r and [r["name"], r["color"]]})')
-    check(until(lambda: e.locator('.group[data-id="Reading"] .node-line .name').inner_text() == 'Draft name'), 'and the other dashboard has it')
+    check(until(lambda: e.locator('.tc-group[data-id="Reading"] .node-line .name').inner_text() == 'Draft name'), 'and the other dashboard has it')
     fades = lambda: [a for a in e.evaluate('window.__anims') if 'swap-leaving' in a['cls'] and 'scale' not in a['ks']]
     check(until(lambda: len(fades()) >= 1), "there, the name changed elsewhere cross-fades: the old fading out where it was (1.x's relabel)")
     check(not d.errors and not e.errors, f'no page errors {d.errors} {e.errors}')

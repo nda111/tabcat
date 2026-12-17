@@ -11,7 +11,7 @@ items = lambda d, gid: [n['id'] for n in find(d, gid)['items']]
 
 def delete(d, sel):
     d.locator(sel).first.click(button='right')
-    d.get_by_role('menuitem', name='Delete').click()
+    d.get_by_role('menuitem', name='Move to trash').click()
     until(lambda: d.locator('[role=menu]').count() == 0)
 
 
@@ -29,7 +29,7 @@ with sync_playwright() as p:
     d.keyboard.press('Escape'); until(lambda: not d.locator('#trash').is_visible())
 
     delete(d, '.link-row:has-text("l1")')
-    delete(d, '.group[data-id="G2"] .group-head')
+    delete(d, '.tc-group[data-id="G2"] .group-head')
     check(until(lambda: d.inner_text('#btn-trash .count') == '2'), f"two in it: its count ({d.inner_text('#btn-trash .count')!r})")
     d.click('#btn-trash')
     check(until(lambda: names(d) == ['G2', 'l1']), f'listed, newest first {names(d)}')
@@ -52,7 +52,7 @@ with sync_playwright() as p:
 
     # a link whose group is gone: into the nearest ancestor still there (the category's first group)
     delete(d, '.link-row:has-text("f1")')
-    delete(d, '.group[data-id="G1"] .group-head')
+    delete(d, '.tc-group[data-id="G1"] .group-head')
     d.click('#btn-trash')
     until(lambda: names(d)[:2] == ['G1', 'f1'])
     rows.filter(has_text='f1').get_by_role('button', name='Restore').click()
@@ -68,7 +68,7 @@ with sync_playwright() as p:
     check(until(lambda: rows.count() == 1), 'one deleted for good')
     check(until(lambda: [e['node']['id'] for e in doc(d)['trash'] if e['node']['id'] in ('G1', 'l1')] == ['l1']), f"gone from the data {[e['node']['id'] for e in doc(d)['trash']]}")
     d.click('#trash-clear')
-    check(until(lambda: d.locator('#confirm').is_visible()) and 'deleted for good' in d.inner_text('#confirm'), 'Empty: asked first')
+    check(until(lambda: d.locator('#confirm').is_visible()) and 'deleted permanently' in d.inner_text('#confirm'), 'Empty: asked first')
     d.click('#confirm-ok')
     check(until(lambda: d.locator('#trash-none').is_visible() and rows.count() == 0), 'emptied')
     check(until(lambda: not d.locator('#trash-clear').is_visible()), 'Empty fades out')
@@ -86,11 +86,11 @@ with sync_playwright() as p:
         until(lambda: rows.count() >= 1); return left()
     delete(d, '.link-row:has-text("f1")')
     d.click('#btn-trash'); until(lambda: rows.count() == 1)
-    check(left() == [['30 days left', False, f'Deleted for good on {day(30)}', False, True]], f'just deleted: 30 days left, at the right end ({left()})')
+    check(left() == [['30 days left', False, f'Deleted permanently on {day(30)}', False, True]], f'just deleted: 30 days left, at the right end ({left()})')
     check('for 30 days' in d.inner_text('.trash-note'), 'the note stays')
     for n, h, text, soon in ((4, 0, '4 days left', False), (3, 0, '3 days left', True), (1, 1, '1 day left', True), (0, 0, 'Goes today', True)):
         back(n, h); got = again()
-        check(got and got[0][:3] == [text, soon, f'Deleted for good on {day(n)}'], f'goes {"in %d" % n if n else "today"}{" (just past midnight)" if h else ""}: {text}{", in the colour of a warning" if soon else ""} ({got})')
+        check(got and got[0][:3] == [text, soon, f'Deleted permanently on {day(n)}'], f'goes {"in %d" % n if n else "today"}{" (just past midnight)" if h else ""}: {text}{", in the colour of a warning" if soon else ""} ({got})')
     d.screenshot(path=str(SHOTS / 'trash-left.png'))
     d.set_viewport_size({'width': 390, 'height': 844}); back(3); got = again()
     check(got and got[0][0] == '3 days left' and got[0][3] and len(got) == 1, f'a phone: on the second line, once ({got})')

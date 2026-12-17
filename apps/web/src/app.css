@@ -46,18 +46,21 @@ body { overflow: hidden; }
 
 /* ---------- the side panel ---------- */
 .side-panel { position: relative; flex: none; background: var(--muted); border-right: 1px solid var(--border); min-height: 0; overflow: hidden; }
-#sidebar { width: 220px; display: flex; flex-direction: column; padding: 8px 8px 12px; height: 100%; }
-/* (on a computer, in its panel, which folds to a rail: as wide as the panel (220px with its border, 1.x's)) */
-#ws-panel { width: 220px; display: flex; flex-direction: column; }
+#sidebar { width: 240px; display: flex; flex-direction: column; padding: 0 0 12px; height: 100%; }
+/* (as every app's: the head the panel's full width at its top (the logo 12, 10 from its corner), what's below it 8px in) */
+#sidebar > :not(.brand) { margin-inline: 8px; }
+/* (on a computer, in its panel, which folds to a rail: as wide as the panel (240px with its border, as every app's)) */
+#ws-panel { width: 240px; display: flex; flex-direction: column; }
 #ws-panel > #sidebar { width: auto; flex: 1; min-height: 0; }
 /* (its words as 1.x's: 13px, its line height; a phone's drawer keeps corecat's larger ones) */
 #ws-panel #sidebar { font-size: calc(13px * var(--fs, 1)); line-height: 1.45; }
 .panel-toggle { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 7px; color: var(--muted-foreground); }
 @media (hover: hover) { :root:not([data-touch]) .panel-toggle:hover { background: var(--accent); color: var(--foreground); } }
 /* (the head is corecat's SideHead, every app's: tabcat's logo 28px and its name; the panel button at its end) */
-.brand { margin-bottom: 8px; }
+.brand { margin-bottom: 0; }
+.side-title { margin-top: 4px; }  /* (as the first section of every app's sidebar starts, 4px under the head) */
 .brand-logo { display: grid; place-items: center; flex: none; }
-.brand .panel-toggle { margin: 0 -8px 0 auto; }
+.brand .panel-toggle { margin: 0 -4px 0 auto; }  /* (its right edge the rows': 8px in) */
 /* folded to a rail: tabcat's logo opens it, the panel button (lying unseen over it) showing as the pointer comes, the logo fading (1.x's) */
 .rail-open { position: relative; border-radius: 6px; color: var(--muted-foreground); }
 .rail-shut { border-radius: 6px; cursor: pointer; }
@@ -102,8 +105,8 @@ body { overflow: hidden; }
 @keyframes tc-surface-in { from { opacity: 0; transform: scale(.88); } }
 
 /* the workspaces' rail: every icon where it is open (its centre 28px in), the rows square (1.x's) */
-/* (its width is <Rail>'s, 220px open and 56px shut; [data-rail] while it's laid out shut. The brand name has no [data-rail-label]: it shows at once opening, as 1.x's) */
-#ws-panel[data-rail] .brand { position: relative; padding-left: 6px; }  /* (the logo's middle 28px in, as the icons below) */
+/* (its width is <Rail>'s, 240px open and 56px shut; [data-rail] while it's laid out shut. The brand name has no [data-rail-label]: it shows at once opening, as 1.x's) */
+#ws-panel[data-rail] .brand { position: relative; padding-left: 14px; }  /* (the logo's middle 28px in, as the icons below) */
 #ws-panel[data-rail] #sidebar :is(.side-title, .ws-item .name, .ws-item .count, [data-rail-label], .ws-split .label, .side-dismiss) { display: none; }
 /* (the logo's button the panel button's size, the logo at its top as before; the panel button over it, unseen until the pointer comes) */
 #ws-panel .brand .panel-toggle { transition: background-color var(--motion-fast) ease, color var(--motion-fast) ease, opacity calc(var(--s) * .15) ease; }
@@ -165,24 +168,24 @@ body { overflow: hidden; }
 .empty { text-align: center; color: var(--muted-foreground); padding: 60px 20px; }
 
 /* ---------- a group's card ---------- */
-.group { --g-panel: var(--card); --g-panel-2: var(--muted); --g-hover: var(--accent); --g-border: var(--border);
+.tc-group { --g-panel: var(--card); --g-panel-2: var(--muted); --g-hover: var(--accent); --g-border: var(--border);
   background: var(--g-panel); border: 1px solid var(--g-border); border-radius: var(--radius); box-shadow: 0 1px 2px rgb(0 0 0 / .06), 0 2px 8px rgb(0 0 0 / .04); display: flex; flex-direction: column; min-width: 0;
   transition: background-color var(--motion-base) ease, border-color var(--motion-base) ease; } /* (another colour: the card fades to it, 1.x's growCard) */
 /* a coloured group: its tab group's colour mixed into the card (oklab keeps yellow from going muddy) */
-.group[data-color] { --g-panel: color-mix(in oklab, var(--g) 9%, var(--card)); --g-panel-2: color-mix(in oklab, var(--g) 14%, var(--card)); --g-hover: color-mix(in oklab, var(--g) 22%, var(--card)); --g-border: color-mix(in oklab, var(--g) 32%, var(--card)); }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .group[data-color] {
+.tc-group[data-color] { --g-panel: color-mix(in oklab, var(--g) 9%, var(--card)); --g-panel-2: color-mix(in oklab, var(--g) 14%, var(--card)); --g-hover: color-mix(in oklab, var(--g) 22%, var(--card)); --g-border: color-mix(in oklab, var(--g) 32%, var(--card)); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .tc-group[data-color] {
   --g-panel: color-mix(in oklab, var(--g-dark) 14%, var(--card)); --g-panel-2: color-mix(in oklab, var(--g-dark) 11%, var(--muted)); --g-hover: color-mix(in oklab, var(--g-dark) 22%, var(--card)); --g-border: color-mix(in oklab, var(--g-dark) 30%, var(--card)); } }
-:root[data-theme="dark"] .group[data-color] {
+:root[data-theme="dark"] .tc-group[data-color] {
   --g-panel: color-mix(in oklab, var(--g-dark) 14%, var(--card)); --g-panel-2: color-mix(in oklab, var(--g-dark) 11%, var(--muted)); --g-hover: color-mix(in oklab, var(--g-dark) 22%, var(--card)); --g-border: color-mix(in oklab, var(--g-dark) 30%, var(--card)); }
 .group-head { display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 10px; border-bottom: 1px solid var(--g-border); user-select: none; border-radius: calc(var(--radius) - 1px) calc(var(--radius) - 1px) 0 0; cursor: pointer;
   transition: background-color var(--motion-fast) ease, border-color var(--motion-base) ease; } /* (lit and unlit softly, as 1.x's) */
-.group:is(.collapsed, .empty-group) .group-head { border-bottom: 0; border-radius: calc(var(--radius) - 1px); }
-.group.empty-group .group-head { cursor: default; }
+.tc-group:is(.collapsed, .empty-group) .group-head { border-bottom: 0; border-radius: calc(var(--radius) - 1px); }
+.tc-group.empty-group .group-head { cursor: default; }
 /* (the head stays lit while the pointer is on one of its buttons; a button lit over it in the card's colour, a little deeper. Only with a
    mouse: on a touch screen nothing lights up from a tap) */
 @media (hover: hover) {
-  :root:not([data-touch]) .group > .group-head:hover:not(:has(.name:hover, .node-sym:hover)) { background: var(--g-hover); }
-  :root:not([data-touch]) .group .icon-btn:not(:disabled):hover { background: color-mix(in oklab, var(--g-hover), var(--foreground) 7%); }
+  :root:not([data-touch]) .tc-group > .group-head:hover:not(:has(.name:hover, .node-sym:hover)) { background: var(--g-hover); }
+  :root:not([data-touch]) .tc-group .icon-btn:not(:disabled):hover { background: color-mix(in oklab, var(--g-hover), var(--foreground) 7%); }
 }
 .node-sym { flex: none; display: grid; place-items: center; width: 39px; height: 39px; margin-block: -3px 0; font-size: 35px; line-height: 1; }
 .node-sym .sym-letter { font-size: 23px; width: 38.5px; height: 38.5px; border-radius: 9px; }
@@ -193,7 +196,7 @@ body { overflow: hidden; }
 .node-line .count { color: var(--muted-foreground); font-size: calc(11px * var(--fs, 1)); margin-right: auto; }
 .collapse-btn { align-self: center; color: var(--icon); margin-block: -2px; }
 .collapse-btn .ico { transition: transform var(--motion-fast) ease; }
-.group.collapsed .collapse-btn .ico { transform: rotate(-90deg); }
+.tc-group.collapsed .collapse-btn .ico { transform: rotate(-90deg); }
 .node-tools { display: flex; align-items: center; gap: 2px; margin-left: -6px; margin-top: -4px; }
 .node-tools .icon-btn { color: var(--icon); }
 @media (hover: hover) { :root:not([data-touch]) .node-tools .icon-btn:not(:disabled):hover { color: var(--primary); } }
@@ -272,13 +275,13 @@ img.fav, .fav { width: 16px; height: 16px; flex: none; border-radius: 3px; }
 .moved-away { display: none !important; }
 /* (a category's cards, picked: 1.x's look instead, the card's own colour kept and a 2px ring in the accent a little outside it,
    fading in and out) */
-#board .group { outline: 2px solid transparent; outline-offset: 2px;
+#board .tc-group { outline: 2px solid transparent; outline-offset: 2px;
   transition: background-color var(--motion-base) ease, border-color var(--motion-base) ease, outline-color var(--motion-fast) ease; }
-#board .group[data-pick][data-picked] { background-color: var(--g-panel); outline-color: var(--primary); }
+#board .tc-group[data-pick][data-picked] { background-color: var(--g-panel); outline-color: var(--primary); }
 /* (cards picked: 1.x's select mode. Their buttons and links still, a click anywhere on a card picks or unpicks it: ui/selection.ts) */
-body.select-mode #board .group :is(button, a, input, .item, .note) { pointer-events: none; }
+body.select-mode #board .tc-group :is(button, a, input, .item, .note) { pointer-events: none; }
 body.select-mode #board .group-body { cursor: pointer; }
-body.select-mode #board .group :is(.icon-btn, .link-row, .folder-head) { opacity: .45; }
+body.select-mode #board .tc-group :is(.icon-btn, .link-row, .folder-head) { opacity: .45; }
 body.select-mode #board :is(.gap-slot, .add-group) { pointer-events: none; }
 /* (the drag's chip, line, lit place, flying copies and the box drawn to pick are corecat's (lib/drag, lib/marquee); a box picking a
    card's rows, rather than cards, is dashed) */

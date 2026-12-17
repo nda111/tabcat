@@ -5,8 +5,10 @@
 // The workspaces are a list (corecat lib/list): a click opens one, Ctrl/Shift pick; dragged, they're carried themselves, the others
 // making room. Those shared with this account by others are a list of their own, below a line.
 import { HelpCircle, Languages, MonitorDown, PanelLeft, Plus, Trash2, Users } from 'lucide-react'
-import { useEffect, useRef, type ComponentProps, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ComponentProps, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import { SideFoot, SideHead, SideRow } from '@corecat/ui/components/app-sidebar'
+import { Bulb, NEWS_WORDS, NewsDialog, useNews } from '@corecat/ui/components/whats-new'
+import { NEWS, RELEASES } from '../news'
 import { ChoiceMenu } from '@corecat/ui/components/choice-menu'
 import { AnimatePresence, motion, useIsPresent } from 'motion/react'
 import { useList } from '@corecat/ui/lib/list'
@@ -166,7 +168,21 @@ function TrashRow({ folded }: { folded: boolean }) {
   )
 }
 
-/** Every app's foot (corecat's SideFoot): Install the app (while it can be, and shown in the sidebar), then tabcat's Help, Mailbox (with
+/** "What's new" (corecat 1.7.0's): the bulb, lit while this browser hasn't opened the newest news (news.ts), and its window. corecat's
+ *  SideFoot draws it after its own Install row; tabcat draws Install itself, with Help after it, so this is drawn here, under Install */
+function NewsRow({ folded }: { folded: boolean }) {
+  const lang = useLang()
+  const [open, setOpen] = useState(false)
+  const { lit, seen } = useNews(NEWS)
+  const w = NEWS_WORDS[lang] ?? NEWS_WORDS.en
+  return <>
+    <SideRow id="side-news" icon={<Bulb lit={lit} />} data-news-lit={lit || undefined} onClick={() => { setOpen(true); seen() }} title={folded ? w.row : undefined} data-tip-at="side"
+      label={<>{w.row}{lit && <span className="sr-only"> ({w.unseen})</span>}</>} />
+    <NewsDialog open={open} onOpenChange={setOpen} lang={lang} news={NEWS} releases={RELEASES} />
+  </>
+}
+
+/** Every app's foot (corecat's SideFoot): Install the app (while it can be, and shown in the sidebar), What's new, then tabcat's Help, Mailbox (with
  *  sharing), Account, Language (the language's own name; a menu: the browser's or one of the two), Settings, About */
 function Foot({ folded }: { folded: boolean }) {
   const lang = useLang()
@@ -174,9 +190,10 @@ function Foot({ folded }: { folded: boolean }) {
   const look = useDoc().look
   const side = { 'data-tip-at': 'side' } as const
   return <>
-    {/* (Install the app before Help: SideFoot's own row, drawn here so Help can follow it) */}
+    {/* (Install the app and What's new before Help: SideFoot's own rows, drawn here so Help can follow them) */}
     <div className="side-rows">
       {offered && inSidebar && <SideRow id="side-install" icon={<MonitorDown />} label={t('installTheApp')} onClick={() => void install()} title={folded ? t('installTheApp') : undefined} {...side} />}
+      <NewsRow folded={folded} />
       <SideRow id="btn-help" icon={<HelpCircle />} label={t('help')} onClick={() => openPanel('help')} title={folded ? t('help') : undefined} {...side} />
     </div>
     <SideFoot lang={lang}

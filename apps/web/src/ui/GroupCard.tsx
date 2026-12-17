@@ -50,7 +50,7 @@ export function GroupCard({ group, groupTabs, isDefault, fresh = false, item }: 
   return (
     <motion.section ref={card} {...item} {...(here ? {} : LEAVING)} layout="position" layoutId={`group:${group.id}`} transition={{ layout: moving ? { duration: 0 } : transitions.move }} data-type="group"
       initial={fresh && !moving ? { opacity: 0, scale: 0.94 } : false} animate={{ opacity: 1, scale: 1, transition: transitions.base }} exit={{ opacity: 0, scale: 0.96, transition: transitions.fast }}
-      className={`group${group.collapsed ? ' collapsed' : ''}${empty ? ' empty-group' : ''}${here ? '' : moving ? ' leaving moved-away' : ' leaving'}`}
+      className={`tc-group${group.collapsed ? ' collapsed' : ''}${empty ? ' empty-group' : ''}${here ? '' : moving ? ' leaving moved-away' : ' leaving'}`}
       data-id={here ? group.id : undefined} data-color={group.color || undefined} style={style}>
       <ActionMenu groups={menuFor(group)}>
         {/* (its own buttons: not a press that picks or drags it) */}

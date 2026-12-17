@@ -24,14 +24,14 @@ import './dialogs.css'
 
 const w = words({
   title: 'Trash', note: 'Deleted items stay here for 30 days.', none: 'Nothing deleted in the last 30 days.', clear: 'Empty',
-  restore: 'Restore', forget: 'Delete for good', clearTitle: 'Empty the Trash?', clearText: '{n} items will be deleted for good.',
-  clearText1: '1 item will be deleted for good.', links: '{n} links', links1: '1 link', restored: 'Restored {name}', justNow: 'just now', close: 'Close',
-  left: '{n} days left', left1: '1 day left', leftToday: 'Goes today', goes: 'Deleted for good on {day}',
+  restore: 'Restore', forget: 'Delete permanently', clearTitle: 'Empty the Trash?', clearText: '{n} items will be deleted permanently.',
+  clearText1: '1 item will be deleted permanently.', links: '{n} links', links1: '1 link', restored: 'Restored {name}', justNow: 'just now', close: 'Close',
+  left: '{n} days left', left1: '1 day left', leftToday: 'Goes today', goes: 'Deleted permanently on {day}',
 }, {
   title: '휴지통', note: '삭제한 항목은 30일 동안 여기에 보관됩니다.', none: '최근 30일 동안 삭제한 항목이 없어요.', clear: '비우기',
-  restore: '복원', forget: '영구 삭제', clearTitle: '휴지통을 비울까요?', clearText: '항목 {n}개가 영구 삭제됩니다.',
-  clearText1: '항목 1개가 영구 삭제됩니다.', links: '링크 {n}개', links1: '링크 1개', restored: '{name}을(를) 복원했습니다.', justNow: '방금 전', close: '닫기',
-  left: '{n}일 남음', left1: '1일 남음', leftToday: '오늘 삭제', goes: '{day}에 영구 삭제',
+  restore: '복원', forget: '완전히 삭제', clearTitle: '휴지통을 비울까요?', clearText: '항목 {n}개가 완전히 삭제됩니다.',
+  clearText1: '항목 1개가 완전히 삭제됩니다.', links: '링크 {n}개', links1: '링크 1개', restored: '{name}을(를) 복원했습니다.', justNow: '방금 전', close: '닫기',
+  left: '{n}일 남음', left1: '1일 남음', leftToday: '오늘 삭제', goes: '{day}에 완전히 삭제',
 })
 
 /** "3 minutes ago", "yesterday", in the page's language (1.x's timeAgo) */

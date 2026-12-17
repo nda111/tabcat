@@ -7,7 +7,7 @@ const w = words({
   undid: 'Undone: {what}', redid: 'Redone: {what}', undo: 'Undo', nothing: 'Nothing to undo',
   'add-workspace': 'new workspace', 'add-category': 'new category', 'add-group': 'new group', 'add-folder': 'new folder', 'add-link': 'new link',
   edit: 'edit', note: 'note', task: 'task', delete: 'delete', duplicate: 'duplicate', move: 'move', sort: 'sort', dedupe: 'duplicates removed',
-  'default-group': 'default group', restore: 'restore', forget: 'deleted for good', save: 'tabs saved', 'close-tabs': 'tabs closed', import: 'import',
+  'default-group': 'default group', restore: 'restore', forget: 'deleted permanently', save: 'tabs saved', 'close-tabs': 'tabs closed', import: 'import',
   outbox: 'tabs saved', columns: 'columns', settings: 'settings', sample: 'sample workspaces', merge: 'groups merged', user: 'change',
 }, {
   undid: '실행 취소: {what}', redid: '다시 실행: {what}', undo: '실행 취소', nothing: '실행 취소할 것이 없어요',

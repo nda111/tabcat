@@ -58,7 +58,7 @@ with sync_playwright() as p:
         check(not seen['slow'], f"{what}: what it covers shows it at once ({seen['slow'][:4]})")
         d.wait_for_timeout(500)
 
-    a, b, c, e = (box(f'.group[data-id="{k}"]') for k in ('A', 'B', 'Cc', 'D'))
+    a, b, c, e = (box(f'.tc-group[data-id="{k}"]') for k in ('A', 'B', 'Cc', 'D'))
     low = max(c['y'] + c['height'], e['y'] + e['height']) + 100
     start = (b['x'] - 7, low)  # (empty space between the columns, below the cards)
     over = [(c['x'] + 40, c['y'] + 30), (b['x'] - 7, low - 12), (e['x'] + 60, e['y'] + 30), (a['x'] + 30, a['y'] + 30), (b['x'] - 7, low - 12), (b['x'] + 50, b['y'] + 60), (b['x'] + 30, low + 20)]

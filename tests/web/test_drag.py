@@ -52,7 +52,7 @@ with sync_playwright() as p:
     ctx, sw, _ = launch(p, dashboard=False)
     d = dashboard(ctx, sw, WS, size=(1800, 900), look={'columns': 4})
     row = lambda i: f'.item[data-id="{i}"] > :is(.link-row, .folder-head)'
-    card = lambda i: f'.group[data-id="{i}"]'
+    card = lambda i: f'.tc-group[data-id="{i}"]'
 
     drag(d, row('a1'), card('B') + ' .items', dy=6)
     check(until(lambda: ids(d, 'B') == ['b1', 'a1']), f'a link into another group ({ids(d, "B")})')
@@ -120,7 +120,7 @@ with sync_playwright() as p:
     a = d.locator(card('A')).bounding_box()
     d.mouse.move(a['x'] - 6, b['y'] + 4); d.mouse.down()
     d.mouse.move(a['x'] + 40, a['y'] + 40, steps=6); d.mouse.up()
-    check(until(lambda: d.locator('.group[data-picked]').count() == 1), 'a box picks the groups it covers')
+    check(until(lambda: d.locator('.tc-group[data-picked]').count() == 1), 'a box picks the groups it covers')
     d.keyboard.press('Delete')
     check(until(lambda: d.locator('#confirm').is_visible()), 'Delete asks (the group holds links)')
     d.click('#confirm-ok')

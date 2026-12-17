@@ -59,14 +59,14 @@ with sync_playwright() as p:
     check(lines is None, f"a tab's close button: no tooltip, not the tab's either ({lines})")
 
     # the default group's mark: by the pointer, just below it (1.x test_default_group)
-    lines, box, at = tip_on(d, '.group[data-id="Reading"] .default-mark')
+    lines, box, at = tip_on(d, '.tc-group[data-id="Reading"] .default-mark')
     check(lines == ['Save tabs here by default'], f'the default mark ({lines})')
     check(box and abs(box['y'] - (at[1] + 18)) <= 2 and box['x'] >= at[0] + 10, f"by the pointer, 18px below ({box}, pointer {at})")
 
     # names: whole, only while cut short
-    lines, _, _ = tip_on(d, '.group[data-id="Long"] .group-head .name')
+    lines, _, _ = tip_on(d, '.tc-group[data-id="Long"] .group-head .name')
     check(lines == [LONG], f"a group's name cut short: whole ({lines})")
-    lines, _, _ = tip_on(d, '.group[data-id="Inbox"] .group-head .name')
+    lines, _, _ = tip_on(d, '.tc-group[data-id="Inbox"] .group-head .name')
     check(lines is None, f"a name shown whole: none ({lines})")
     lines, _, _ = tip_on(d, '.item[data-id="Folder"] .folder-head .name')
     check(lines is None, f"a folder's name shown whole: none ({lines})")

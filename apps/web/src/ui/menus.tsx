@@ -1,5 +1,6 @@
-// What a right click (or a card's ⋯) offers on a workspace, category, group, folder or link
-import { Copy, ExternalLink, FolderPlus, Link2, NotebookText, Pencil, Save, SortAsc, Trash2, AppWindow, Eraser, X, ChevronDown, ChevronRight, LogOut, Users } from 'lucide-react'
+// What a right click (or a card's ⋯, or a long press) offers on a workspace, category, group, folder or link. Its groups in every CSW Studio
+// app's order (csw-studio/.claude/tasks/07_context_menus.md, tabcat's 62): open, make or change, copy or share, arrange or pick, remove
+import { Copy, ExternalLink, FolderPlus, Link2, NotebookText, Pencil, Plus, Save, SortAsc, Trash2, AppWindow, Eraser, X, ChevronDown, ChevronRight, LogOut, Users } from 'lucide-react'
 import { toast } from 'sonner'
 import type { MenuItem } from '@corecat/ui/components/action-menu'
 import { addNode, dedupeLinks, deleteNodes, patchNode, setDefaultGroup, sortItems } from '../data/actions'
@@ -68,14 +69,16 @@ function pickedMenu(): MenuItem[][] | null {
     { label: t('m_openAllWindow'), icon: AppWindow, shortcut: 'W', key: { key: 'w' }, run: () => openLinks(urls, { newWindow: true }) },
   ] : []
   const fold = (collapsed: boolean) => void change((x) => { for (const n of nodes) { const r = locate(x, n.id); if (r) (r.node as Group).collapsed = collapsed } }, { by: 'view' })
+  const copy: MenuItem[] = !sel.groups.size && urls.length ? [{ label: t('m_copyUrls'), icon: Copy, shortcut: 'C', key: { key: 'c' }, run: () => void navigator.clipboard.writeText(urls.join('\n')).then(() => toast(t('copiedN', { n: urls.length }))) }] : []
   return [
     [...open, ...(sel.groups.size ? [
       { label: t('m_collapseAll'), icon: ChevronRight, run: () => fold(true) },
       { label: t('m_expandAll'), icon: ChevronDown, run: () => fold(false) },
-    ] : [{ label: t('m_copyUrls'), icon: Copy, shortcut: 'C', key: { key: 'c' }, run: () => void navigator.clipboard.writeText(urls.join('\n')).then(() => toast(t('copiedN', { n: urls.length }))) }]),
-    { label: t('m_clearSel'), icon: X, shortcut: 'X', key: { key: 'x' }, run: clearSelection }],
+    ] : [])],
+    copy,
+    [{ label: t('m_clearSel'), icon: X, shortcut: 'X', key: { key: 'x' }, run: clearSelection }],
     [{ label: t('m_deleteItems', { n: nodes.length }), icon: Trash2, destructive: true, shortcut: 'D', key: { key: 'd' }, run: () => void removePicked() }],
-  ]
+  ].filter((g) => g.length)
 }
 
 export function menuFor(node: Node): MenuItem[][] {
@@ -87,14 +90,14 @@ export function menuFor(node: Node): MenuItem[][] {
   if (node.type === 'link') return [[
     { label: t('m_open'), icon: ExternalLink, shortcut: 'O', key: { key: 'o' }, run: () => openLinks([node.url], { active: true }) },
     { label: t('m_openWindow'), icon: AppWindow, shortcut: 'W', key: { key: 'w' }, run: () => openLinks([node.url], { newWindow: true }) },
-  ], [...(ro ? [] : [editItem]), { label: t('m_copyUrl'), icon: Copy, shortcut: 'C', key: { key: 'c' }, run: () => void navigator.clipboard.writeText(node.url).then(() => toast(t('copied'))) }], ...(ro ? [] : [[del]])]
+  ], ...(ro ? [] : [[editItem]]), [{ label: t('m_copyUrl'), icon: Copy, shortcut: 'C', key: { key: 'c' }, run: () => void navigator.clipboard.writeText(node.url).then(() => toast(t('copied'))) }], ...(ro ? [] : [[del]])]
   if (node.type === 'workspace') {
     // (connected: Share…; one shared with this account by someone else: Leave in place of Delete; a viewer: nothing that changes it)
     const sharing = !!(connState().hub.server && connState().hub.user)
     const role = node.share ? roleOf(node.share) : null
     const share: MenuItem[] = sharing ? [{ label: sw('share'), icon: Users, shortcut: 'S', key: { key: 's' }, focuses: true, run: () => openShare(node) }] : []
-    if (role && role !== 'owner') return [[...(ro ? [] : [editItem]), ...share], [{ label: sw('leave'), icon: LogOut, destructive: true, shortcut: 'D', key: { key: 'd' }, run: () => void endShare(node) }]]
-    return [[editItem, ...share], [del]]
+    if (role && role !== 'owner') return [...(ro ? [] : [[editItem]]), ...(share.length ? [share] : []), [{ label: sw('leave'), icon: LogOut, destructive: true, shortcut: 'D', key: { key: 'd' }, run: () => void endShare(node) }]]
+    return [[editItem], ...(share.length ? [share] : []), [del]]
   }
   if (ro) {
     // (in a workspace this account only views: opening and copying only)
@@ -109,12 +112,17 @@ export function menuFor(node: Node): MenuItem[][] {
     { label: t('m_openAllWindow'), icon: AppWindow, shortcut: 'W', key: { key: 'w' }, run: () => openLinks(links.map((l) => l.url), { newWindow: true }) },
   ] : []
   const isDefault = current().look.defaultGroupId === node.id
+  // (Add ▸: a link or a folder, its two near-twin rows in one; also the card head's own buttons)
+  const addTo: MenuItem = { label: t('m_add'), icon: Plus, items: [
+    { label: t('m_aLink'), icon: Link2, focuses: true, run: () => void add('link', node.id) },
+    { label: t('m_aFolder'), icon: FolderPlus, focuses: true, run: () => void add('folder', node.id) },
+  ] }
   return [
-    [editItem, ...(node.type === 'group' ? [{ label: t('editNote'), icon: NotebookText, shortcut: 'N', key: { key: 'n' }, focuses: true, run: () => startNote(node.id) } satisfies MenuItem] : []),
-      { label: t('m_addLink'), icon: Link2, focuses: true, run: () => void add('link', node.id) }, { label: t('m_addFolder'), icon: FolderPlus, focuses: true, run: () => void add('folder', node.id) }],
-    [...open, { label: t('m_sort'), icon: SortAsc, shortcut: 'S', key: { key: 's' }, run: () => void sortItems(node.id) },
+    open,
+    [editItem, ...(node.type === 'group' ? [{ label: t('editNote'), icon: NotebookText, shortcut: 'N', key: { key: 'n' }, focuses: true, run: () => startNote(node.id) } satisfies MenuItem] : []), addTo],
+    [{ label: t('m_sort'), icon: SortAsc, shortcut: 'S', key: { key: 's' }, run: () => void sortItems(node.id) },
       ...(node.type === 'group' ? [{ label: t('m_dedupe'), icon: Eraser, run: () => void dedupeLinks(node.id) } satisfies MenuItem,
         { label: isDefault ? t('m_unsetDefault') : t('m_setDefault'), icon: Save, run: () => void setDefaultGroup(isDefault ? null : node.id) } satisfies MenuItem] : [])],
     [del],
-  ]
+  ].filter((g) => g.length)
 }

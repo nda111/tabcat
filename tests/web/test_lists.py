@@ -16,8 +16,8 @@ WS = [W('Home', [C('General', [
 ]), C('Other', [G('O', [L('o1')], 0)]), C('Third', [G('T', [L('t1')], 0)])]),
       W('Spare', [C('S', [G('Sg', [L('s1')])])]), W('Last', [C('Z', [G('Zg', [L('z1')])])])]
 
-card = lambda i: f'.group[data-id="{i}"]'
-head = lambda i: f'.group[data-id="{i}"] > .group-head .name'
+card = lambda i: f'.tc-group[data-id="{i}"]'
+head = lambda i: f'.tc-group[data-id="{i}"] > .group-head .name'
 row = lambda i: f'.item[data-id="{i}"] > :is(.link-row, .folder-head)'
 ws = lambda i: f'.ws-item[data-id="{i}"]'
 tab = lambda i: f'.cat-tab[data-id="{i}"]'
@@ -136,7 +136,7 @@ with sync_playwright() as p:
     d.click(tab('General'))
 
     # ---------- cards ----------
-    cols = lambda: d.evaluate("[...document.querySelectorAll('#board .col')].map(c => [...c.querySelectorAll(':scope > .group')].map(g => g.dataset.id))")
+    cols = lambda: d.evaluate("[...document.querySelectorAll('#board .col')].map(c => [...c.querySelectorAll(':scope > .tc-group')].map(g => g.dataset.id))")
     d.keyboard.press('Escape')
     # (1.x's: a click on a head's empty space folds; on its name, nothing; Ctrl/⌘ or Shift picks; while picked, any click picks)
     space = lambda g: (lambda b: (b['x'] + b['width'] * 0.55, b['y'] + 6))(settle(d, card(g) + ' > .group-head'))
@@ -152,7 +152,7 @@ with sync_playwright() as p:
     d.click(head('A'), modifiers=['Control'])
     check(picked(d, 'groups') == ['A'] and d.evaluate("document.body.classList.contains('select-mode')"), 'Ctrl-click a head: picked (1.x select mode on)')
     d.wait_for_timeout(400)
-    ring = d.evaluate("""(() => { const g = document.querySelector('#board .group[data-id="A"]'), s = getComputedStyle(g), o = getComputedStyle(document.querySelector('#board .group[data-id="B"]'))
+    ring = d.evaluate("""(() => { const g = document.querySelector('#board .tc-group[data-id="A"]'), s = getComputedStyle(g), o = getComputedStyle(document.querySelector('#board .tc-group[data-id="B"]'))
       const p = document.createElement('i'); p.style.color = 'var(--primary)'; document.body.append(p); const primary = getComputedStyle(p).color; p.remove()
       return { ring: s.outlineColor === primary && s.outlineWidth === '2px' && s.outlineStyle === 'solid' && s.outlineOffset === '2px', bg: s.backgroundColor === o.backgroundColor, other: o.outlineColor } })()""")
     check(ring['ring'] and ring['bg'] and 'rgba(0, 0, 0, 0)' in ring['other'].replace('transparent', 'rgba(0, 0, 0, 0)'), f"picked, 1.x's look: a 2px ring in the accent, 2px out, the card's own colour kept ({ring})")
@@ -194,7 +194,7 @@ with sync_playwright() as p:
     # a drop within its column, then into another; it glides once (corecat's, motion's layout glide not on top)
     drop(d, head('B'), card('A'), fy=0.1)
     check(until(lambda: cols()[0] == ['B', 'A']), f'a card dropped above another in its column ({cols()})')
-    d.evaluate("""window.__tf = []; const g = () => document.querySelector('.group[data-id="A"]'); const t0 = performance.now()
+    d.evaluate("""window.__tf = []; const g = () => document.querySelector('.tc-group[data-id="A"]'); const t0 = performance.now()
       const look = () => { const e = g(); if (e) __tf.push(e.style.transform || 'none'); if (performance.now() - t0 < 700) requestAnimationFrame(look) }
       window.__startLook = () => requestAnimationFrame(look)""")
     t = settle(d, card('C'))

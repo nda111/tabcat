@@ -11,7 +11,7 @@ def big():
     gs[33]['note'] = 'one\n\ntwo **bold**\n\n- [ ] a task\n- b'
     return [W('Big', [C('All', gs)]), W('Small', [C('S', [G(f's{i}', [L(f's{i}-{j}') for j in range(6)], i % 4) for i in range(12)])])]
 
-rows = lambda d, g: d.locator(f'.group[data-id="{g}"] .item').count()
+rows = lambda d, g: d.locator(f'.tc-group[data-id="{g}"] .item').count()
 top = lambda d, y=None: d.evaluate("(y) => { const b = document.querySelector('#board'); if (y != null) b.scrollTop = y; return b.scrollTop }", y)
 picked = lambda d: sorted(d.evaluate("[...document.querySelectorAll('#board [data-pick=items][data-picked]')].map((e) => e.dataset.key)"))
 box = lambda d, sel: d.locator(sel).first.bounding_box()
@@ -29,7 +29,7 @@ with sync_playwright() as p:
     ctx, sw, _ = launch(p, dashboard=False, mouse=True)
     d = dashboard(ctx, sw, big(), size=(1400, 860)); d.bring_to_front(); d.wait_for_timeout(1000)
     high = d.evaluate("document.querySelector('#board').scrollHeight")
-    check(d.locator('#board .group').count() == N and rows(d, 'g0') == K and rows(d, 'g36') == 0, f"every card there, the rows of those far away not ({rows(d, 'g0')}, {rows(d, 'g36')})")
+    check(d.locator('#board .tc-group').count() == N and rows(d, 'g0') == K and rows(d, 'g36') == 0, f"every card there, the rows of those far away not ({rows(d, 'g0')}, {rows(d, 'g36')})")
     n = d.evaluate("document.querySelectorAll('*').length")
     check(n < 4500, f'the page light ({n} elements)')
 
@@ -69,7 +69,7 @@ with sync_playwright() as p:
     d.mouse.move(x, y); d.mouse.down(); d.mouse.move(x + 8, y + 8, steps=4); d.wait_for_timeout(200)
     for _ in range(12): d.mouse.wheel(0, 500); d.wait_for_timeout(40)
     d.wait_for_timeout(500)
-    to = d.evaluate("""() => { const b = document.querySelector('#board').getBoundingClientRect(); for (const g of document.querySelectorAll('#board .group')) for (const r of g.querySelectorAll('.link-row')) { const t = r.getBoundingClientRect(); if (t.top > b.top + 250 && t.top < b.top + 400 && !r.closest('.corecat-lifted')) return { g: g.dataset.id, x: t.left + 80, y: t.top + 13 } } }""")
+    to = d.evaluate("""() => { const b = document.querySelector('#board').getBoundingClientRect(); for (const g of document.querySelectorAll('#board .tc-group')) for (const r of g.querySelectorAll('.link-row')) { const t = r.getBoundingClientRect(); if (t.top > b.top + 250 && t.top < b.top + 400 && !r.closest('.corecat-lifted')) return { g: g.dataset.id, x: t.left + 80, y: t.top + 13 } } }""")
     d.mouse.move(to['x'], to['y'], steps=12); d.wait_for_timeout(500); d.mouse.up()
     check(until(lambda: {'l0-1', 'l0-3'} <= set(ids(d, to['g']))) and len(ids(d, 'g0')) == K - 2, f"both dropped in {to['g']}, reached by scrolling")
     at = [i for i, k in enumerate(ids(d, to['g'])) if k in ('l0-1', 'l0-3')]
@@ -95,26 +95,26 @@ with sync_playwright() as p:
         d.mouse.move(x, b['y'] + 60); d.mouse.down(); d.mouse.move(x + 60, b['y'] + 200, steps=5); d.mouse.move(x + 60, b['y'] + b['height'] - 4, steps=5)
         d.mouse.up(); d.wait_for_timeout(300)
         if key: d.keyboard.up(key)
-        return set(d.evaluate("[...document.querySelectorAll('.group[data-picked]')].map((e) => e.dataset.id)"))
+        return set(d.evaluate("[...document.querySelectorAll('.tc-group[data-picked]')].map((e) => e.dataset.id)"))
     d.keyboard.press('Escape'); top(d, 0); d.wait_for_timeout(400)
     first = draw(); top(d, 9000); d.wait_for_timeout(300); both = draw('Control')
     check('g1' in first and first < both and all(int(g[1:]) % 4 == 1 for g in both), f'a box, then another far below with Ctrl: those out of sight still picked ({first}, {both})')
     d.keyboard.press('Escape')
 
     # ---------- a note being written, scrolled away
-    top(d, 0); d.wait_for_timeout(400); d.hover('.group[data-id="g2"]'); d.click('.group[data-id="g2"] .node-tools button:nth-of-type(3)')
+    top(d, 0); d.wait_for_timeout(400); d.hover('.tc-group[data-id="g2"]'); d.click('.tc-group[data-id="g2"] .node-tools button:nth-of-type(3)')
     d.wait_for_timeout(500); d.keyboard.type('half a ')
     d.mouse.move(b['x'] + 300, b['y'] + 300)
     for _ in range(14): d.mouse.wheel(0, 500); d.wait_for_timeout(16)
     d.wait_for_timeout(300)
-    check(rows(d, 'g1') == 0 and d.locator('.group[data-id="g2"] .note-edit').count() == 1, 'a note being written, its card out of sight: still there')
+    check(rows(d, 'g1') == 0 and d.locator('.tc-group[data-id="g2"] .note-edit').count() == 1, 'a note being written, its card out of sight: still there')
     d.keyboard.type('thought'); d.keyboard.press('Control+Enter')
     check(until(lambda: find(d, 'g2')['note'] == 'half a thought'), f"written on, and kept ({find(d, 'g2')['note']!r})")
 
     # ---------- folded and unfolded, to a small board and back
-    top(d, 0); d.wait_for_timeout(400); d.click('.group[data-id="g0"] .collapse-btn'); d.wait_for_timeout(600)
-    check(d.locator('.group[data-id="g0"] .group-body').count() == 0, 'folded')
-    d.click('.group[data-id="g0"] .collapse-btn'); d.wait_for_timeout(600)
+    top(d, 0); d.wait_for_timeout(400); d.click('.tc-group[data-id="g0"] .collapse-btn'); d.wait_for_timeout(600)
+    check(d.locator('.tc-group[data-id="g0"] .group-body').count() == 0, 'folded')
+    d.click('.tc-group[data-id="g0"] .collapse-btn'); d.wait_for_timeout(600)
     check(rows(d, 'g0') == K, 'unfolded')
     d.click('.ws-item:has-text("Small")'); d.wait_for_timeout(900)
     check(all(rows(d, f's{i}') == 6 for i in range(12)), 'a small board: all of it in the page')

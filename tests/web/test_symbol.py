@@ -48,7 +48,7 @@ with sync_playwright() as p:
     check(until(lambda: '🚀' in d.inner_text('.link-row:has-text("a")')), 'its row: the emoji, where its icon was')
 
     # a group: the tabs; a letter searched; Escape clears the search, then closes
-    edit('.group[data-id="G"] .group-head')
+    edit('.tc-group[data-id="G"] .group-head')
     d.click(f'{E} .emoji-tabs button[data-tab="letters"]')
     check(until(lambda: grid()[:6] == FAMILY and 'A' in grid() and '9' in grid()) and tab() == ['letters'], 'letters: the logo, A to Z, 0 to 9')
     d.click(f'{E} .emoji-tabs button[data-tab="nature"]')
@@ -67,7 +67,7 @@ with sync_playwright() as p:
     check(until(lambda: d.locator(E).count() == 0), 'Escape again: closed')
 
     # the picked most: suggested first (after the logo); typed in the box: a letter, made a capital
-    edit('.group[data-id="G"] .group-head')
+    edit('.tc-group[data-id="G"] .group-head')
     check(grid()[:7] == FAMILY + ['🚀'], f'the emoji picked here: suggested, after the logos {grid()[:7]}')
     d.fill(f'{E} .sym-box', 'q')
     check(d.input_value(f'{E} .sym-box') == 'Q' and 'letter' in d.get_attribute(f'{E} .sym-box', 'class'), 'typed in the box: a letter, as a capital, drawn as one')
@@ -83,7 +83,7 @@ with sync_playwright() as p:
     save()
     check(until(lambda: sym('F').startswith('data:image/')), 'saved, kept small in the data')
     pic = sym('F')
-    edit('.group[data-id="G"] .group-head')
+    edit('.tc-group[data-id="G"] .group-head')
     keys = d.eval_on_selector_all(f'{E} .emoji-tabs button', 'els => els.map(e => e.dataset.tab)')
     check(keys[:3] == ['suggested', 'pictures', 'letters'], f'a picture in use: its tab {keys[:3]}')
     check(grid()[:7] == FAMILY + [pic], 'and suggested, after the logos')

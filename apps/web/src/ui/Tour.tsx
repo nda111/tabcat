@@ -54,7 +54,7 @@ const STEPS: Step[] = [
   { key: 'workspaces', at: '#sidebar' },
   { key: 'tabs', at: '#tabs-panel' },
   { key: 'categories', at: '#cat-bar' },
-  { key: 'groups', at: '#board .group' },
+  { key: 'groups', at: '#board .tc-group' },
   { key: 'search', at: '#search-box, .search-btn' },
   { key: 'install', at: '#side-install' },
   { key: 'more', at: '#btn-help, #side-settings', all: true },
@@ -70,7 +70,9 @@ export const TOUR_OFFERED = 'tabcat:tourOffered'
 let running = false
 const listeners = new Set<() => void>()
 const tell = () => { for (const l of listeners) l() }
-export function startTour() { running = true; tell() }
+/** The tour is a computer's: never on a phone's width nor a touch screen (the user, 2026-12-17), neither offered nor started */
+export const tourHere = () => typeof matchMedia === 'function' && !matchMedia('(max-width: 767px)').matches && !matchMedia('(pointer: coarse)').matches
+export function startTour() { if (!tourHere()) return; running = true; tell() }
 export function endTour() { running = false; tell() }
 export const useTour = () => useSyncExternalStore((fn) => { listeners.add(fn); return () => { listeners.delete(fn) } }, () => running)
 
@@ -172,10 +174,10 @@ export function TourHost() {
   useEffect(() => {
     // (once the board is up; only on the starter board (a first visit) and a wide screen; once in this browser)
     const timer = setTimeout(() => void (async () => {
-      if (localStorage.getItem(TOUR_OFFERED) || matchMedia('(max-width: 767px)').matches || !(await idb.get<boolean>('pristine'))) return
+      if (localStorage.getItem(TOUR_OFFERED) || !tourHere() || !(await idb.get<boolean>('pristine'))) return
       localStorage.setItem(TOUR_OFFERED, '1')
       toast(w('offerTitle'), {
-        id: 'tour-offer', description: w('offerText'), duration: 12000,
+        id: 'tour-offer', className: 'tour-offer', description: w('offerText'), duration: 12000,
         action: { label: w('offerOk'), onClick: startTour }, cancel: { label: w('offerLater'), onClick: () => {} },
       })
     })(), 800)

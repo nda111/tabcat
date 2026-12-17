@@ -95,12 +95,12 @@ with sync_playwright() as p:
         back(); check(here() and picked() == 0, f'{at}then lets go of what is picked ({picked()}, {d.url})')
         leaves('the search, then what was picked')
 
-        fresh(); tap(d.locator('.group [aria-label="Add a link"]').first)
+        fresh(); tap(d.locator('.tc-group [aria-label="Add a link"]').first)
         check(dialog() == 1, f'{at}the editor open ({dialog()})')
         back(); check(here() and dialog() == 0, f'{at}Back closes it ({dialog()}, {d.url})')
         leaves('the editor')
 
-        fresh(); hold(d.locator('#board .group .group-head').first if d.locator('#board .group .group-head').count() else d.locator('#board .group').first)
+        fresh(); hold(d.locator('#board .tc-group .group-head').first if d.locator('#board .tc-group .group-head').count() else d.locator('#board .tc-group').first)
         tap(d.locator('[role=menuitem]', has_text='Note'))
         writing = lambda: d.locator('.note-edit').count()
         check(writing() == 1, f'{at}a note being written ({writing()})')

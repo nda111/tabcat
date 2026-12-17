@@ -69,7 +69,7 @@ const newGroup = (p: Payload, cat: Category, column: number, at: { beforeId?: st
 
 // (the height of an upright line: as far down as the taller of the columns beside it reaches)
 function columnLine(cols: Element[], top: number, board: DOMRect) {
-  const bottom = Math.max(...cols.map((c) => { const last = [...c.querySelectorAll(':scope > .group')].at(-1); return last ? last.getBoundingClientRect().bottom : top + 66 }))
+  const bottom = Math.max(...cols.map((c) => { const last = [...c.querySelectorAll(':scope > .tc-group')].at(-1); return last ? last.getBoundingClientRect().bottom : top + 66 }))
   return Math.max(40, Math.min(bottom, board.bottom - 12) - top)
 }
 
@@ -111,7 +111,7 @@ function itemDrop(p: Payload, at: Point, el: Element, type: string): Drop | null
   if (el.closest('#tabs-panel')) return null
   const depthOk = (parentId: string) => p.kind !== 'nodes' || type !== 'folder' || p.ids.every((id) => { const n = locate(current(), id)?.node; return !n || fitsDepth(current(), parentId, n) })
   // into a folder: the middle of its head, where it's laid out (its top 30% is before it; a folded one's bottom quarter, after it)
-  if (el.closest('#board .group')) for (const head of document.querySelectorAll<HTMLElement>('#board .item.folder > .folder-head')) {
+  if (el.closest('#board .tc-group')) for (const head of document.querySelectorAll<HTMLElement>('#board .item.folder > .folder-head')) {
     const item = head.parentElement!
     if (head.closest('.corecat-carried')) continue
     const r = home(head)
@@ -136,7 +136,7 @@ function itemDrop(p: Payload, at: Point, el: Element, type: string): Drop | null
     if (rows || inside(list, p) || !depthOk(list.dataset.parent!)) return null
     return { key: `in:${list.dataset.parent}`, into: list, run: putThere(p, list.dataset.parent!, null) }
   }
-  const card = el.closest<HTMLElement>('#board .group')
+  const card = el.closest<HTMLElement>('#board .tc-group')
   if (card) return depthOk(card.dataset.id!) ? { key: `in:${card.dataset.id}`, into: card, run: putThere(p, card.dataset.id!, null) } : null
   const tab = el.closest<HTMLElement>('#cat-bar .cat-tab')
   if (tab) return { key: `cat:${tab.dataset.id}`, into: tab, run: p.kind === 'tabs' ? async () => { const g = firstGroupOf(tab.dataset.id!); if (g) await saveTabs(p.tabs, g) } : () => sendToCategory(p.ids, tab.dataset.id!) }
@@ -186,7 +186,7 @@ function wsDrop(p: Payload, ws: HTMLElement): Drop | null {
 }
 /** The bottom of visible column `col`: after its last group, in that group's own column */
 function columnEnd(cat: Category, col: HTMLElement) {
-  const last = [...col.querySelectorAll<HTMLElement>(':scope > .group')].at(-1)
+  const last = [...col.querySelectorAll<HTMLElement>(':scope > .tc-group')].at(-1)
   const g = last && cat.groups.find((x) => x.id === last.dataset.id)
   return g ? { column: columnOf(current(), cat, g), afterId: g.id } : { column: +col.dataset.col!, afterId: null }
 }
@@ -198,7 +198,7 @@ function groupDrop(p: Payload & { kind: 'nodes' }, at: Point, el: Element): Drop
     // the middle of another card (about half its height), where it's laid out (one card carried): merged into it, after asking.
     // Elsewhere in the column, a place among its cards: the column's list (Board.tsx)
     if (p.ids.length !== 1) return null
-    for (const card of col.querySelectorAll<HTMLElement>(':scope > .group[data-key]:not([data-leaving])')) {
+    for (const card of col.querySelectorAll<HTMLElement>(':scope > .tc-group[data-key]:not([data-leaving])')) {
       if (card.dataset.key === p.ids[0] || card.classList.contains('corecat-carried')) continue
       const r = home(card)
       if (within(r, at, r.height * MERGE_EDGE, r.height * MERGE_EDGE)) return { key: `merge:${card.dataset.key}`, into: card, run: () => askMerge(p.ids[0]!, card.dataset.key!) }

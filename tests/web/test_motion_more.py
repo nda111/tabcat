@@ -13,7 +13,7 @@ with sync_playwright() as p:
       const e = document.querySelector('#cat-bar .cat-tab[data-id="Two"]'); window.__tab.push(e ? +getComputedStyle(e).opacity : null)
       if (performance.now() - t0 < 800) requestAnimationFrame(look) }; requestAnimationFrame(look) }""")
     d.click('.cat-tab[data-id="Two"]', button='right')
-    d.get_by_role('menuitem', name='Delete').click()
+    d.get_by_role('menuitem', name='Move to trash').click()
     if until(lambda: d.locator('#confirm-ok').is_visible(), 1): d.click('#confirm-ok')
     d.wait_for_timeout(900)
     seen = d.evaluate('window.__tab')

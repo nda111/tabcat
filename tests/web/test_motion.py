@@ -43,20 +43,20 @@ def checks(d, where, tap):
     press = (lambda sel: d.tap(sel)) if tap else (lambda sel: d.click(sel))
     d.wait_for_timeout(400)
     # sorted by name: the rows glide to their new places
-    press('.group[data-id="A"] [aria-label="More"]')
+    press('.tc-group[data-id="A"] [aria-label="More"]')
     item = d.get_by_role('menuitem', name='Sort by name')
     item.wait_for()
-    seen = watch(d, '.group[data-id="A"] .item', 'moved', lambda: item.click())
+    seen = watch(d, '.tc-group[data-id="A"] .item', 'moved', lambda: item.click())
     check(max(seen) > 3 and seen[-1] < 1, f'{where}: sorted, the rows glide (largest move {max(seen):.0f}px, at the end {seen[-1]:.1f})')
-    order = d.locator('.group[data-id="A"] .items').first.evaluate("e => [...e.children].map(x => x.dataset.id).filter(x => 'abc'.includes(x)).join('')")
+    order = d.locator('.tc-group[data-id="A"] .items').first.evaluate("e => [...e.children].map(x => x.dataset.id).filter(x => 'abc'.includes(x)).join('')")
     check(order == 'abc', f'{where}: in order ({order})')
     d.wait_for_timeout(500)
 
     # a group folded: its body shrinks; unfolded: grows
-    seen = watch(d, '.group[data-id="A"] [data-folds]', 'height', lambda: press('.group[data-id="A"] .collapse-btn'))
+    seen = watch(d, '.tc-group[data-id="A"] [data-folds]', 'height', lambda: press('.tc-group[data-id="A"] .collapse-btn'))
     check(between(seen) and seen[-1] < 1, f'{where}: a group folded shrinks ({[round(h) for h in seen[:12]]})')
     d.wait_for_timeout(300)
-    seen = watch(d, '.group[data-id="A"] [data-folds]', 'height', lambda: press('.group[data-id="A"] .collapse-btn'))
+    seen = watch(d, '.tc-group[data-id="A"] [data-folds]', 'height', lambda: press('.tc-group[data-id="A"] .collapse-btn'))
     check(between(seen) and seen[-1] > 20, f'{where}: unfolded, it grows ({[round(h) for h in seen[:12]]})')
     d.wait_for_timeout(400)
 
@@ -69,9 +69,9 @@ def checks(d, where, tap):
     # (a long press on a phone: not driven here)
     if not tap:
         d.locator('.item[data-id="c"] .link-row').click(button='right')
-        d.get_by_role('menuitem', name='Delete').click()
-        check(until(lambda: d.locator('.group[data-id="A"] li.leaving').count() == 1, 1, 0.02) and d.locator('[data-id="c"]').count() == 0, f'{where}: a link deleted shrinks away (and is no longer the list\'s)')
-        check(until(lambda: d.locator('.group[data-id="A"] li.leaving').count() == 0), f'{where}: then it\'s gone')
+        d.get_by_role('menuitem', name='Move to trash').click()
+        check(until(lambda: d.locator('.tc-group[data-id="A"] li.leaving').count() == 1, 1, 0.02) and d.locator('[data-id="c"]').count() == 0, f'{where}: a link deleted shrinks away (and is no longer the list\'s)')
+        check(until(lambda: d.locator('.tc-group[data-id="A"] li.leaving').count() == 0), f'{where}: then it\'s gone')
         d.keyboard.press('Control+z')
         until(lambda: d.locator('.item[data-id="c"]').count() == 1)
         d.wait_for_timeout(400)
@@ -80,19 +80,19 @@ def checks(d, where, tap):
         while int(d.locator('.col-ctl [role=spinbutton]').get_attribute('aria-valuenow')) > 2:
             d.click('[aria-label="Fewer columns"]'); d.wait_for_timeout(100)
         d.wait_for_timeout(500)
-        seen = watch(d, '#board .group[data-id="B"]', 'moved', lambda: d.click('[aria-label="Fewer columns"]'))
+        seen = watch(d, '#board .tc-group[data-id="B"]', 'moved', lambda: d.click('[aria-label="Fewer columns"]'))
         check(max(seen) > 3, f'{where}: fewer columns, the card of the column gone glides to its new one (largest move {max(seen):.0f}px)')
         d.wait_for_timeout(400)
 
     # another category: the board fades over (a copy of the last fading out)
-    d.evaluate("""(() => { const r = document.querySelector('#board .group').getBoundingClientRect(); window.__before = [r.x, r.y]; window.__copyAt = null; window.__fades = 0
+    d.evaluate("""(() => { const r = document.querySelector('#board .tc-group').getBoundingClientRect(); window.__before = [r.x, r.y]; window.__copyAt = null; window.__fades = 0
       new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) if (n.dataset && 'fading' in n.dataset) {
-        window.__fades++; const g = n.querySelector('.group'); if (g && !window.__copyAt) { const c = g.getBoundingClientRect(); window.__copyAt = [c.x, c.y] } } }).observe(document.body, { childList: true, subtree: true }) })()""")
+        window.__fades++; const g = n.querySelector('.tc-group'); if (g && !window.__copyAt) { const c = g.getBoundingClientRect(); window.__copyAt = [c.x, c.y] } } }).observe(document.body, { childList: true, subtree: true }) })()""")
     press('.cat-tab[data-id="Other"]')
     check(until(lambda: d.evaluate('window.__fades') >= 1, 2), f'{where}: another category: the board fades over the last')
     at, was = d.evaluate('window.__copyAt'), d.evaluate('window.__before')
     check(at is not None and abs(at[0] - was[0]) <= 1 and abs(at[1] - was[1]) <= 1, f"{where}: the fading copy where the cards were, not moved (by the board's padding) ({at} / {was})")
-    check(until(lambda: d.locator('.group[data-id="O"]').count() == 1), f'{where}: and is the other one')
+    check(until(lambda: d.locator('.tc-group[data-id="O"]').count() == 1), f'{where}: and is the other one')
     press('.cat-tab[data-id="General"]')
     d.wait_for_timeout(400)
 
@@ -203,7 +203,7 @@ def drawer(d):
     check(until(lambda: d.locator('[data-search=open]').count() == 0, 2) and d.url == url, 'Back: the search closed, the page the same')
     d.wait_for_timeout(500)
     # a dialog
-    d.tap('.group[data-id="A"] [aria-label="Add a link"]')
+    d.tap('.tc-group[data-id="A"] [aria-label="Add a link"]')
     until(lambda: d.locator('#editor').is_visible())
     d.wait_for_timeout(400)
     d.evaluate('history.back()')
@@ -232,7 +232,7 @@ with sync_playwright() as p:
         const q = s.get('doc'); q.onsuccess = () => { const doc = q.result; doc.workspaces = ws; s.put(doc, 'doc') }; tx.oncomplete = () => ok() } })""", WS)
     d.evaluate("localStorage.setItem('tabcat:noExtension', '1'); localStorage.setItem('tabcat:ui', JSON.stringify({ workspace: 'Home', categories: {}, sidebar: true, tabsPanel: true }))")
     d.reload(); d.wait_for_selector('[data-ready]')
-    check(until(lambda: d.locator('.columns.narrow .group[data-id="A"]').count() == 1), 'phone: the narrow board, with the data')
+    check(until(lambda: d.locator('.columns.narrow .tc-group[data-id="A"]').count() == 1), 'phone: the narrow board, with the data')
     checks(d, 'phone', tap=True)
     drawer(d)
     check(not errors, f'phone: no page errors {errors}')

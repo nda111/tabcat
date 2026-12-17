@@ -4,6 +4,36 @@ What changed in each release of tabcat. From 2.0, the dashboard, the extension a
 together; before it, these are the extension's (the 1.x server's: [server/CHANGELOG.md](https://github.com/nda111/tabcat/blob/dfac348/server/CHANGELOG.md)). The full
 notes, with how to install and update, are on [GitHub Releases](https://github.com/nda111/tabcat/releases).
 
+## 2.2.0 (2026-12-17)
+
+Built on corecat 1.7.0.
+
+**What's new**
+
+- A lightbulb in the sidebar, under Install the app, glows while there's news you haven't opened. It never opens by itself. Inside,
+  the newest release's news a page each, with a picture; turn the pages with ‹ ›, the arrow keys, the mouse wheel or a swipe. The
+  earlier releases are on the last page.
+
+**Right-click menus**
+
+- Every menu (a card's, a link's, a folder's, a workspace's, what's picked, an open tab's) is in the same order as in the other CSW
+  Studio apps: open first, then edit, copy and share, arrange and pick, and moving to the Trash last.
+- A card's and a folder's Add a link and Add a folder are now one row, **Add ▸**, with the two inside. On a phone it opens in place,
+  with a Back row.
+- **Delete** is now called **Move to trash**, as it always went there. In the Trash, **Delete permanently** takes a thing away for
+  good. Clear the selection is now Clear selection.
+
+**The dashboard**
+
+- The sidebar's head is the same as the other apps': the logo in the same place, and the sidebar as wide.
+- Scroll bars in lists and dialogs no longer show as small white pads.
+- On a phone or any touch screen, the tour isn't offered and Help has no Take the tour. On a computer it's as before; its offer now
+  makes way for a window you open over it.
+
+**The server plugin**
+
+- It asks for corecat's server 1.6 or later (`corecat-server>=1.6,<2`), as 2.1.0 did; hubcat 1.6 has 1.7.
+
 ## 2.1.0 (2026-12-17)
 
 Built on corecat 1.6.0.

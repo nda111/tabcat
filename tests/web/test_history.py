@@ -9,10 +9,10 @@ with sync_playwright() as p:
     ctx, sw, _ = launch(p, dashboard=False)
     d = dashboard(ctx, sw, WS)
     names = lambda page, gid: [n['name'] for n in find(page, gid)['items']]
-    on_page = lambda page, gid: page.locator(f'.group[data-id="{gid}"] .link-row .name').all_inner_texts()
+    on_page = lambda page, gid: page.locator(f'.tc-group[data-id="{gid}"] .link-row .name').all_inner_texts()
 
     # an edit, undone and redone
-    d.click('.group[data-id="Reading"] [aria-label="More"]'); d.get_by_role('menuitem', name='Edit…').click()
+    d.click('.tc-group[data-id="Reading"] [aria-label="More"]'); d.get_by_role('menuitem', name='Edit…').click()
     d.fill('#editor input[name=name]', 'Papers'); d.click('#editor button[type=submit]')
     until(lambda: find(d, 'Reading')['name'] == 'Papers')
     d.keyboard.press('Control+z')
@@ -26,7 +26,7 @@ with sync_playwright() as p:
     with ctx.expect_page() as info:
         sw.evaluate(f"chrome.windows.create({{url: '{URL}', type: 'popup', width: 1300, height: 800}})")
     e = info.value; e.errors = []; e.on('pageerror', lambda x: e.errors.append(str(x))); e.wait_for_selector('[data-ready]')
-    d.click('.group[data-id="Inbox"] .link-row:has-text("h2")', button='right'); d.get_by_role('menuitem', name='Delete').click()
+    d.click('.tc-group[data-id="Inbox"] .link-row:has-text("h2")', button='right'); d.get_by_role('menuitem', name='Move to trash').click()
     check(until(lambda: on_page(e, 'Inbox') == ['h1']), 'the other dashboard shows the delete at once')
     check(until(lambda: d.locator('[data-sonner-toast]:has-text("Deleted")').count() > 0), 'the delete toasts, with Undo')
     e.bring_to_front(); e.locator('body').click(position={'x': 700, 'y': 600})
@@ -38,13 +38,13 @@ with sync_playwright() as p:
     d.keyboard.press('Control+z'); until(lambda: on_page(d, 'Inbox') == ['h1', 'h2'])
 
     # the toast's Undo
-    d.click('.group[data-id="Inbox"] .link-row:has-text("h1")', button='right'); d.get_by_role('menuitem', name='Delete').click()
+    d.click('.tc-group[data-id="Inbox"] .link-row:has-text("h1")', button='right'); d.get_by_role('menuitem', name='Move to trash').click()
     until(lambda: names(d, 'Inbox') == ['h2'])
     d.locator('[data-sonner-toast]:has-text("Deleted") button').first.click()  # (the newest toast is the first)
     check(until(lambda: names(d, 'Inbox') == ['h1', 'h2']), "the toast's Undo puts it back")
 
     # not while typing
-    d.click('.group[data-id="Inbox"] [aria-label="Add a link"]')
+    d.click('.tc-group[data-id="Inbox"] [aria-label="Add a link"]')
     d.fill('#editor input[name=url]', 'example.com')
     d.keyboard.press('Control+z')
     check(names(d, 'Inbox') == ['h1', 'h2'], 'Ctrl+Z in a field is the field\'s')

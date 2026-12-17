@@ -1,4 +1,4 @@
-// Help (1.x's #help): how tabcat works, section by section, with "Take the tour" and "Add sample workspaces" at its top. `?` opens it
+// Help (1.x's #help): how tabcat works, section by section, with "Take the tour" (on a computer only) and "Add sample workspaces" at its top. `?` opens it
 // (not while typing).
 import { useEffect } from 'react'
 import { Compass, LayoutGrid } from 'lucide-react'
@@ -11,9 +11,9 @@ import { change } from '../data/store'
 import { currentLang, words } from '../i18n'
 import { useLang } from './lang'
 import { openPanel, type PanelProps } from './panels'
-import { setUi } from './state'
+import { setUi, useNarrow } from './state'
 import { Logo } from './Symbol'
-import { startTour } from './Tour'
+import { startTour, tourHere } from './Tour'
 import { undoToast } from './undo'
 import './dialogs.css'
 
@@ -140,6 +140,7 @@ export function HelpDialog({ open, onClose }: PanelProps) {
     return () => window.removeEventListener('keydown', onKey)
   }, [])
   const text = currentLang() === 'ko' ? KO : EN
+  const narrow = useNarrow() // (the tour: a computer's only (Tour.tsx's tourHere); narrowed while open, its button goes)
   return (
     <Dialog open={open} onOpenChange={(v) => { if (!v) onClose() }}>
       {/* (it opens at its top: no field to focus, and the first button isn't) */}
@@ -147,7 +148,7 @@ export function HelpDialog({ open, onClose }: PanelProps) {
         <DialogHeader className="help-head">
           <DialogTitle className="logo-title"><Logo className="title-logo" />{w('title')}</DialogTitle>
           <span className="help-tools">
-            <Button type="button" size="sm" variant="outline" id="help-tour" onClick={() => { onClose(); startTour() }}><Compass />{w('tour')}</Button>
+            {!narrow && tourHere() && <Button type="button" size="sm" variant="outline" id="help-tour" onClick={() => { onClose(); startTour() }}><Compass />{w('tour')}</Button>}
             <Button type="button" size="sm" variant="outline" id="help-sample" onClick={() => { onClose(); void addSamples() }}><LayoutGrid />{w('sample')}</Button>
           </span>
         </DialogHeader>

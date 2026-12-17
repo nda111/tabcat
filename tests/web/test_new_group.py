@@ -19,14 +19,14 @@ with sync_playwright() as p:
     check(style == 'dashed' and border != primary and color != primary and op == 1, f'an empty category: the card grey and dashed ({style}, {border}, {color}, {op})')
 
     d.click('.cat-tab[data-id="One"]')
-    until(lambda: d.locator('.group[data-id="Only"]').count() == 1)
+    until(lambda: d.locator('.tc-group[data-id="Only"]').count() == 1)
     d.wait_for_timeout(500)
     d.evaluate("""() => { window.__seen = []; const t0 = performance.now(); const look = () => {
-      const c = document.querySelector('#board .col:first-child .add-group'), g = document.querySelector('.group[data-id="Only"], .group.leaving')
+      const c = document.querySelector('#board .col:first-child .add-group'), g = document.querySelector('.tc-group[data-id="Only"], .tc-group.leaving')
       window.__seen.push([Math.round(performance.now() - t0), +getComputedStyle(c).opacity, g ? +getComputedStyle(g).opacity : null])
       if (performance.now() - t0 < 900) requestAnimationFrame(look) }; requestAnimationFrame(look) }""")
-    d.click('.group[data-id="Only"] .group-head', button='right')
-    d.get_by_role('menuitem', name='Delete').click()
+    d.click('.tc-group[data-id="Only"] .group-head', button='right')
+    d.get_by_role('menuitem', name='Move to trash').click()
     if until(lambda: d.locator('#confirm-ok').is_visible(), 1): d.click('#confirm-ok')
     d.wait_for_timeout(1100)
     seen = d.evaluate('window.__seen')

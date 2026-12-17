@@ -9,7 +9,7 @@ WS = [W('Home', [C('General', [
 ]), C('Other', [G('O', [L('o1')], 0)])])]
 ADD = '#cat-bar .cat-add'
 row = lambda i: f'.item[data-id="{i}"] > :is(.link-row, .folder-head)'
-head = lambda i: f'.group[data-id="{i}"] .group-head'
+head = lambda i: f'.tc-group[data-id="{i}"] .group-head'
 
 
 def mid(d, sel):
@@ -56,7 +56,7 @@ with sync_playwright() as p:
     check(abs(op - .4) < .01, f'what is carried: see-through ({op})')
     d.mouse.up()
     check(until(lambda: len(cats(d)) == 3) and [(g['id'], g['column']) for g in cats(d)[2]['groups']] == [('B', 1)], f'a new category, the group in it, its column kept ({before(d)[2:]})')
-    check(until(lambda: shown(d) == cats(d)[2]['id']) and until(lambda: d.locator('#board .group[data-id="B"]').is_visible()), 'the new category opened, the group on its board')
+    check(until(lambda: shown(d) == cats(d)[2]['id']) and until(lambda: d.locator('#board .tc-group[data-id="B"]').is_visible()), 'the new category opened, the group on its board')
     undone(d, was, 'a group')
 
     # several picked
