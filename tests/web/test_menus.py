@@ -87,6 +87,22 @@ with sync_playwright() as p:
     check(menus(f) == 1 and f.locator('[role=menu] [data-back]').count() == 1 and rows()[1:] == ['A link', 'A folder'], f'Add: in place, with Back ({rows()})')
     f.locator('[role=menu] [data-back]').tap(); f.wait_for_timeout(500)
     check(f.locator('[role=menu] [data-back]').count() == 0 and 'Add' in rows(), f'Back: the menu again ({rows()})')
+    f.keyboard.press('Escape'); until(lambda: menus(f) == 0, 3)
+
+    # a menu's button by a finger (corecat 1.8): opens as a short tap is let go of, not as it comes down nor when it's moved; a tap closes it
+    def finger(kind, at=None): cdp.send('Input.dispatchTouchEvent', {'type': kind, 'touchPoints': [{'x': at[0], 'y': at[1]}] if at else []})
+    def button(sel, name):
+        bx = f.locator(sel).bounding_box(); at = (bx['x'] + bx['width'] / 2, bx['y'] + bx['height'] / 2)
+        finger('touchStart', at); f.wait_for_timeout(200); down = menus(f); finger('touchEnd')
+        check(down == 0 and until(lambda: menus(f) == 1, 3), f'{name}: opens as the finger lets go ({down} as it came down)')
+        f.wait_for_timeout(400); check(menus(f) == 1, f'{name}: and stays open')
+        f.touchscreen.tap(*at); check(until(lambda: menus(f) == 0, 3), f'{name}: a tap on it again closes it'); f.wait_for_timeout(400)
+        check(menus(f) == 0, f'{name}: and it stays closed')
+        finger('touchStart', at); [(finger('touchMove', (at[0], at[1] - i * 8)), f.wait_for_timeout(16)) for i in range(1, 8)]; finger('touchEnd'); f.wait_for_timeout(500)
+        check(menus(f) == 0, f'{name}: a finger that moves from it opens nothing')
+    button('.tc-group[data-id="Reading"] .node-tools [aria-haspopup=menu]', "a card's ⋯")
+    f.locator('#topbar .panel-toggle').tap(); f.wait_for_selector('#side-language'); f.wait_for_timeout(600)
+    button('#side-language', 'the language row in the drawer')
     check(not f.errors, f'no page errors {f.errors}')
     b.close()
 done()

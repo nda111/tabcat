@@ -26,6 +26,13 @@ STANDIN = """(() => {
 FIRST = """(() => { if (window.top !== window) return
   const look = () => { const b = document.querySelector('[data-ready]'); if (b) window.first = { at: performance.now(), text: b.innerText }; else requestAnimationFrame(look) }
   look() })()"""
+# (which of the two dialogs came, in order; and the look for the extension over: its last step, hello.json, answered)
+CAME = """(() => { if (window.top !== window) return
+  window.came = []; window.looked = false
+  new MutationObserver(() => { for (const id of ['first-connect', 'ext-updating']) if (!came.includes(id) && document.getElementById(id)) came.push(id) }).observe(document, { childList: true, subtree: true })
+  const f = window.fetch
+  window.fetch = (u, o) => { const r = f(u, o); if (/^chrome-extension:.*hello\\.json/.test(String(u))) r.then(() => { looked = true }, () => { looked = true }); return r }
+})()"""
 KV = lambda key: f"""new Promise((ok) => {{ const r = indexedDB.open('tabcat'); r.onsuccess = () => {{ const q = r.result.transaction('kv').objectStore('kv').get('{key}'); q.onsuccess = () => ok(q.result ?? null) }} }})"""
 shown = lambda d: [w['name'] for w in doc(d)['workspaces']]
 BOTH = ['Home1x', 'Side1x']
@@ -42,7 +49,7 @@ def browser(p, at=None, data=None, hub=False):
     ctx, _, _ = launch(p, dashboard=False, extension=False)
     if hub: use_hub(ctx)
     answers(ctx, at, data)
-    ctx.add_init_script(STANDIN); ctx.add_init_script(FIRST)
+    ctx.add_init_script(STANDIN); ctx.add_init_script(FIRST); ctx.add_init_script(CAME)
     return ctx
 
 
@@ -160,7 +167,19 @@ try:
             check(until(lambda: ask.is_visible(), 15), f'1.x\'s heard ({at} ms) as a signed-in dashboard opens: asked what to do with both')
             check('2 workspaces, 3 links' in ask.inner_text() if until(lambda: '3 links' in ask.inner_text(), 2) else False, f'1.x\'s as this browser\'s data ({ask.inner_text()[:200]!r})')
             check(names(server_doc(c)) == ['Account'], 'the account\'s as it was')
-            d.click('#first-connect label:has(input[value="import"])'); d.click('#choice-ok')
+            # (the word that 1.x's extension is updating waits for the answer. The page has asked all it waits on for that word: its
+            # time is past, however fast the computer)
+            check(until(lambda: d.evaluate('window.looked'), 15), 'the extension looked for, while the question is up')
+            d.wait_for_timeout(400)
+            check(d.locator('#ext-updating').count() == 0 and ask.is_visible(), 'the updating notice not there while the question is')
+            if at == 5: d.click('#first-connect label:has(input[value="import"])'); d.click('#choice-ok')
+            else: d.click('#choice-later')
+            note = d.locator('#ext-updating')
+            check(until(lambda: note.is_visible(), 10) and until(lambda: ask.count() == 0, 3), f'{"answered" if at == 5 else "put off"}: the notice comes then')
+            order = d.evaluate('window.came')
+            check(order == ['first-connect', 'ext-updating'], f'the question first, then the notice ({order})')
+            d.click('#ext-updating-ok'); check(until(lambda: note.count() == 0, 3), 'OK closes it')
+            if at != 5: ctx.close(); continue
             check(until(lambda: len(shown(d)) == 2 and counts({'workspaces': doc(d)['workspaces'][1:]})['link'] == 3, 10), f'imported ({shown(d)})')
             d.reload(); d.wait_for_selector('[data-ready]'); d.wait_for_timeout(900)
             check(len(shown(d)) == 2 and until(lambda: len(names(server_doc(c))) == 2), f'once ({shown(d)})')

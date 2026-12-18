@@ -69,8 +69,8 @@ WEB_OUT = WEB / '.test' / str(PORT)  # (served from a copy of its own, for the s
 def build_web():
     """The dashboard, built (again when its sources are newer), and copied for this port"""
     dist = WEB / 'dist'
-    # (corecat's too, while it's the folder beside this one)
-    newest = _newest([WEB / 'src', WEB / 'public', WEB / 'vite.config.ts', *WEB.glob('*.html'), *_corecat('ui', 'client')])
+    # (corecat's too, while it's the folder beside this one; as installed files, the lock says when it changed)
+    newest = _newest([ROOT / 'package-lock.json', WEB / 'src', WEB / 'public', WEB / 'vite.config.ts', *WEB.glob('*.html'), *_corecat('ui', 'client')])
     with _Lock():
         if not ((dist / 'index.html').exists() and (dist / 'index.html').stat().st_mtime > newest):
             env = {**os.environ, 'PATH': f"{ROOT / '.venv' / 'bin'}:{os.environ['PATH']}"}
@@ -82,7 +82,7 @@ def build_web():
 
 def build():
     """The test build, for this port (made again when the sources are newer, or it's another port's), and copied for this port"""
-    newest = max(_newest([EXT_DIR / d for d in ('lib', 'entrypoints', 'public')] + _corecat('ui', 'client', 'extension')), (EXT_DIR / 'wxt.config.ts').stat().st_mtime)
+    newest = max(_newest([ROOT / 'package-lock.json'] + [EXT_DIR / d for d in ('lib', 'entrypoints', 'public')] + _corecat('ui', 'client', 'extension')), (EXT_DIR / 'wxt.config.ts').stat().st_mtime)
     mark = OUT / '.port'
     if mark.exists() and mark.stat().st_mtime > newest:
         return

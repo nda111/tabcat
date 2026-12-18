@@ -4,6 +4,20 @@ What changed in each release of tabcat. From 2.0, the dashboard, the extension a
 together; before it, these are the extension's (the 1.x server's: [server/CHANGELOG.md](https://github.com/nda111/tabcat/blob/dfac348/server/CHANGELOG.md)). The full
 notes, with how to install and update, are on [GitHub Releases](https://github.com/nda111/tabcat/releases).
 
+## 2.2.1 (2026-12-18)
+
+Built on corecat 1.8.0.
+
+**The dashboard**
+
+- On a phone or any touch screen, a card's ⋯ menu and the sidebar's language menu open as you let go of a short tap, not the moment
+  your finger comes down. So starting to scroll from one of those buttons no longer opens its menu.
+- Pressing a menu's button again while the menu is still fading out opens it again. Before, it could open and shut at once.
+- A list no longer pulls at its ends while you carry something in it with a finger, and what you carry is let go where your finger
+  last was.
+- For someone whose extension is still 1.x: the word that it's updating no longer covers the question of what to do with this browser's
+  data and the account's. It comes once that's answered or put off.
+
 ## 2.2.0 (2026-12-17)
 
 Built on corecat 1.7.0.

@@ -15,6 +15,7 @@ import * as ext from '../ext'
 import { words } from '../i18n'
 import { useLang } from './lang'
 import { useNarrow } from './state'
+import { useConn, type Conn } from '../data/hub'
 import { oldExtension } from '../data/legacy'
 import { Logo } from './Symbol'
 import { ScrollingDialogContent } from './scrolls'
@@ -59,6 +60,10 @@ export function canTakeExtension() {
 }
 const dismissed = (key: string) => { try { return localStorage.getItem(key) === '1' } catch { return false } }
 
+/** Nothing left for the first-connect question to ask, as far as is known: no one's signed in (or the hub can't be reached), the data here
+ *  is the account's, the question is put off, or the server doesn't answer. Until then (the question up, or maybe on its way): false */
+const asked = (c: Conn) => c.loaded && (!c.hub.server || !c.hub.user || ['synced', 'waiting', 'offline'].includes(c.sync))
+
 export function NoExtension() {
   useLang()
   const narrow = useNarrow()
@@ -85,7 +90,7 @@ export function NoExtension() {
     setShown(false)
   }
   const allow = () => void ext.allowHere().then((opened) => setAsking(opened))
-  if (offer === 'updating') return <UpdatingNotice />
+  if (offer === 'updating') return <UpdatingTurn />
   const allowing = offer === 'needs-allow'
   return (
     <AnimatePresence>
@@ -111,6 +116,14 @@ export function NoExtension() {
       )}
     </AnimatePresence>
   )
+}
+
+/** The notice below, in its turn: after the first-connect question, never over it. Once it's come, it stays till it's closed */
+function UpdatingTurn() {
+  const now = asked(useConn())
+  const [come, setCome] = useState(now)
+  useEffect(() => { if (now) setCome(true) }, [now])
+  return come ? <UpdatingNotice /> : null
 }
 
 /** A 1.x extension here (the store's 2.0 not reached this browser yet): said in a dialog in the middle, once a day, until
