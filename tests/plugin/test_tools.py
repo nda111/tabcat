@@ -327,6 +327,11 @@ check([b['id'] for b in tool('browsers')['browsers']] == ['old'], 'forgotten: ou
 undo(sid)
 check([b['name'] for b in tool('browsers')['browsers']] == ['Work', 'Old laptop'] and len(tool('list_tabs')['tabs']) == 3, 'forgetting undone: back as it was, in its place, its tabs too')
 
+pc.put('/api/tabcat/tabs', json={'device': 'pc', 'name': 'Work', 'windows': [tabs(('Cats - YouTube', 'https://www.youtube.com/watch?v=c'), ('Mail', 'https://mail.example/'))]})
+yt = tool('search', {'words': '유튜브', 'where': 'open'})['found']
+check([x['title'] for x in yt] == ['Cats - YouTube'], f"search: a site's Korean name finds it ({yt})")
+check([x['title'] for x in tool('search', {'words': "'유튜브'", 'where': 'open'})['found']] == ['Cats - YouTube'], 'quoted too')
+
 # ---------- sharing and the mailbox (corecat 1.13's core.share_*) ----------
 boss.post('/api/core/admin/users', json={'username': 'cy', 'password': 'cypass999'})
 cy = core.db.one("select * from users where username = 'cy'")

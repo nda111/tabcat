@@ -170,7 +170,18 @@ def list_tabs(call):
     return _page(tabs, call.args.get('offset'), MOST, 'tabs', '' if want else ', or give one browser')
 
 
-@app.tool('search', 'Find saved tabs, folders, groups and workspaces on the board, and open tabs, whose title or address has all the words; each with its id and place.',
+# (sites as Korean names them, and what their pages' titles and addresses have: "유튜브 탭" finds YouTube's)
+SITES = {k: tuple(v.split()) for k, v in {
+    '유튜브': 'youtube youtu.be', '구글': 'google', '지메일': 'gmail mail.google', '깃허브': 'github', '깃헙': 'github', '네이버': 'naver',
+    '카카오': 'kakao', '노션': 'notion', '피그마': 'figma', '슬랙': 'slack', '디스코드': 'discord', '트위터': 'twitter x.com',
+    '인스타그램': 'instagram', '인스타': 'instagram', '페이스북': 'facebook', '레딧': 'reddit', '넷플릭스': 'netflix', '아마존': 'amazon',
+    '쿠팡': 'coupang', '위키백과': 'wikipedia', '위키피디아': 'wikipedia', '위키': 'wiki', '스택오버플로': 'stackoverflow', '링크드인': 'linkedin',
+    '미디엄': 'medium', '챗지피티': 'chatgpt', '드롭박스': 'dropbox', '트렐로': 'trello', '지라': 'jira atlassian', '캐글': 'kaggle',
+    '코세라': 'coursera', '아카이브': 'arxiv', '부킹닷컴': 'booking', '에어비앤비': 'airbnb', '스포티파이': 'spotify', '트위치': 'twitch',
+}.items()}
+
+
+@app.tool('search', 'Find saved tabs, folders, groups and workspaces on the board, and open tabs, whose title or address has all the words (a site by its name, in English or Korean: youtube, 유튜브); each with its id and place.',
           params={'words': {'type': 'string', 'description': 'Words to look for, in any case'},
                   'where': {'type': 'string', 'enum': ['all', 'saved', 'open'], 'description': 'saved: the board only; open: the browsers\' open tabs only (default all)'},
                   'limit': {'type': 'integer', 'description': 'At most this many (default 50, at most 200)'}},
@@ -180,7 +191,8 @@ def search(call):
     if not words:
         raise ToolError('bad-args', 'Give some words to look for.')
     where = call.args.get('where') or 'all'
-    has = lambda *texts: all(any(w in (t or '').casefold() for t in texts) for w in words)
+    alts = [(w, *SITES.get(w.strip('\'"“”‘’.,'), ())) for w in words]  # (a site's Korean name finds its English name and host too)
+    has = lambda *texts: all(any(x in (t or '').casefold() for x in ws for t in texts) for ws in alts)
     found = []
     if where != 'open':
         for n, a in B.walk(_own(_doc(call))):
@@ -257,7 +269,7 @@ def group(call):
     return {**head, **_page(rows, call.args.get('offset'), MOST, 'items', '')}
 
 
-@app.tool('recently_deleted', 'List what was moved to Recently deleted in the last 30 days, newest first, each with its id (for tabcat_restore) and where it was.',
+@app.tool('recently_deleted', 'List what was moved to Recently deleted in the last 30 days, newest first, each with its id (for tabcat_restore) and where it was. Asked to put back what was deleted, call this first, then tabcat_restore the one meant (the newest when they say "what I just deleted"), without asking which.',
           params={'offset': {'type': 'integer', 'description': 'Skip this many (to see past the first 200)'}},
           optional=('offset',), kind='read', touches=TOUCH_READ)
 def recently_deleted(call):
@@ -528,7 +540,7 @@ def _restore_card(board, args, lang):
                 f'{_name_of(e["node"], lang)} 복원' + (f' ({trail})' if trail else ''))
 
 
-@app.tool('restore', 'Put something back from Recently deleted, by its id there, where it was (or as near as is left).',
+@app.tool('restore', 'Put something back from Recently deleted, by its id there (tabcat_recently_deleted lists them: call it first), where it was (or as near as is left). The person approves its card, so offer it rather than asking which.',
           params={'id': {'type': 'string', 'description': 'Its id in Recently deleted (tabcat_recently_deleted)'}},
           kind='change', step=True, touches=TOUCH_CHANGE, card=_restore_card)
 def restore(call):
