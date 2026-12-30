@@ -147,7 +147,7 @@ with sync_playwright() as p:
     d.locator('#default-group-field button').click()
     until(lambda: d.locator('[role=menu]').count() == 1)
     d.wait_for_timeout(400)
-    MENU = "document.querySelector('[role=menu]')"
+    MENU = "document.querySelector('[role=menu] [data-scroller]')"  # (corecat 1.13: a menu scrolls in its ScrollArea, the slim bar)
     check(d.evaluate(f'{MENU}.scrollHeight > {MENU}.clientHeight') and native_bars(d) == [], f"the Default group menu: a long list scrolls, no browser bar ({native_bars(d)})")
     d.keyboard.press('Escape')
 
