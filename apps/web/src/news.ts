@@ -7,7 +7,7 @@ import { FolderPlus } from 'lucide-react'
 export const RELEASES = 'https://github.com/nda111/tabcat/releases'
 export const NEWS: News[] = [
   {
-    version: '2.3.0', date: '2026-12-30',
+    version: '2.3.0', date: '2027-01-01',
     items: [
       { picture: '/news/2.3.0-ask.webp',
         en: { title: 'askcat, right here', text: 'With askcat on your server, its cat sits at the bottom right. Click it, or press Ctrl+K, to ask about what you picked, the category you’re looking at or your whole board. Search results can be asked about too.' },

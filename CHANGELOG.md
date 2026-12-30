@@ -4,7 +4,7 @@ What changed in each release of tabcat. From 2.0, the dashboard, the extension a
 together; before it, these are the extension's (the 1.x server's: [server/CHANGELOG.md](https://github.com/nda111/tabcat/blob/dfac348/server/CHANGELOG.md)). The full
 notes, with how to install and update, are on [GitHub Releases](https://github.com/nda111/tabcat/releases).
 
-## 2.3.0 (2026-12-30)
+## 2.3.0 (2027-01-01)
 
 Built on corecat 1.13.0.
 
@@ -15,6 +15,8 @@ Built on corecat 1.13.0.
   you asked before. The search's results end with **Ask askcat about these**, about the links found. The search keeps Ctrl+F and `/`.
 - What askcat would change is shown first as a card from the cat's bubble, and marked on the board till you answer; a change of many
   fields shows each as it was and as it would be, to untick any. Once done, the bubble says so with its Undo.
+- On a phone, the box opens as a sheet without bringing up the keyboard, and Back closes it (or puts a card back into the bubble)
+  before leaving the page.
 - When askcat isn't on the server or isn't on for your account, there's no cat. What you asked before is forgotten here as you sign out.
 
 **The server plugin**
