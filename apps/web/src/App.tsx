@@ -31,6 +31,7 @@ import { Rail, useRail } from '@corecat/ui/components/rail'
 import { setUi, useNarrow, useUi } from './ui/state'
 import { TabsPanel } from './ui/TabsPanel'
 import { TourHost } from './ui/Tour'
+import { AskHost } from './ui/Ask'
 import { DeviceTabs } from './ui/DeviceTabs'
 import { Scrolls } from './ui/scrolls'
 import { undoText } from './ui/undo'
@@ -92,6 +93,7 @@ function Dashboard() {
       <DriveHost files={driveFiles} lang={currentLang()} />
       <Dialogs />
       <TourHost />
+      <AskHost />
       <Toaster />
       <Tooltips />
     </div>

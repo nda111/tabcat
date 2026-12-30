@@ -1,12 +1,12 @@
 """What's new (corecat 1.7.0's bulb; news.ts): a row right under Install the app, before Help. A first visit: not lit. Someone who used
-tabcat before (its data here) and hasn't seen this news: lit, and out once opened, for good. Its window: 2.1.0's five pages, each with its
-picture (800×500, there) or a large icon, ‹ › and the arrows, then Earlier (2.0.5 to 2.0.0) and the releases' link; in Korean; folded,
+tabcat before (its data here) and hasn't seen this news: lit, and out once opened, for good. Its window: 2.3.0's two pages, each with its
+picture (800×500, there), ‹ › and the arrows, then Earlier (2.2.1 to 2.0.0) and the releases' link; in Korean; folded,
 the bulb alone; a phone."""
 from common import *
 
 WS21 = [W('W21', [C('C21', [G('G21', [L('l21')])])])]
 at = lambda d: d.locator('[data-slot=dialog-content][data-page]').get_attribute('data-page')  # (the page shown: every page is in it, only one in sight)
-PAGES = ['Every save reaches your server', 'Exports in dbcat', 'Your board, at once', 'Days left in the Trash', 'Drop on + for a category']
+PAGES = ['askcat, right here', 'askcat can tidy your board']
 order = lambda d: d.evaluate("[...document.querySelectorAll('#side-install, #side-news, #btn-help')].map((e) => e.id)")
 lit = lambda d: d.locator('#side-news').get_attribute('data-news-lit') is not None
 title = lambda d: d.locator('[role=dialog] h3, [role=dialog] [data-news-title]').first.inner_text() if d.locator('[role=dialog] [data-news-title]').count() else d.locator('[role=dialog]').inner_text()
@@ -44,16 +44,13 @@ with sync_playwright() as p:
     seen = []
     for i, name in enumerate(PAGES):
         until(lambda: at(d) == str(i), 4); page = dlg.locator('.corecat-news-page').nth(i); seen.append(at(d) == str(i) and name in page.inner_text())
-        pic = page.locator('img, video')
-        if i < 4:
-            size = until(lambda: pic.count() and pic.first.evaluate("(e) => e.tagName === 'IMG' ? (e.complete && e.naturalWidth ? [e.naturalWidth, e.naturalHeight] : null) : [e.videoWidth, e.videoHeight]"), 5)
-            check(size == [800, 500], f'page {i + 1}, {name}: its picture, 800×500 ({size})')
-        else:
-            check(page.locator('svg.lucide-folder-plus').count() >= 1, f'page {i + 1}, {name}: a large icon')
+        pic = page.locator('img')
+        size = until(lambda: pic.count() and pic.first.evaluate("(e) => e.complete && e.naturalWidth ? [e.naturalWidth, e.naturalHeight] : null"), 5)
+        check(size == [800, 500], f'page {i + 1}, {name}: its picture, 800×500 ({size})')
         d.keyboard.press('ArrowRight'); d.wait_for_timeout(500)
-    check(all(seen), f'2.1.0: five pages, one a feature ({seen})')
+    check(all(seen), f'2.3.0: two pages, one a feature ({seen})')
     text = until(lambda: (lambda t: 'Earlier' in t and t)(dlg.inner_text()), 4)
-    check(text and all(v in text for v in ('2.0.5', '2.0.4', '2.0.3', '2.0.2', '2.0.1', '2.0.0')) and 'Without the extension' in text, 'then Earlier: 2.0.5 to 2.0.0')
+    check(text and all(v in text for v in ('2.2.1', '2.2.0', '2.1.0', '2.0.5', '2.0.0')) and 'Every save reaches your server' in text and 'Without the extension' in text, 'then Earlier: 2.2.1 to 2.0.0')
     link = dlg.locator('a[href="https://github.com/nda111/tabcat/releases"]')
     check(link.count() == 1, "and every release's link")
     d.keyboard.press('Escape'); until(lambda: not dlg.count())
@@ -69,7 +66,7 @@ with sync_playwright() as p:
     d.evaluate("""new Promise((ok) => { const r = indexedDB.open('tabcat'); r.onsuccess = () => { const s = r.result.transaction('kv', 'readwrite').objectStore('kv'); const q = s.get('doc'); q.onsuccess = () => { q.result.look = { ...q.result.look, language: 'ko' }; s.put(q.result, 'doc').onsuccess = ok } } })""")
     d.reload(); d.wait_for_selector('[data-ready]')
     check(until(lambda: '새 소식' in d.inner_text('#side-news')), 'in Korean: 새 소식')
-    d.click('#side-news'); check(until(lambda: '저장한 건 모두 서버로' in dlg.inner_text()), 'its first page in Korean')
+    d.click('#side-news'); check(until(lambda: '여기서 바로 askcat' in dlg.inner_text()), 'its first page in Korean')
     d.keyboard.press('Escape'); until(lambda: not dlg.count())
     # folded: the bulb alone
     d.click('.panel-toggle'); d.wait_for_timeout(700)

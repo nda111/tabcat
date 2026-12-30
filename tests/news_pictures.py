@@ -1,7 +1,8 @@
 """The pictures of tabcat's "What's new" (apps/web/public/news), made from a made-up board: invented sites (*.example), names and an
 account, icons drawn here, a test server and hub on this computer. Nothing real in them, and nothing asked outside (checked: any request
 off this computer fails the run). 800×500, light, webp.
-Build first (npm run build), then: env -u DISPLAY .venv/bin/python tests/news_pictures.py"""
+Build first (npm run build), then: env -u DISPLAY .venv/bin/python tests/news_pictures.py [2.3.0] (2.1.0's, or 2.3.0's: askcat in the
+search box, a made-up askcat on the test server answering as written here)"""
 import base64, io, pathlib, random, re, sys
 from PIL import Image
 sys.path[:0] = [str(pathlib.Path(__file__).parent / 'web'), str(pathlib.Path(__file__).parent / 'extension')]
@@ -49,7 +50,9 @@ LEFT = [  # (made while the dashboard was closed, in an earlier version: never s
 TRASHED = [('Old recipes', '🍲', 0.1), ('여행 준비', '🧳', 6), ('Summer reading list', '📖', 17), ('Moving boxes', '📦', 27.3), ('Gym plan', '🏃', 29.9)]
 
 # ---------- pictures ----------
-def picture(d, el, name, pad=36):
+EXTRA = pathlib.Path(__file__).parent.parent / '.test/news'  # (pictures for other repos' news: outside git)
+
+def picture(d, el, name, pad=36, out=None):
     """The element and a margin round it, widened to 16:10, at 800×500"""
     text = d.locator(el).inner_text(); assert not REAL.search(text), (name, REAL.search(text))
     b = d.locator(el).bounding_box(); vw, vh = d.viewport_size['width'], d.viewport_size['height']
@@ -62,7 +65,7 @@ def picture(d, el, name, pad=36):
         buf = io.BytesIO(); im.save(buf, 'WEBP', quality=q, method=6)
         if buf.tell() < 150_000 or q < 40: break
         q -= 8
-    (OUT / name).write_bytes(buf.getvalue()); print(name, buf.tell(), 'bytes', flush=True)
+    (out or OUT).mkdir(parents=True, exist_ok=True); ((out or OUT) / name).write_bytes(buf.getvalue()); print(name, buf.tell(), 'bytes', flush=True)
 
 outside = []
 DISMISSED = re.search(r"const DISMISSED = '([^']+)'", (pathlib.Path(__file__).parent.parent / 'apps/web/src/ui/NoExtension.tsx').read_text()).group(1)
@@ -75,6 +78,48 @@ def fence(ctx):
     ctx.add_init_script(f"localStorage.setItem({DISMISSED!r}, '1')")  # (the card offering the extension, put away: not what's shown)
 
 FAULT = re.search(r'FAULT = """(.*?)"""', (pathlib.Path(__file__).parent / 'web/test_missed.py').read_text(), re.S).group(1)
+# ---------- 2.3.0: askcat in tabcat (corecat's command window: the cat at the bottom right) ----------
+LISTEN = [x['id'] for x in READING[3]['items']]
+TIDY = 'Move the podcast episodes into Read later'
+SAY = {'model': 'Local model',
+       TIDY: {'text': 'The three episodes in *Listen* go to the end of *Read later*:', 'card': {'tool': 'move_tabs', 'args': {'ids': LISTEN, 'to': 'g-later'}, 'done': '\n\nDone: all three are in *Read later* now.'}}}
+
+def pictures_230():
+    srv = Server(ask=SAY).start()
+    me = srv.user('mina'); seed(me, WORLD)
+    serve(site='web'); serve_hub()
+    try:
+        with sync_playwright() as p:
+            ctx, _, _ = launch(p, dashboard=False, extension=False); fence(ctx); use_hub(ctx)
+            d = ctx.new_page(); d.set_viewport_size({'width': 1280, 'height': 800}); d.emulate_media(color_scheme='light'); d.errors = []; d.on('pageerror', lambda e: d.errors.append(str(e)))
+            d.goto(URL); d.wait_for_selector('[data-ready]'); until(lambda: d.locator('#btn-account').count() == 1, 15)
+            connect(d, None, 'mina'); assert until(lambda: sync_status(d) == 'synced', 20)
+            until(lambda: d.locator('.tc-group[data-id="g-morning"]').count() == 1, 10)
+            d.add_style_tag(content='[data-sonner-toaster] { display: none !important }')
+            assert until(lambda: d.locator('[data-command-cat]').count() == 1, 15); d.mouse.move(700, 760); d.wait_for_timeout(1500)
+            # 1: the window, about the category shown, with suggestions
+            d.locator('[data-command-cat]').click(); d.locator('[data-command-box]').wait_for(); d.mouse.move(700, 760); d.wait_for_timeout(1000)
+            picture(d, 'body', '2.3.0-ask.webp', pad=0)
+            # 2: a change askcat asks for first, what it would move marked on the board
+            d.locator('[data-command-field]').fill(TIDY); d.keyboard.press('Enter')
+            assert until(lambda: d.locator('[data-ask-card]').count() == 1 and d.locator('.ask-marked').count() == 3, 15), d.locator('.ask-marked').count()
+            d.mouse.move(700, 760); d.wait_for_timeout(1500)
+            picture(d, 'body', '2.3.0-tools.webp', pad=0)
+            # (for hubcat's What's new, not tabcat's: the change allowed and done, its Undo in the cat's bubble)
+            d.locator('[data-ask-allow]').click()
+            assert until(lambda: d.locator('[data-ask-undo]').count() >= 1, 15); d.mouse.move(700, 760); d.wait_for_timeout(1500)
+            assert d.locator('.ask-marked').count() == 0
+            picture(d, 'body', '1.8.0-undo.webp', pad=0, out=EXTRA)
+            assert not d.errors, d.errors
+            ctx.close()
+        assert not outside, outside
+        print('nothing asked outside this computer')
+    finally:
+        srv.stop()
+
+if sys.argv[1:] == ['2.3.0']:
+    pictures_230(); sys.exit()
+
 srv = Server(dbcat=True).start()
 me = srv.user('mina'); seed(me, WORLD)
 serve(site='web'); serve_hub()

@@ -20,7 +20,7 @@ permissions:
   contents: write
 
 env:
-  CORECAT_REF: v1.8.0
+  CORECAT_REF: v1.12.0
 
 jobs:
   release:
@@ -45,9 +45,12 @@ jobs:
         run: |
           npm ci
           uv sync --frozen
-      - name: Version (the repository's package.json)
+      - name: Version (the repository's package.json; a tag must say the same)
         id: version
-        run: echo "version=$(node -p "require('./tabcat/package.json').version")" >> "$GITHUB_OUTPUT"
+        run: |
+          v=$(node -p "require('./tabcat/package.json').version")
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          if [[ "$GITHUB_REF" == refs/tags/v* && "$GITHUB_REF_NAME" != "v$v" ]]; then echo "The tag $GITHUB_REF_NAME isn't v$v"; exit 1; fi
       - name: The dashboard, built (for the plugin's wheel)
         working-directory: tabcat
         run: |
@@ -83,6 +86,30 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         working-directory: tabcat
+        # (a release that already has its files, put there from the local stage before the tag (2.3.0 on: a draft with the wheel the
+        # full suite passed on), keeps them: hubcat locks those bytes' sha256. This build's files are then only compared with those on
+        # it, by what they hold (a wheel's RECORD and WHEEL left out): the job fails if they differ. A file built here that isn't on
+        # the release (the extension's zip, when the extension isn't released) is left off)
         run: |
-          gh release upload "${GITHUB_REF_NAME}" tabcat-extension-*.zip dist/*.whl --clobber \
-            || gh release create "${GITHUB_REF_NAME}" tabcat-extension-*.zip dist/*.whl --title "tabcat ${GITHUB_REF_NAME}" --notes-file notes.md
+          have=$(gh release view "$GITHUB_REF_NAME" --json assets -q '.assets | length' 2>/dev/null || echo none)
+          if [[ "$have" == none ]]; then
+            gh release create "$GITHUB_REF_NAME" tabcat-extension-*.zip dist/*.whl --title "tabcat ${GITHUB_REF_NAME}" --notes-file notes.md
+          elif [[ "$have" == 0 ]]; then
+            gh release upload "$GITHUB_REF_NAME" tabcat-extension-*.zip dist/*.whl
+          else
+            echo "The release has its files already; they are kept. Compared with this build's:"
+            mkdir -p kept && gh release download "$GITHUB_REF_NAME" -D kept
+            (cd kept && sha256sum *)
+            differ=0 same=0
+            for f in tabcat-extension-*.zip dist/*.whl; do
+              n=$(basename "$f"); k="kept/$n"; sha256sum "$f"
+              if [[ ! -f "$k" ]]; then echo "$n: not on the release, left off"; continue; fi
+              rm -rf cmp && mkdir -p cmp/a cmp/b
+              (cd cmp/a && unzip -q "../../$f"); (cd cmp/b && unzip -q "../../$k")
+              [[ "$n" == *.whl ]] && rm -f cmp/*/*.dist-info/{RECORD,WHEEL}
+              if diff -r cmp/a cmp/b; then echo "$n: the same files"; same=$((same + 1)); else echo "$n: differs"; differ=1; fi
+            done
+            for k in kept/*; do [[ -e "dist/$(basename "$k")" || -e "$(basename "$k")" ]] || echo "$(basename "$k"): on the release, not built here"; done
+            [[ $same -gt 0 ]] || { echo "None of this build's files is on the release"; differ=1; }
+            exit $differ
+          fi

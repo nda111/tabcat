@@ -37,6 +37,7 @@ if not picked:
     run('typecheck', ['npm', 'run', 'typecheck'])
     run('build', ['npm', 'run', 'build'])
     run('plugin (corecat server tests with the tabcat plugin)', [sys.executable, str(HERE / 'plugin' / 'corecat_tests.py')])
+    run('plugin tools', [sys.executable, str(HERE / 'plugin' / 'test_tools.py')])
 
 tests = [t for t in browser if not picked or t in picked]
 # (one build first, so the parallel ones find it made)

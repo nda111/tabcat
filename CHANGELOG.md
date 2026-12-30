@@ -4,6 +4,53 @@ What changed in each release of tabcat. From 2.0, the dashboard, the extension a
 together; before it, these are the extension's (the 1.x server's: [server/CHANGELOG.md](https://github.com/nda111/tabcat/blob/dfac348/server/CHANGELOG.md)). The full
 notes, with how to install and update, are on [GitHub Releases](https://github.com/nda111/tabcat/releases).
 
+## 2.3.0 (2026-12-30)
+
+Built on corecat 1.13.0.
+
+**Asking askcat**
+
+- With askcat on your server, askcat's cat sits at the bottom right, holding tabcat's cards. Click it, or press Ctrl+K (⌘K), and its
+  box opens about what you picked, the category you're looking at, the workspace or your whole board, with a few suggestions and what
+  you asked before. The search's results end with **Ask askcat about these**, about the links found. The search keeps Ctrl+F and `/`.
+- What askcat would change is shown first as a card from the cat's bubble, and marked on the board till you answer; a change of many
+  fields shows each as it was and as it would be, to untick any. Once done, the bubble says so with its Undo.
+- When askcat isn't on the server or isn't on for your account, there's no cat. What you asked before is forgotten here as you sign out.
+
+**The server plugin**
+
+- Tools for an app on the same server that asks a model for the person (corecat's). They read the board and the open tabs, and change
+  the board as the person could in tabcat. To read: `list_tabs` (the tabs open in their browsers, or one browser's), `search` (titles
+  and addresses across the board and the open tabs), `workspaces`, `groups` (a workspace's), `group` (a group's or a folder's tabs) and
+  `recently_deleted`, `settings` and `browsers` (the list of the person's browsers). To change: `save_tabs` (addresses into a group or
+  folder, or a new group), `move` (anything, all of one kind: tabs and folders, groups into a category and a column, categories,
+  workspaces; sorting is a move in the new order), `move_tabs`, `edit` (many fields of many things at once: names, addresses,
+  descriptions, notes, symbols, colours), `rename`, `make` (a workspace, a category or a folder, as tabcat makes them), `make_group`,
+  `trash` (to Recently deleted), `restore`, `delete_forever` (or empty Recently deleted), `change_settings` (the synced settings) and
+  `change_browsers` (rename, hide or forget a browser in the list, or reorder it).
+- Shared workspaces and the mailbox: `shares` and `mailbox` to read; `share` (with someone, by username, as a manager, an editor or
+  a viewer: a workspace not shared yet becomes shared), `share_role` (what someone may do, or handing it on), `share_remove`,
+  `leave_share`, `cancel_invite`, `stop_sharing` and `answer_invite`. Only a role's change is undone as a step; the card of each of the
+  others says it can't be.
+- `export` (workspaces, or the settings, as tabcat's files, into My files) and `import_file` (a tabcat data or settings file you
+  attached or have in your files: its workspaces added beside yours, or its settings set, as one step).
+- The open tabs, in the browser where tabcat is open: `open_tabs` (addresses, or saved tabs, groups and folders), `close_tabs` (by
+  address, or every duplicate), `focus_tab`, `move_open_tabs` (before another tab, or into a new window), `suspend_tabs`,
+  `resume_tabs` and `close_window`. The open dashboard does it, through the extension, each as one step (going to a tab aside).
+  With no dashboard open, the tool says so.
+- A tool's change reaches every open dashboard at once, as another browser's would. Each says beforehand exactly what it will do,
+  and each is kept as one step: askcat's Undo (or askcat itself) takes all of it back at once, and does it again. What was changed
+  since is left as it is, and said.
+- Workspaces shared with the person are in reach too, as they may: one they only view is read, never changed. The open tabs are those of
+  browsers still signed in, none hidden from the panel. Long lists come 200 at a time.
+- The plugin now needs corecat 1.13 (`corecat-server>=1.13,<2`).
+
+**The dashboard**
+
+- A card's ⋯ menu and the sidebar's language menu give the keyboard's focus back to their button as they shut, and never take it from
+  a field you're typing in.
+- What's new has this release's news, and lines for 2.2.1 and 2.2.0 under Earlier.
+
 ## 2.2.1 (2026-12-18)
 
 Built on corecat 1.8.0.

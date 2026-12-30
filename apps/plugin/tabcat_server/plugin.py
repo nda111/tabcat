@@ -36,7 +36,7 @@ def _web():
 
 # (picks: an export saved in the person's files, an import picked from them (corecat's one drive); tabcat keeps no files of its own)
 # (caps: 'open' (these tabs, on a browser of the account's) is answered by the extension, on the bus: the server only passes it on)
-app = App(name='tabcat', version=_version(), caps=['open'], volatile=['device_tabs'], sync=True, picks=True, corecat='>=1.6,<2', repo='nda111/tabcat', web=_web())
+app = App(name='tabcat', version=_version(), caps=['open'], volatile=['device_tabs'], sync=True, picks=True, corecat='>=1.13,<2', repo='nda111/tabcat', web=_web())
 
 app.schema('''
 create table if not exists device_tabs (  -- each of an account's browsers: its windows and tabs open, as it last said
@@ -201,16 +201,19 @@ def get_device_tabs(user, core):
     """The account's browsers and what each has open, in the order the user put them (the rest as they came;
     `name`: its own, or the one given; `hidden`: kept out of the open tabs panel, shown in its list of them to be
     shown again; `session`: its sign-in while it lasts, for the list of sign-ins to end)."""
-    u, db, notify = user, core.db, core.notify
+    return {'devices': _devices(user['id'], core.db)}
+
+def _devices(uid, db) -> list:
+    """The account's browsers signed in, each with its windows and tabs, as the open tabs panel is given them"""
     db.run('delete from device_tabs where at < ?', time.time() - DEVICE_TABS_DAYS * 86400)
     rows = db.q('''select d.device, d.name, d.label, d.at, d.body, d.forgotten, d.session,
                           exists(select 1 from sessions s where s.user_id = d.user_id and substr(s.token, 1, 16) = d.session and s.expires_at > ?) signed_in
                    from device_tabs d where d.user_id = ? and d.at > ? order by coalesce(d.position, 1e18), d.rowid''',
-                time.time(), u['id'], time.time() - DEVICE_QUIET_DAYS * 86400)
+                time.time(), uid, time.time() - DEVICE_QUIET_DAYS * 86400)
     # (only browsers still signed in to the account: one signed out, its sign-in run out or ended from the account
     # page, no longer shows what it has open)
-    return {'devices': [{'device': r['device'], 'name': r['label'] or r['name'], 'own': r['name'], 'at': r['at'], 'hidden': r['forgotten'] is not None,
-                         'session': r['session'], **json.loads(r['body'])} for r in rows if r['signed_in']]}
+    return [{'device': r['device'], 'name': r['label'] or r['name'], 'own': r['name'], 'at': r['at'], 'hidden': r['forgotten'] is not None,
+             'session': r['session'], **json.loads(r['body'])} for r in rows if r['signed_in']]
 
 @app.route.put('/tabs/order')
 def order_devices(user, body, core):
@@ -250,3 +253,9 @@ def hide_device(device: str, user, body, core):
     db.run('update device_tabs set forgotten = ? where user_id = ? and device = ?', time.time() if hidden else None, u['id'], device[:64])
     notify([u['id']], 'tabs')
     return {'ok': True}
+
+
+
+# (tabcat's tools, corecat's @app.tool: tools.py)
+from . import tools as _tools  # noqa: E402,F401
+from . import sharing as _sharing, files as _files, page_tools as _page_tools  # noqa: E402,F401

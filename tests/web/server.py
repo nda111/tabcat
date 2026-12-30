@@ -44,18 +44,66 @@ if site:
 cfg = C.load({data!r}, port={port}, hub_origins={hub!r}, **({{'public_url': {srv!r}, 'site_hub': site['hub'], 'site_apps': (f"tabcat={{site['tabcat']}}",), 'hub_web': site['hub_web']}} if site else {{}}))
 # (dbcat's place, as far as tabcat sees it: the files app, whose My files the others save in and pick from)
 dbcat = [App(name='dbcat', version='1.0.0', drive=True)] if {dbcat!r} else []
-uvicorn.run(create_app(cfg, apps=[tabcat.app, *dbcat]), host='127.0.0.1', port={port}, log_level='warning')
+# (the tests' own caller of tabcat's tools, as another app on the server calls them: POST /api/toolcall/<tool>, the account's)
+caller = App(name='toolcall', version='1.0.0')
+@caller.route.post('/{{name}}')
+def _call(name: str, user, body, core):
+    from corecat import ToolError
+    try:
+        with core.tools.call(user, 'tabcat', name, body or {{}}, by='test') as r:
+            return {{'ok': True, **r.public()}}
+    except ToolError as e:
+        return {{'ok': False, 'code': e.code, 'message': e.message}}
+# (a pretend askcat, for the dashboard's box (Server(ask=True)): answers at once, saying what it was asked about; what it was asked,
+# at GET /api/toolcall/asked)
+asked = []
+SAY = {ask!r} if isinstance({ask!r}, dict) else {{}}  # (Server(ask={{prompt: {{'text': …, 'card'?: {{'tool': …, 'args': …}}}}}}): the answer to that prompt, a card's words tabcat's own)
+class Pretend:
+    def __init__(self, core): self.core = core
+    def ready(self, user): return {{'ready': True, 'model': SAY.get('model', 'pretend')}}
+    def start(self, a):
+        asked.append({{'app': a.app, 'prompt': a.prompt, 'context': a.context, 'lang': a.lang}})
+        a.lent.close()
+        return {{'run': f'r{{len(asked)}}', 'chat': 'c1'}}
+    def state(self, user, app, run, after, tafter):
+        c = asked[-1]['context']
+        if (say := SAY.get(asked[-1]['prompt'])):
+            if run in allowed:  # (its card allowed: the change done, as one step to undo)
+                return {{'at': 0, 'done': True, 'text': say['text'] + allowed[run]['text'], 'card': None, 'steps': allowed[run]['steps']}}
+            k = say.get('card')
+            card = k and {{'id': 'k1', 'app': 'tabcat', 'tool': k['tool'], 'name': k['tool'], 'args': k['args'], **self.core.tools.card_view(user, 'tabcat', k['tool'], k['args'], asked[-1]['lang'])}}
+            return {{'at': 0, 'done': not card, 'text': say['text'], 'card': card}}
+        return {{'at': 1, 'done': True, 'text': f"About {{sum(len(p.get('tabs', [])) for p in c)}} tabs: {{', '.join(p.get('label', '') for p in c)}}"}}
+    def stop(self, user, app, run): pass
+    def approve(self, user, app, run, card, say, words, answer=None):
+        k = (SAY.get(asked[-1]['prompt']) or {{}}).get('card')
+        if k and say == 'once':  # (a card of SAY's, allowed: its tool run for real, with the card's view and the ticks given)
+            v = self.core.tools.card_view(user, 'tabcat', k['tool'], k['args'], asked[-1]['lang']).get('view')
+            r = self.core.tools.call(user, 'tabcat', k['tool'], k['args'], by='askcat', lang=asked[-1]['lang'], view=v if answer is not None else None, answer=answer)
+            u = r.public().get('undo')
+            allowed[run] = {{'text': k.get('done', ''), 'steps': [u] if u else []}}
+    def picture(self, user, app, data, type): return {{'file': 'p'}}
+allowed = {{}}
+askcat = []
+if {ask!r}:
+    askcat = [App(name='askcat', version='1.0.0', provides=['ask'])]
+    askcat[0].provide('ask')(lambda core: Pretend(core))
+@caller.route.get('/asked')
+def _asked(user):
+    return {{'asked': asked}}
+uvicorn.run(create_app(cfg, apps=[tabcat.app, *dbcat, caller, *askcat]), host='127.0.0.1', port={port}, log_level='warning')
 """
 
 
 class Server:
     """corecat's server with tabcat's plugin, its data in a folder of its own (kept across a restart: stop(), start())"""
-    def __init__(self, own_site=False, dbcat=False):
+    def __init__(self, own_site=False, dbcat=False, ask=False):
         self.data = tempfile.mkdtemp(prefix='tabcat-srv-')
         self.p = None
         self.admin = None
         self.own_site = own_site
         self.dbcat = dbcat
+        self.ask = ask
 
     def start(self):
         env = {**os.environ, 'CORECAT_NO_UPDATES': '1', 'CORECAT_NO_MDNS': '1', 'CORECAT_NO_TAILSCALE': '1'}
@@ -64,7 +112,7 @@ class Server:
             if not (WEB_OUT / 'index.html').exists():
                 build_web()
             site = {'hub': OWN_HUB, 'tabcat': OWN_TABCAT, 'hub_web': str(build_hub()), 'web': str(WEB_OUT)}
-        self.p = subprocess.Popen([str(ROOT / '.venv' / 'bin' / 'python'), '-c', SERVE.format(data=self.data, port=SERVER, hub=HUB, srv=SRV, site=site, dbcat=self.dbcat)], cwd=str(ROOT), env=env)
+        self.p = subprocess.Popen([str(ROOT / '.venv' / 'bin' / 'python'), '-c', SERVE.format(data=self.data, port=SERVER, hub=HUB, srv=SRV, site=site, dbcat=self.dbcat, ask=self.ask)], cwd=str(ROOT), env=env)
         if not until(lambda: httpx.get(f'{SRV}/api/core/hello').status_code == 200, 30):
             raise RuntimeError('the server did not start')
         return self
@@ -161,6 +209,13 @@ def server_doc(c):
                 if was:
                     was[1].remove(was[0])
     return doc
+
+
+def tool(c, name, args=None):
+    """One of tabcat's tools called for the account signed in at `c` (the tests' caller, toolcall): its result's data, or ToolError's"""
+    r = c.post(f'/api/toolcall/{name}', json=args or {})
+    r.raise_for_status()
+    return r.json()
 
 
 def seed(c, workspaces):

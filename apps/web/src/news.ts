@@ -7,6 +7,24 @@ import { FolderPlus } from 'lucide-react'
 export const RELEASES = 'https://github.com/nda111/tabcat/releases'
 export const NEWS: News[] = [
   {
+    version: '2.3.0', date: '2026-12-30',
+    items: [
+      { picture: '/news/2.3.0-ask.webp',
+        en: { title: 'askcat, right here', text: 'With askcat on your server, its cat sits at the bottom right. Click it, or press Ctrl+K, to ask about what you picked, the category you’re looking at or your whole board. Search results can be asked about too.' },
+        ko: { title: '여기서 바로 askcat', text: '서버에 askcat이 있으면 오른쪽 아래에 고양이가 앉아 있어요. 누르거나 Ctrl+K를 눌러, 고른 것이나 보고 있는 카테고리, 보드 전체에 대해 물어봐요. 검색 결과도 물어볼 수 있어요.' } },
+      { picture: '/news/2.3.0-tools.webp',
+        en: { title: 'askcat can tidy your board', text: 'Asked, askcat reads your board and open tabs, and does what you could in tabcat: saves, moves and sorts, edits names, notes and colours, makes and deletes, changes settings, in shared workspaces too as you may. Each change is shown first, marked on the board, and can be undone.' },
+        ko: { title: 'askcat이 보드를 정리해요', text: '부탁하면 askcat이 보드와 열린 탭을 읽고, tabcat에서 내가 할 수 있는 일을 해요. 저장, 이동과 정렬, 이름·노트·색 바꾸기, 만들기와 삭제, 설정 바꾸기까지, 공유받은 워크스페이스도 권한만큼 다뤄요. 바꾸기 전에 먼저 보여 주고 보드에 표시하며, 되돌릴 수 있어요.' } },
+    ],
+  },
+  { version: '2.2.1', date: '2026-12-18', items: [
+    { en: { title: 'Menus under a finger', text: 'On a touch screen, a menu opens as a short tap lets go, so a scroll that starts on its button no longer opens it.' }, ko: { title: '손가락으로 여는 메뉴', text: '터치 화면에서는 짧게 탭하고 손을 뗄 때 메뉴가 열려서, 버튼 위에서 스크롤을 시작해도 메뉴가 열리지 않아요.' } },
+  ] },
+  { version: '2.2.0', date: '2026-12-17', items: [
+    { en: { title: "What's new", text: 'News of each release, in the sidebar.' }, ko: { title: '새 소식', text: '릴리스마다 새 소식을 사이드바에서 봐요.' } },
+    { en: { title: 'Tidier menus', text: 'Right-click menus in the same order as the other CSW Studio apps, with Move to trash last.' }, ko: { title: '정리된 메뉴', text: '오른쪽 클릭 메뉴가 다른 CSW Studio 앱과 같은 순서이고, 휴지통으로 이동은 맨 끝에 있어요.' } },
+  ] },
+  {
     version: '2.1.0', date: '2026-12-17',
     items: [
       { picture: '/news/2.1.0-sent.webp',

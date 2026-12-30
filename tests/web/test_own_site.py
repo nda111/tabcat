@@ -33,6 +33,14 @@ def shot(page, name):
     except Exception as e: print(f'(no screenshot {name}: {str(e).splitlines()[0]})')
 
 
+def at(pg):
+    """A page's address, as it has it (Playwright's page.url can stay about:blank a while for a tab the extension opened)"""
+    try:
+        return pg.evaluate('location.href') if pg.url == 'about:blank' else pg.url
+    except Exception:
+        return ''
+
+
 def dash_tabs(sw, at):
     return sw.evaluate("(u) => chrome.tabs.query({}).then((ts) => ts.filter((t) => (t.url || t.pendingUrl || '').startsWith(u)).map((t) => t.id))", at)
 
@@ -96,7 +104,7 @@ try:
         check(pop.locator(f'#sites .site[data-site="{OWN_TABCAT}"]').count() == 1 and 'tabcat.own.localhost' in pop.inner_text('#dash-at'), f"the popup lists the site allowed, and where the dashboard opens ({pop.inner_text('#sites')!r})")
         pop.click('#open')
         check(until(lambda: len(dash_tabs(sw, OWN_TABCAT + '/')) == 1, 10), f'Open dashboard: the own site\'s ({sw.evaluate("chrome.tabs.query({}).then(ts => ts.map(t => t.url || t.pendingUrl))")})')
-        d = until(lambda: next((pg for pg in ctx.pages if pg.url.startswith(OWN_TABCAT) and not pg.is_closed()), None), 10)
+        d = until(lambda: next((pg for pg in ctx.pages if not pg.is_closed() and at(pg).startswith(OWN_TABCAT)), None), 10)
         d.errors = []
         d.on('pageerror', lambda e: d.errors.append(str(e)))
         d.wait_for_selector('#tabs-panel', timeout=15000)

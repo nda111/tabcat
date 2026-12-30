@@ -337,6 +337,7 @@ async function signedOut() {
     await shareStreams.forget()
     await dropAccountsData()
     localStorage.removeItem(DOC_USER)
+    void import('@corecat/ui/ask').then((m) => m.forgetRecentCommands()) // (the commands asked of askcat here: the account's words too)
   })
 }
 
