@@ -11,8 +11,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@corecat/client": "file:../../.claude/release/v2.3.0/corecat/corecat-client-1.13.0-dev.6.gc079c1b.deb0cd94.tgz",
-    "@corecat/ui": "file:../../.claude/release/v2.3.0/corecat/corecat-ui-1.13.0-dev.6.gc079c1b.deb0cd94.tgz",
+    "@corecat/client": "file:../../.claude/release/v2.3.0/corecat/corecat-client-1.13.0.tgz",
+    "@corecat/ui": "file:../../.claude/release/v2.3.0/corecat/corecat-ui-1.13.0.tgz",
     "cn": "^0.5.2",
     "emojibase-data": "^16.0.3",
     "lucide-react": "^1.88.0",
