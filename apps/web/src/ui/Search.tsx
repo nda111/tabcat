@@ -1,6 +1,7 @@
 // The search dock at the bottom centre of the board (1.x's "search" in app.js): a round magnifier that grows into a field; the results
 // in a card above it, links first, then workspaces, categories, groups and folders. ↑/↓ move, Enter opens a link (Ctrl+Enter in a
-// background tab, Shift+Enter in a new window) or reveals the rest, Esc or a click elsewhere closes. Ctrl+F (⌘F, Ctrl+K) or '/' opens.
+// background tab, Shift+Enter in a new window) or reveals the rest, Esc or a click elsewhere closes. Ctrl+F (⌘F) or '/' opens (and Ctrl+K
+// when askcat isn't here).
 //
 // askcat (ui/Ask.tsx: corecat's command window, the cat at the bottom right): with askcat on the server, the results end with "Ask
 // askcat about these", the window opened about the links found (a picked scope). Ctrl+K is the window's: the search keeps Ctrl+F and '/'.
@@ -12,13 +13,13 @@ import { AskcatMark, openCommand } from '@corecat/ui/ask'
 import { children, locate, type Doc, type Folder, type Group, type Kind, type Link, type Node } from '../data/model'
 import { change } from '../data/store'
 import { useAskcat, linksScope } from './Ask'
-import { currentLang, words } from '../i18n'
+import { words } from '../i18n'
 import { useDoc } from './doc'
 import { Favicon } from './Favicon'
 import { letters, matchIn, findLetters } from './hangul'
 import { bringCard } from './near'
 import { openLinks } from './open'
-import { getUi, setUi, useNarrow, useUi } from './state'
+import { getUi, setUi, useNarrow } from './state'
 import { Scrolls } from './scrolls'
 import { Sym } from './Symbol'
 import { isPicSymbol } from './text'
@@ -173,8 +174,9 @@ export function SearchDock() {
   const [text, setText] = useState('')
   const [hit, setHit] = useState(0)
   const [room, setRoom] = useState(0) // how wide the board is (the field grows to fit it)
-  const ui = useUi()
   const askable = useAskcat()
+  const askHere = useRef(askable)
+  askHere.current = askable
   const dock = useRef<HTMLDivElement>(null)
   const field = useRef<HTMLLabelElement>(null)
   const openNow = useRef(false)
@@ -220,7 +222,9 @@ export function SearchDock() {
     const onKey = (e: KeyboardEvent) => {
       if (document.querySelector('[role=dialog], dialog[open]')) return
       const typing = (e.target as Element | null)?.closest?.('input, textarea, select, [contenteditable=""], [contenteditable=true]')
-      if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'f') { e.preventDefault(); openIt() } // (Ctrl+K: askcat's window, ui/Ask.tsx)
+      const key = e.key.toLowerCase()
+      // (Ctrl+K: askcat's window when it's here (ui/Ask.tsx), else the search's, as before askcat)
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && (key === 'f' || (key === 'k' && !askHere.current))) { e.preventDefault(); openIt() }
       else if (e.key === '/' && !typing && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); openIt() }
     }
     window.addEventListener('keydown', onKey)
@@ -257,17 +261,16 @@ export function SearchDock() {
     )
   }
 
-  const shown_ = open
-  const kb = useKeyboard(shown_ && narrow)
+  const kb = useKeyboard(open && narrow)
   const wide = narrow ? room - 24 : Math.min(600, room - 36)
-  const rise = shown_ ? (narrow ? 12 + kb.under : 44) : narrow ? 20 : 28
+  const rise = open ? (narrow ? 12 + kb.under : 44) : narrow ? 20 : 28
   // (the results above the field, within what the keyboard leaves: the field, its gap, a little room at the top)
   const roomAbove = narrow && kb.under ? Math.max(120, Math.min(kb.seen * 0.55, kb.seen - 12 - 48 - 8 - 56)) : undefined
   const nLinks = found ? Math.min(found.links.length, CAP) : 0
   return (
-    <motion.div ref={dock} className={`search-dock${shown_ ? ' open' : ''}${narrow ? ' narrow' : ''}`} data-search={open ? 'open' : undefined}
-      initial={false} animate={{ width: shown_ && room ? Math.max(ROUND, wide) : ROUND, bottom: rise }}
-      transition={shown_ ? SPRINGS_OPEN : GLIDES_SHUT}
+    <motion.div ref={dock} className={`search-dock${open ? ' open' : ''}${narrow ? ' narrow' : ''}`} data-search={open ? 'open' : undefined}
+      initial={false} animate={{ width: open && room ? Math.max(ROUND, wide) : ROUND, bottom: rise }}
+      transition={open ? SPRINGS_OPEN : GLIDES_SHUT}
       onAnimationComplete={() => { if (!openNow.current && !reduced()) field.current?.animate(SQUISH, { duration: 300, easing: 'ease-out' }) }}>
       <AnimatePresence>
         {open && found && (

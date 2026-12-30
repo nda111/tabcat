@@ -12,7 +12,7 @@ Built on corecat 1.13.0.
 
 - With askcat on your server, askcat's cat sits at the bottom right, holding tabcat's cards. Click it, or press Ctrl+K (⌘K), and its
   box opens about what you picked, the category you're looking at, the workspace or your whole board, with a few suggestions and what
-  you asked before. The search's results end with **Ask askcat about these**, about the links found. The search keeps Ctrl+F and `/`.
+  you asked before. The search's results end with **Ask askcat about these**, about the links found. The search keeps Ctrl+F and `/`, and Ctrl+K where askcat isn't.
 - What askcat would change is shown first as a card from the cat's bubble, and marked on the board till you answer; a change of many
   fields shows each as it was and as it would be, to untick any. Once done, the bubble says so with its Undo.
 - On a phone, the box opens as a sheet without bringing up the keyboard, and Back closes it (or puts a card back into the bubble)
