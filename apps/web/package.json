@@ -1,6 +1,6 @@
 {
   "name": "@tabcat/web",
-  "version": "2.3.0-dev.3",
+  "version": "2.3.0-dev.4",
   "license": "AGPL-3.0-only",
   "private": true,
   "type": "module",
@@ -11,8 +11,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@corecat/client": "file:../../.claude/release/v2.3.0/corecat/corecat-client-1.13.0-dev.4.gc079c1b.dc59077e.tgz",
-    "@corecat/ui": "file:../../.claude/release/v2.3.0/corecat/corecat-ui-1.13.0-dev.4.gc079c1b.dc59077e.tgz",
+    "@corecat/client": "file:../../.claude/release/v2.3.0/corecat/corecat-client-1.13.0-dev.5.gc079c1b.db7b17a2.tgz",
+    "@corecat/ui": "file:../../.claude/release/v2.3.0/corecat/corecat-ui-1.13.0-dev.5.gc079c1b.db7b17a2.tgz",
     "cn": "^0.5.2",
     "emojibase-data": "^16.0.3",
     "lucide-react": "^1.88.0",
