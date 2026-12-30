@@ -82,8 +82,8 @@ try:
         check(m['ok'] and until(lambda: win(h2) != home and win(h2) == win(r1), 10), f'move_open_tabs: into a new window together ({m})')
         w = tool(boss, 'close_window', {'url': h2})
         check(w['ok'] and w['data']['closed'] == 2 and until(lambda: not at(h2) and not at(r1), 10), f'close_window: it and its tabs ({w})')
-        tool(boss, 'undo', {'step': w['undo']['id']})
-        check(until(lambda: len(at(h2)) == 1 and len(at(r1)) == 1, 10), 'undone: the window back with its tabs')
+        hu = boss.post(f"/api/tabcat/_steps/{w['undo']['id']}/undo")  # (as askcat's Undo does: corecat's route, off the event loop)
+        check(hu.status_code == 200 and until(lambda: len(at(h2)) == 1 and len(at(r1)) == 1, 10), f'undone through the steps route: the window back with its tabs ({hu.text[:200]})')
         m = tool(boss, 'move_open_tabs', {'urls': [h2], 'before': h1})
         check(m['ok'] and until(lambda: win(h2) == home and at(h2)[0]['index'] == at(h1)[0]['index'] - 1, 10), 'moved before another tab, in its window')
         was = at(h2)[0]['windowId'], at(h2)[0]['index']
