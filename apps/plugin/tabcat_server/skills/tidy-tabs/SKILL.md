@@ -1,9 +1,10 @@
 ---
 name: tidy-tabs
-title: {en: Tidy tabs, ko: 탭정리}
-about: {en: Sort open tabs by topic into groups on the board, ko: 열린 탭을 주제별로 나눠 보드에 그룹으로 정리}
-apps: [tabcat]
-needs: none
+description: Sort open tabs by topic into groups on the board.
+metadata:
+  title: Tidy tabs
+  title-ko: 탭정리
+  description-ko: 열린 탭을 주제별로 나눠 보드에 그룹으로 정리
 ---
 Tidy the person's open tabs by topic.
 

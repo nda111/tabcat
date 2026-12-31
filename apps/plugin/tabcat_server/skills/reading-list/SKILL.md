@@ -1,9 +1,10 @@
 ---
 name: reading-list
-title: {en: Reading list, ko: 읽기목록}
-about: {en: Save tabs to read later in one group, ko: 나중에 읽을 탭을 한 그룹에 저장}
-apps: [tabcat]
-needs: none
+description: Save tabs to read later in one group.
+metadata:
+  title: Reading list
+  title-ko: 읽기목록
+  description-ko: 나중에 읽을 탭을 한 그룹에 저장
 ---
 Save tabs for the person to read later.
 

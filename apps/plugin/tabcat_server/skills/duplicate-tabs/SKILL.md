@@ -1,9 +1,10 @@
 ---
 name: duplicate-tabs
-title: {en: Duplicate tabs, ko: 중복탭}
-about: {en: Close open tabs that another tab already has open, ko: 같은 주소로 두 번 이상 열린 탭 닫기}
-apps: [tabcat]
-needs: none
+description: Close open tabs that another tab already has open.
+metadata:
+  title: Duplicate tabs
+  title-ko: 중복탭
+  description-ko: 같은 주소로 두 번 이상 열린 탭 닫기
 ---
 Find and close the person's duplicate open tabs.
 

@@ -1,9 +1,10 @@
 ---
 name: suspend-tabs
-title: {en: Suspend tabs, ko: 탭재우기}
-about: {en: Suspend open tabs to save memory, or save them to the board and close them, ko: 열린 탭을 재워 메모리 아끼기, 또는 보드에 저장하고 닫기}
-apps: [tabcat]
-needs: none
+description: Suspend open tabs to save memory, or save them to the board and close them.
+metadata:
+  title: Suspend tabs
+  title-ko: 탭재우기
+  description-ko: 열린 탭을 재워 메모리 아끼기, 또는 보드에 저장하고 닫기
 ---
 Suspend the person's open tabs, or save and close them if they ask.
 
