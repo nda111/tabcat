@@ -120,23 +120,24 @@ function scrollTo(args: Record<string, unknown>) {
   return `${quote((r.node as { name?: string }).name || (r.node as { url?: string }).url || '')} is scrolled to and flashed.`
 }
 
+// (the done lines name no argument that may be an id: the person reads them in the cat's bubble)
 const ID = { type: 'string', description: 'Its id (as tabcat_search or tabcat_workspaces give it) or its name' }
 
 /** Offered while this page is open (boot.ts) */
 export function startViews() {
   addPageView({ name: 'open_workspace', about: 'Open a workspace on this page and show it (and one of its categories, if given).',
     params: { type: 'object', properties: { workspace: ID, category: { type: 'string', description: 'A category of it to show: its id or name' } }, required: ['workspace'] },
-    done: { en: 'Opened {workspace}', ko: '{workspace} 열기' }, run: openWorkspace })
+    done: { en: 'Opened the workspace', ko: '작업 공간을 열었어요' }, run: openWorkspace })
   addPageView({ name: 'open_group', about: 'Show a group or folder on this page: its workspace and category opened, unfolded, scrolled to.',
     params: { type: 'object', properties: { group: ID }, required: ['group'] },
-    done: { en: 'Showed {group}', ko: '{group} 보여 주기' }, run: openGroup })
+    done: { en: 'Showed the group', ko: '그룹을 보여 드렸어요' }, run: openGroup })
   addPageView({ name: 'search', about: "Show the board's search with these words and its results, for the person to see and choose from.",
     params: { type: 'object', properties: { words: { type: 'string', description: 'The words to look for' } }, required: ['words'] },
-    done: { en: 'Searched for {words}', ko: '"{words}" 검색' }, run: search })
+    done: { en: 'Searched for “{words}”', ko: '“{words}”(으)로 검색했어요' }, run: search })
   addPageView({ name: 'select', about: 'Pick saved tabs and folders, or groups, on the board by their ids, as the person would (none: let go of all).',
     params: { type: 'object', properties: { ids: { type: 'array', items: { type: 'string' }, description: 'Their ids, all tabs and folders, or all groups' } }, required: ['ids'] },
-    done: { en: 'Picked them on the board', ko: '보드에서 고르기' }, run: select })
+    done: { en: 'Picked them on the board', ko: '보드에서 골라 두었어요' }, run: select })
   addPageView({ name: 'scroll_to', about: 'Scroll the board to a saved tab, folder or group by its id (its workspace opened), and flash it.',
     params: { type: 'object', properties: { id: { type: 'string', description: 'Its id' } }, required: ['id'] },
-    done: { en: 'Scrolled to it', ko: '그곳으로 스크롤' }, run: scrollTo })
+    done: { en: 'Scrolled to it', ko: '그곳으로 옮겨 보여 드렸어요' }, run: scrollTo })
 }
