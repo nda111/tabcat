@@ -92,7 +92,21 @@ def _card_of(fn):
         out = fn(board, args, lang)
         text, view = out if isinstance(out, tuple) else (out, None)
         return V.Card(text, view=view, marks=_marks(board))
+    card.made = fn
     return card
+
+
+def _shared_asks(card):
+    """A light tool's asks= (corecat 1.13.0): this call asks, as an ordinary change, when what it changes is in a shared workspace (seen by
+    the others in it); made on a board of its own, as its card is. Refused (a viewer's, say): it asks, and its card says why"""
+    def asks(user, args):
+        board = _board(user)
+        try:
+            card.made(board, args, 'en')
+        except ToolError:
+            return True
+        return bool(board.changes()[1])
+    return asks
 
 
 def _check(board):
@@ -369,7 +383,7 @@ def _save_card(board, args, lang):
                   'group': {'type': 'string', 'description': "Into this group or folder: its id (or its name). Neither this nor new_group: the default group, as the extension saves"},
                   'new_group': {'type': 'string', 'description': 'Into a new group of this name'},
                   'workspace': {'type': 'string', 'description': "The new group's workspace (its first category): its id (or its name); default the first"}},
-          optional=('titles', 'group', 'new_group', 'workspace'), kind='light', step=True, touches=TOUCH_CHANGE, card=_save_card, label={'en': 'Save tabs', 'ko': '탭 저장'})
+          optional=('titles', 'group', 'new_group', 'workspace'), kind='light', step=True, touches=TOUCH_CHANGE, card=_save_card, asks=_shared_asks(_save_card), label={'en': 'Save tabs', 'ko': '탭 저장'})
 def save_tabs(call):
     board = _board(call)
     holder, _, _, ids = _do_save(board, call.args)
@@ -438,7 +452,7 @@ def _rename_card(board, args, lang):
 
 @app.tool('rename', 'Rename a workspace, category, group, folder or saved tab, by its id; a group named like another gets a number.',
           params={'id': {'type': 'string', 'description': 'Its id'}, 'name': {'type': 'string', 'description': 'The new name'}},
-          kind='light', step=True, touches=TOUCH_CHANGE, card=_rename_card, label={'en': 'Rename', 'ko': '이름 바꾸기'})
+          kind='light', step=True, touches=TOUCH_CHANGE, card=_rename_card, asks=_shared_asks(_rename_card), label={'en': 'Rename', 'ko': '이름 바꾸기'})
 def rename(call):
     board = _board(call)
     n, _, name = _do_rename(board, call.args)
@@ -467,7 +481,7 @@ def _make_card(board, args, lang):
                   'workspace': {'type': 'string', 'description': 'In its first category: its id (or its name); default the first workspace'},
                   'category': {'type': 'string', 'description': 'In this category: its id (or its name)'},
                   'symbol': {'type': 'string', 'description': 'An emoji or a letter shown before its name'}},
-          optional=('workspace', 'category', 'symbol'), kind='light', step=True, touches=TOUCH_CHANGE, card=_make_card, label={'en': 'Make a group', 'ko': '그룹 만들기'})
+          optional=('workspace', 'category', 'symbol'), kind='light', step=True, touches=TOUCH_CHANGE, card=_make_card, asks=_shared_asks(_make_card), label={'en': 'Make a group', 'ko': '그룹 만들기'})
 def make_group(call):
     board = _board(call)
     cat, g = _do_make(board, call.args)
@@ -542,7 +556,7 @@ def _restore_card(board, args, lang):
 
 @app.tool('restore', 'Put something back from Recently deleted, by its id there (tabcat_recently_deleted lists them: call it first), where it was (or as near as is left). The person approves its card, so offer it rather than asking which.',
           params={'id': {'type': 'string', 'description': 'Its id in Recently deleted (tabcat_recently_deleted)'}},
-          kind='light', step=True, touches=TOUCH_CHANGE, card=_restore_card, label={'en': 'Put back from Recently deleted', 'ko': '최근 삭제에서 복원'})
+          kind='light', step=True, touches=TOUCH_CHANGE, card=_restore_card, asks=_shared_asks(_restore_card), label={'en': 'Put back from Recently deleted', 'ko': '최근 삭제에서 복원'})
 def restore(call):
     board = _board(call)
     e = _do_restore(board, call.args)
@@ -754,7 +768,7 @@ def _make_card_(board, args, lang):
                   'position': {'type': 'integer', 'description': 'Where among the others there, from 0 (default: the end)'},
                   'symbol': {'type': 'string', 'description': "A workspace's or folder's emoji or letter"},
                   'description': {'type': 'string', 'description': "A workspace's description"}},
-          optional=('name', 'in', 'position', 'symbol', 'description'), kind='light', step=True, touches=TOUCH_CHANGE, card=_make_card_, label={'en': 'Make something new', 'ko': '새로 만들기'})
+          optional=('name', 'in', 'position', 'symbol', 'description'), kind='light', step=True, touches=TOUCH_CHANGE, card=_make_card_, asks=_shared_asks(_make_card_), label={'en': 'Make something new', 'ko': '새로 만들기'})
 def make(call):
     board = _board(call)
     node, parent = _do_make_node(board, call.args, call.lang)
