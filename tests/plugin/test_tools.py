@@ -210,10 +210,11 @@ check(e1 and e1.code == 'not-allowed' and 'viewing' in e1.message and e2 and e2.
 check(fails('trash', {'ids': ['team']}).code == 'not-allowed', "a shared workspace itself isn't moved to Recently deleted: left, in tabcat")
 READS = ('list_tabs', 'search', 'workspaces', 'groups', 'group', 'recently_deleted', 'settings', 'browsers', 'shares', 'mailbox')
 LASTING = ('share', 'share_remove', 'leave_share', 'cancel_invite', 'stop_sharing', 'answer_invite')
-check(all(s.kind == ('read' if s.name in READS else 'lasting' if s.name in LASTING else 'change') for s in core.tools.list(ann, apps=['tabcat']))
+LIGHT = ('save_tabs', 'make_group', 'make', 'rename', 'restore')  # (added to, or one thing put back: done at once, undone with one Undo)
+check(all(s.kind == ('read' if s.name in READS else 'lasting' if s.name in LASTING else 'light' if s.name in LIGHT else 'change') for s in core.tools.list(ann, apps=['tabcat']))
       and len(core.tools.list(ann, apps=['tabcat'])) == 39 and any(s.name == 'undo' for s in core.tools.list(ann, apps=['tabcat'])),
-      "38 tools and corecat's tabcat_undo, each a read, a change or lasting (what can't be undone)")
-check(all(s.public('en')['step'] == (s.kind == 'change' and s.name not in ('undo', 'export', 'focus_tab')) for s in core.tools.list(ann, apps=['tabcat'])),
+      "38 tools and corecat's tabcat_undo, each a read, a light change, a change or lasting (what can't be undone)")
+check(all(s.public('en')['step'] == (s.kind in ('change', 'light') and s.name not in ('undo', 'export', 'focus_tab')) for s in core.tools.list(ann, apps=['tabcat'])),
       'each change tool says it keeps one step to undo (step=True); the reads, the lasting ones, the export (a new file), going to a tab and tabcat_undo not')
 
 # ---------- one step to undo (corecat 1.12's steps) ----------
