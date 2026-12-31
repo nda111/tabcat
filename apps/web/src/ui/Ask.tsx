@@ -78,13 +78,13 @@ const said = (key: 'found' | 'picked', n: number, v: Record<string, string | num
 /** The links found by a search, as a picked scope (Search.tsx's "Ask askcat about these") */
 export function linksScope(q: string, links: Link[]): ScopeItem {
   return { id: 'found', of: 'picked', label: said('found', links.length, { q }), items: links.slice(0, MOST).map((l) => ({ id: l.id, label: nameOf(l) })),
-           more: Math.max(0, links.length - MOST) }
+           more: Math.max(0, links.length - MOST), needs: ['items'] }
 }
 
 function scope(): ScopeItem[] {
   const doc = current(), ui = getUi(), out: ScopeItem[] = []
   const picked = [...groups.get(), ...items.get()].map((id) => locate(doc, id)?.node).filter((n): n is Node => !!n)
-  if (picked.length) out.push({ id: 'picked', of: 'picked', label: said('picked', picked.length), items: picked.slice(0, MOST).map((n) => ({ id: n.id, label: nameOf(n) })), more: Math.max(0, picked.length - MOST) })
+  if (picked.length) out.push({ id: 'picked', of: 'picked', label: said('picked', picked.length), items: picked.slice(0, MOST).map((n) => ({ id: n.id, label: nameOf(n) })), more: Math.max(0, picked.length - MOST), needs: ['items'] })
   const ws = doc.workspaces.find((x) => x.id === ui.workspace && !x.stub) ?? doc.workspaces.find((x) => !x.stub)
   const cat = ws && (ws.categories.find((c) => c.id === ui.categories[ws.id]) ?? ws.categories[0])
   if (ws && cat) out.push({ id: cat.id, of: 'place', label: `${cat.name} · ${ws.name}`, ref: cat.id })
