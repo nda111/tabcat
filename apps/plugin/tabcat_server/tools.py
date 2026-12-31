@@ -421,7 +421,7 @@ def _move_card(board, args, lang):
           params={'ids': {'type': 'array', 'items': {'type': 'string'}, 'description': 'The ids of the tabs or folders, in the order they are to be'},
                   'to': {'type': 'string', 'description': 'The group or folder: its id (or its name)'},
                   'position': {'type': 'integer', 'description': 'Where among its items, from 0 (default: the end)'}},
-          optional=('position',), kind='change', step=True, touches=TOUCH_CHANGE, card=_move_card, label={'en': 'Move saved tabs', 'ko': '저장한 탭 옮기기'})
+          optional=('position',), kind='light', step=True, touches=TOUCH_CHANGE, card=_move_card, asks=_shared_asks(_move_card), label={'en': 'Move saved tabs', 'ko': '저장한 탭 옮기기'})
 def move_tabs(call):
     board = _board(call)
     to, names = _do_move(board, call.args)
@@ -761,7 +761,7 @@ def _make_card_(board, args, lang):
     return _say(lang, f'Make {_name_of(node, lang)}{where}', (f'{_name_of(parent, lang)}에 ' if parent else '') + f'{_name_of(node, lang)} 만들기')
 
 
-@app.tool('make', "Make a workspace, a category or a folder (a new workspace or category comes with an Inbox group, as tabcat makes them); gives back its id.",
+@app.tool('make', "Make a workspace, a category or a folder (a new workspace or category comes with an Inbox group, as tabcat makes them); gives back its id (and that Inbox group's, as inbox).",
           params={'kind': {'type': 'string', 'enum': ['workspace', 'category', 'folder']},
                   'name': {'type': 'string', 'description': 'Its name (default as tabcat names a new one)'},
                   'in': {'type': 'string', 'description': "A category: its workspace's id (default the first); a folder: its group's or folder's id"},
@@ -773,7 +773,13 @@ def make(call):
     board = _board(call)
     node, parent = _do_make_node(board, call.args, call.lang)
     return _save(board, call, {'en': f'Make {_name_of(node, "en")}', 'ko': f'{_name_of(node, "ko")} 만들기'},
-                 {'id': node['id'], 'kind': node['type'], 'name': node['name'], **({'in': parent['id']} if parent else {})})
+                 {'id': node['id'], 'kind': node['type'], 'name': node['name'], **({'in': parent['id']} if parent else {}), **_inbox_of(node)})
+
+
+def _inbox_of(node):
+    """A new workspace's or category's Inbox group, to save or move into next"""
+    cat = node['categories'][0] if node['type'] == 'workspace' else node if node['type'] == 'category' else None
+    return {'inbox': cat['groups'][0]['id']} if cat and cat['groups'] else {}
 
 
 INTO = {'workspace': (), 'category': ('workspace',), 'group': ('category', 'workspace'), 'folder': ('group', 'folder', 'workspace', 'category'),
@@ -845,7 +851,7 @@ def _move_any_card(board, args, lang):
                   'to': {'type': 'string', 'description': 'Into this: its id (none for workspaces)'},
                   'position': {'type': 'integer', 'description': 'Where among what is there, from 0 (default: the end)'},
                   'column': {'type': 'integer', 'description': "Groups: the board's column, from 0"}},
-          optional=('to', 'position', 'column'), kind='change', step=True, touches=TOUCH_CHANGE, card=_move_any_card, label={'en': 'Move', 'ko': '옮기기'})
+          optional=('to', 'position', 'column'), kind='light', step=True, touches=TOUCH_CHANGE, card=_move_any_card, asks=_shared_asks(_move_any_card), label={'en': 'Move', 'ko': '옮기기'})
 def move(call):
     board = _board(call)
     to, nodes = _do_move_any(board, call.args)

@@ -210,7 +210,7 @@ check(e1 and e1.code == 'not-allowed' and 'viewing' in e1.message and e2 and e2.
 check(fails('trash', {'ids': ['team']}).code == 'not-allowed', "a shared workspace itself isn't moved to Recently deleted: left, in tabcat")
 READS = ('list_tabs', 'search', 'workspaces', 'groups', 'group', 'recently_deleted', 'settings', 'browsers', 'shares', 'mailbox')
 LASTING = ('share', 'share_remove', 'leave_share', 'cancel_invite', 'stop_sharing', 'answer_invite')
-LIGHT = ('save_tabs', 'make_group', 'make', 'rename', 'restore')  # (added to, or one thing put back: done at once, undone with one Undo)
+LIGHT = ('save_tabs', 'make_group', 'make', 'rename', 'restore', 'move_tabs', 'move')  # (added to, one thing put back, or moved within the person's own: done at once, undone with one Undo)
 check(all(s.kind == ('read' if s.name in READS else 'lasting' if s.name in LASTING else 'light' if s.name in LIGHT else 'change') for s in core.tools.list(ann, apps=['tabcat']))
       and len(core.tools.list(ann, apps=['tabcat'])) == 39 and any(s.name == 'undo' for s in core.tools.list(ann, apps=['tabcat'])),
       "38 tools and corecat's tabcat_undo, each a read, a light change, a change or lasting (what can't be undone)")
