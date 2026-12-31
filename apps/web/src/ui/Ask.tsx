@@ -3,9 +3,10 @@
 // category shown, the workspace or the whole board (scope), with a few suggestions. A card askcat would like approved marks in the board
 // what it would change (preview: the tool's marks, board.py's touched ids). Search's results open it about the links found (Search.tsx).
 //
-// Whether askcat is here is asked once for each account, a while after its data first synced (a page shut at once asks nothing: the
-// server counts every request), and the window is drawn only then: no askcat on the server, nothing drawn.
-import { useEffect, useRef, useSyncExternalStore } from 'react'
+// Whether askcat is here is asked once for each account, as soon as the hub says who's signed in, and the window is drawn as it's known:
+// no askcat on the server, nothing drawn. The last answer is kept for each account in this browser, so a page drawn again shows the cat
+// at once while it's asked behind it.
+import { useEffect, useSyncExternalStore } from 'react'
 import { CommandWindow, type CatItem, type CommandSuggestion, type PreviewCard, type ScopeItem } from '@corecat/ui/ask'
 import { createAsk } from '@corecat/client'
 import { locate, type Link, type Node } from '../data/model'
@@ -32,9 +33,14 @@ const w = words({
 const MOST = 200 // (a scope's things named, at most: the rest counted)
 
 // ---------- whether askcat is here ----------
-const ASK_AFTER = 3000 // (ms after the first sync)
 let asker: ReturnType<typeof createAsk> | null = null
 const askOf = () => (asker ??= createAsk('tabcat'))
+const SEEN = 'tabcat:askcat' // (localStorage: the accounts askcat was found here for, last asked)
+const seen = (): number[] => { try { const l = JSON.parse(localStorage.getItem(SEEN) ?? '[]'); return Array.isArray(l) ? l : [] } catch { return [] } }
+function remember(who: number, can: boolean) {
+  const l = seen().filter((x) => x !== who)
+  try { localStorage.setItem(SEEN, JSON.stringify(can ? [...l, who] : l)) } catch { /* (not kept: asked again next time) */ }
+}
 let known: { who: number; can: boolean } = { who: 0, can: false }
 let asking = 0
 const heard = new Set<() => void>()
@@ -45,22 +51,23 @@ function lookFor(who: number) {
     if (asking !== who) return
     asking = 0
     known = { who, can }
+    remember(who, can)
     heard.forEach((f) => f())
   })
 }
-/** Whether askcat can be asked by this account here (one with no model yet too: its box says how to set it up) */
+/** The account signed in here, as the hub says (0: none) */
+export function useAccount() {
+  const { hub } = useConn()
+  return hub.server && hub.user ? hub.user.id : 0
+}
+/** Whether askcat can be asked by this account here (one with no model yet too: its box says how to set it up); till it's answered,
+ *  what it was the last time here */
 export function useAskcat() {
-  const conn = useConn()
-  const synced = useRef(0) // (the account whose data was synced once here: 'sending' after it changes nothing)
-  if (conn.me && conn.sync === 'synced') synced.current = conn.me.id
-  const who = conn.me && conn.me.id === synced.current ? conn.me.id : 0
+  const who = useAccount()
   const now = useSyncExternalStore((f) => { heard.add(f); return () => void heard.delete(f) }, () => known)
-  useEffect(() => {
-    if (!who) return
-    const t = setTimeout(() => lookFor(who), ASK_AFTER)
-    return () => clearTimeout(t)
-  }, [who])
-  return !!who && now.who === who && now.can
+  useEffect(() => { if (who) lookFor(who) }, [who])
+  if (!who) return false
+  return now.who === who ? now.can : seen().includes(who)
 }
 
 // ---------- what it's about ----------
@@ -114,7 +121,7 @@ const FAN: CatItem = {
 
 export function AskHost() {
   const here = useAskcat()
-  const conn = useConn()
+  const who = useAccount()
   if (!here) return null
-  return <CommandWindow app="tabcat" lang={currentLang() === 'ko' ? 'ko' : 'en'} item={FAN} scope={scope} suggestions={suggestions} preview={preview} account={conn.me?.id} shortcutIn="fields" />
+  return <CommandWindow app="tabcat" lang={currentLang() === 'ko' ? 'ko' : 'en'} item={FAN} scope={scope} suggestions={suggestions} preview={preview} account={who} shortcutIn="fields" />
 }
