@@ -40,6 +40,7 @@ import { SharingProvider } from './ui/Sharing'
 import { readOnly } from './data/shares'
 import { useShareLive } from '@corecat/ui/share'
 import { live } from './data/shares'
+import { useViewBack } from './ui/views'
 
 function Dashboard() {
   // (drawn with what the editor has laid over it, as it's typed: ui/preview.ts. Never kept: changes go through the store)
@@ -73,6 +74,7 @@ function Dashboard() {
   useBack(narrow, drawer, () => setDrawer(false))
   useBack(narrow, searching, closeSearch)
   useBack(narrow, picked, clearAllPicks)
+  useViewBack() // (askcat's moves around the page: ui/views.ts)
   return (
     <SharingProvider>
     <div id="app" data-ready className={[narrow && 'narrow', ws && readOnly(doc, ws.id) && 'viewing'].filter(Boolean).join(' ') || undefined}>

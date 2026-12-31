@@ -2,36 +2,46 @@
 // results, pick links, scroll to something. They only change what's shown, at once, with no card and no undo; data changes stay the
 // plugin's server tools. They're offered only from this page, while it's open.
 //
-// Opening a workspace (or a group in another one) is a step in the browser's history, so Back goes back to where the page was. Not
-// while corecat's Back steps are laid over the page (a touch screen, or something open: @corecat/ui lib/back): there the change is made
-// without one, as the sidebar makes it.
+// Opening a workspace (or a group in another one) leaves where the page was on a trail that Back goes back along, one place a Back
+// (corecat's useBack, held as many steps as the trail is long: App.tsx's useViewBack), after what's open over the page has closed.
+import { useSyncExternalStore } from 'react'
 import { addPageView } from '@corecat/client'
+import { useBack } from '@corecat/ui/lib/back'
 import { locate, type Doc, type Node, type Workspace } from '../data/model'
 import { current } from '../data/store'
 import { reveal, searchCount, showSearch } from './Search'
 import { groups, items } from './selection'
 import { getUi, setUi, type Ui } from './state'
 
-const KEY = 'tabcat-view'
-const OVER = 'corecat-over' // (corecat lib/back's steps)
 type Shown = Pick<Ui, 'workspace' | 'categories'>
 const here = (): Shown => { const ui = getUi(); return { workspace: ui.workspace, categories: ui.categories } }
-const state = () => (history.state ?? {}) as Record<string, unknown>
+const TRAIL_MOST = 20
 
-/** What's shown changed by `move`: a step in the history when the workspace or category shown changes */
+// (the places askcat moved the page away from, newest last)
+let trail: Shown[] = []
+const heard = new Set<() => void>()
+const tell = () => heard.forEach((f) => f())
+
+/** What's shown changed by `move`: where the page was put on the trail when the workspace or category shown changes */
 function go(move: () => void) {
   const before = here()
-  const stepped = !Number(state()[OVER] ?? 0)
-  if (stepped) history.replaceState({ ...state(), [KEY]: before }, '')
   move()
-  const after = here()
-  const ws = after.workspace
-  if (stepped && (ws !== before.workspace || (ws && after.categories[ws] !== before.categories[ws]))) history.pushState({ ...state(), [KEY]: after }, '')
+  const after = here(), ws = after.workspace
+  if (ws !== before.workspace || (ws && after.categories[ws] !== before.categories[ws])) { trail = [...trail, before].slice(-TRAIL_MOST); tell() }
 }
 
-function back(e: PopStateEvent) {
-  const shown = (e.state as Record<string, unknown> | null)?.[KEY] as Shown | undefined
-  if (shown && typeof shown === 'object' && 'workspace' in shown) setUi({ workspace: shown.workspace, categories: { ...getUi().categories, ...shown.categories } })
+/** One Back: the place before the latest move */
+function goBack() {
+  const to = trail.at(-1)
+  trail = trail.slice(0, -1)
+  tell()
+  if (to) setUi({ workspace: to.workspace, categories: { ...getUi().categories, ...to.categories } })
+}
+
+/** Back along askcat's moves, for the page (App.tsx): each Back one place back, until the trail is gone */
+export function useViewBack() {
+  const n = useSyncExternalStore((f) => { heard.add(f); return () => void heard.delete(f) }, () => trail.length)
+  useBack(true, n, goBack)
 }
 
 const text = (v: unknown) => (typeof v === 'string' ? v.trim() : '')
@@ -114,7 +124,6 @@ const ID = { type: 'string', description: 'Its id (as tabcat_search or tabcat_wo
 
 /** Offered while this page is open (boot.ts) */
 export function startViews() {
-  addEventListener('popstate', back)
   addPageView({ name: 'open_workspace', about: 'Open a workspace on this page and show it (and one of its categories, if given).',
     params: { type: 'object', properties: { workspace: ID, category: { type: 'string', description: 'A category of it to show: its id or name' } }, required: ['workspace'] },
     done: { en: 'Opened {workspace}', ko: '{workspace} 열기' }, run: openWorkspace })
