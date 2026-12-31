@@ -72,7 +72,7 @@ def _member(sid, username, uid):
 # ---------- reading ----------
 
 @app.tool('shares', "List the person's shared workspaces: each with its id, the person's role, who is in it (username, role) and who is invited and hasn't answered.",
-          kind='read', touches=TOUCH)
+          kind='read', touches=TOUCH, label={'en': 'List shared workspaces', 'ko': '공유 작업 공간 보기'})
 def shares(call):
     board = _board(call)
     out = []
@@ -85,7 +85,7 @@ def shares(call):
 
 
 @app.tool('mailbox', "List the invites to shared workspaces waiting in the person's tabcat mailbox: each with its id (for tabcat_answer_invite), who sent it, the workspace and the role.",
-          kind='read', touches=TOUCH_MAIL)
+          kind='read', touches=TOUCH_MAIL, label={'en': 'Read the mailbox', 'ko': '메일함 보기'})
 def mailbox(call):
     return {'invites': [{'invite': m['id'], 'from': m['from']['username'], 'workspace': m['workspace']['name'], 'symbol': m['workspace']['symbol'], 'role': m['role']}
                         for m in _invites(call.user)]}

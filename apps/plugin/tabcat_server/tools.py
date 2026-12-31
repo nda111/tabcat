@@ -153,7 +153,7 @@ def _name_of(n, lang):
 @app.tool('list_tabs', "List the tabs open in the person's browsers, each with its browser, window, title and address.",
           params={'browser': {'type': 'string', 'description': "Only this browser's tabs: its name, as tabcat shows it"},
                   'offset': {'type': 'integer', 'description': 'Skip this many (to see past the first 200)'}},
-          optional=('browser', 'offset'), kind='read', touches={'en': 'the tabs open in your browsers, in tabcat', 'ko': 'tabcat의 브라우저별 열린 탭'})
+          optional=('browser', 'offset'), kind='read', touches={'en': 'the tabs open in your browsers, in tabcat', 'ko': 'tabcat의 브라우저별 열린 탭'}, label={'en': 'List open tabs', 'ko': '열린 탭 보기'})
 def list_tabs(call):
     """Each tab open in the account's browsers, as the open tabs panel shows them: browsers still signed in, those hidden from the
     panel left out; `window`, a browser's windows counted from 1 in their order there"""
@@ -185,7 +185,7 @@ SITES = {k: tuple(v.split()) for k, v in {
           params={'words': {'type': 'string', 'description': 'Words to look for, in any case'},
                   'where': {'type': 'string', 'enum': ['all', 'saved', 'open'], 'description': 'saved: the board only; open: the browsers\' open tabs only (default all)'},
                   'limit': {'type': 'integer', 'description': 'At most this many (default 50, at most 200)'}},
-          optional=('where', 'limit'), kind='read', touches=TOUCH_READ)
+          optional=('where', 'limit'), kind='read', touches=TOUCH_READ, label={'en': 'Search the board', 'ko': '보드 검색'})
 def search(call):
     words = str(call.args['words']).casefold().split()
     if not words:
@@ -217,7 +217,7 @@ def search(call):
 
 
 @app.tool('workspaces', "List the board's workspaces (its own and those shared with the person), each with its id, its categories and how many groups and tabs it has.",
-          kind='read', touches=TOUCH_READ)
+          kind='read', touches=TOUCH_READ, label={'en': 'List workspaces', 'ko': '작업 공간 보기'})
 def workspaces(call):
     board = _board(call)
     return {'workspaces': [{'id': w['id'], 'name': w.get('name') or '', 'symbol': w.get('symbol') or '', **_shared_mark(board, w),
@@ -229,7 +229,7 @@ def workspaces(call):
           params={'workspace': {'type': 'string', 'description': "The workspace's id (or its name)"},
                   'category': {'type': 'string', 'description': "Only this category's: its id (or its name)"},
                   'offset': {'type': 'integer', 'description': 'Skip this many (to see past the first 200)'}},
-          optional=('category', 'offset'), kind='read', touches=TOUCH_READ)
+          optional=('category', 'offset'), kind='read', touches=TOUCH_READ, label={'en': 'List groups', 'ko': '그룹 보기'})
 def groups_(call):
     doc = _doc(call)
     w = _find(doc, call.args['workspace'], ('workspace',), 'workspace')['node']
@@ -247,7 +247,7 @@ def groups_(call):
 @app.tool('group', "List a group's (or a folder's) tabs and folders in order, each with its id, title and address.",
           params={'group': {'type': 'string', 'description': "The group's or folder's id (or its name)"},
                   'offset': {'type': 'integer', 'description': 'Skip this many (to see past the first 200)'}},
-          optional=('offset',), kind='read', touches=TOUCH_READ)
+          optional=('offset',), kind='read', touches=TOUCH_READ, label={'en': "List a group's tabs", 'ko': '그룹의 탭 보기'})
 def group(call):
     board = _board(call)
     r = _find(board.doc, call.args['group'], ('group', 'folder'), 'group or folder')
@@ -271,7 +271,7 @@ def group(call):
 
 @app.tool('recently_deleted', 'List what was moved to Recently deleted in the last 30 days, newest first, each with its id (for tabcat_restore) and where it was. Asked to put back what was deleted, call this first, then tabcat_restore the one meant (the newest when they say "what I just deleted"), without asking which.',
           params={'offset': {'type': 'integer', 'description': 'Skip this many (to see past the first 200)'}},
-          optional=('offset',), kind='read', touches=TOUCH_READ)
+          optional=('offset',), kind='read', touches=TOUCH_READ, label={'en': 'List Recently deleted', 'ko': '최근 삭제 보기'})
 def recently_deleted(call):
     rows = []
     for e in B.listed(_doc(call)):
@@ -369,7 +369,7 @@ def _save_card(board, args, lang):
                   'group': {'type': 'string', 'description': "Into this group or folder: its id (or its name). Neither this nor new_group: the default group, as the extension saves"},
                   'new_group': {'type': 'string', 'description': 'Into a new group of this name'},
                   'workspace': {'type': 'string', 'description': "The new group's workspace (its first category): its id (or its name); default the first"}},
-          optional=('titles', 'group', 'new_group', 'workspace'), kind='change', step=True, touches=TOUCH_CHANGE, card=_save_card)
+          optional=('titles', 'group', 'new_group', 'workspace'), kind='change', step=True, touches=TOUCH_CHANGE, card=_save_card, label={'en': 'Save tabs', 'ko': '탭 저장'})
 def save_tabs(call):
     board = _board(call)
     holder, _, _, ids = _do_save(board, call.args)
@@ -407,7 +407,7 @@ def _move_card(board, args, lang):
           params={'ids': {'type': 'array', 'items': {'type': 'string'}, 'description': 'The ids of the tabs or folders, in the order they are to be'},
                   'to': {'type': 'string', 'description': 'The group or folder: its id (or its name)'},
                   'position': {'type': 'integer', 'description': 'Where among its items, from 0 (default: the end)'}},
-          optional=('position',), kind='change', step=True, touches=TOUCH_CHANGE, card=_move_card)
+          optional=('position',), kind='change', step=True, touches=TOUCH_CHANGE, card=_move_card, label={'en': 'Move saved tabs', 'ko': '저장한 탭 옮기기'})
 def move_tabs(call):
     board = _board(call)
     to, names = _do_move(board, call.args)
@@ -438,7 +438,7 @@ def _rename_card(board, args, lang):
 
 @app.tool('rename', 'Rename a workspace, category, group, folder or saved tab, by its id; a group named like another gets a number.',
           params={'id': {'type': 'string', 'description': 'Its id'}, 'name': {'type': 'string', 'description': 'The new name'}},
-          kind='change', step=True, touches=TOUCH_CHANGE, card=_rename_card)
+          kind='change', step=True, touches=TOUCH_CHANGE, card=_rename_card, label={'en': 'Rename', 'ko': '이름 바꾸기'})
 def rename(call):
     board = _board(call)
     n, _, name = _do_rename(board, call.args)
@@ -467,7 +467,7 @@ def _make_card(board, args, lang):
                   'workspace': {'type': 'string', 'description': 'In its first category: its id (or its name); default the first workspace'},
                   'category': {'type': 'string', 'description': 'In this category: its id (or its name)'},
                   'symbol': {'type': 'string', 'description': 'An emoji or a letter shown before its name'}},
-          optional=('workspace', 'category', 'symbol'), kind='change', step=True, touches=TOUCH_CHANGE, card=_make_card)
+          optional=('workspace', 'category', 'symbol'), kind='change', step=True, touches=TOUCH_CHANGE, card=_make_card, label={'en': 'Make a group', 'ko': '그룹 만들기'})
 def make_group(call):
     board = _board(call)
     cat, g = _do_make(board, call.args)
@@ -510,7 +510,7 @@ def _trash_card(board, args, lang):
 
 @app.tool('trash', 'Move workspaces, categories, groups, folders or saved tabs, by their ids, to Recently deleted, where they stay 30 days.',
           params={'ids': {'type': 'array', 'items': {'type': 'string'}, 'description': 'Their ids'}},
-          kind='change', step=True, touches=TOUCH_CHANGE, card=_trash_card)
+          kind='change', step=True, touches=TOUCH_CHANGE, card=_trash_card, label={'en': 'Move to Recently deleted', 'ko': '최근 삭제로 옮기기'})
 def trash(call):
     board = _board(call)
     entries = _do_trash(board, call.args)
@@ -542,7 +542,7 @@ def _restore_card(board, args, lang):
 
 @app.tool('restore', 'Put something back from Recently deleted, by its id there (tabcat_recently_deleted lists them: call it first), where it was (or as near as is left). The person approves its card, so offer it rather than asking which.',
           params={'id': {'type': 'string', 'description': 'Its id in Recently deleted (tabcat_recently_deleted)'}},
-          kind='change', step=True, touches=TOUCH_CHANGE, card=_restore_card)
+          kind='change', step=True, touches=TOUCH_CHANGE, card=_restore_card, label={'en': 'Put back from Recently deleted', 'ko': '최근 삭제에서 복원'})
 def restore(call):
     board = _board(call)
     e = _do_restore(board, call.args)
@@ -683,7 +683,7 @@ _EACH = lambda what: {'type': 'array', 'items': {'type': 'string'}, 'description
                   'symbol': {'type': 'string', 'description': "An emoji, a letter or a digit; '' for none"}, 'symbols': _EACH('Symbols'),
                   'color': {'type': 'string', 'enum': ['none', *B.COLORS], 'description': "A group's color"}, 'colors': _EACH("Groups' colors (none, " + ', '.join(B.COLORS) + ')')},
           optional=('name', 'names', 'url', 'urls', 'description', 'descriptions', 'note', 'notes', 'symbol', 'symbols', 'color', 'colors'),
-          kind='change', step=True, touches=TOUCH_CHANGE, card=_edit_card)
+          kind='change', step=True, touches=TOUCH_CHANGE, card=_edit_card, label={'en': 'Change saved things', 'ko': '저장한 항목 바꾸기'})
 def edit(call):
     board = _board(call)
     keep = (call.answer.values.get('edit') or {}) if call.answer else None  # (the card's ticks: only what's still ticked, of what was shown)
@@ -754,7 +754,7 @@ def _make_card_(board, args, lang):
                   'position': {'type': 'integer', 'description': 'Where among the others there, from 0 (default: the end)'},
                   'symbol': {'type': 'string', 'description': "A workspace's or folder's emoji or letter"},
                   'description': {'type': 'string', 'description': "A workspace's description"}},
-          optional=('name', 'in', 'position', 'symbol', 'description'), kind='change', step=True, touches=TOUCH_CHANGE, card=_make_card_)
+          optional=('name', 'in', 'position', 'symbol', 'description'), kind='change', step=True, touches=TOUCH_CHANGE, card=_make_card_, label={'en': 'Make something new', 'ko': '새로 만들기'})
 def make(call):
     board = _board(call)
     node, parent = _do_make_node(board, call.args, call.lang)
@@ -831,7 +831,7 @@ def _move_any_card(board, args, lang):
                   'to': {'type': 'string', 'description': 'Into this: its id (none for workspaces)'},
                   'position': {'type': 'integer', 'description': 'Where among what is there, from 0 (default: the end)'},
                   'column': {'type': 'integer', 'description': "Groups: the board's column, from 0"}},
-          optional=('to', 'position', 'column'), kind='change', step=True, touches=TOUCH_CHANGE, card=_move_any_card)
+          optional=('to', 'position', 'column'), kind='change', step=True, touches=TOUCH_CHANGE, card=_move_any_card, label={'en': 'Move', 'ko': '옮기기'})
 def move(call):
     board = _board(call)
     to, nodes = _do_move_any(board, call.args)
@@ -875,7 +875,7 @@ def _forget_card(board, args, lang):
 @app.tool('delete_forever', 'Delete things in Recently deleted for good (by their ids there), or empty it (all: true).',
           params={'ids': {'type': 'array', 'items': {'type': 'string'}, 'description': 'Their ids in Recently deleted'},
                   'all': {'type': 'boolean', 'description': 'Empty Recently deleted'}},
-          optional=('ids', 'all'), kind='change', step=True, touches=TOUCH_CHANGE, card=_forget_card)
+          optional=('ids', 'all'), kind='change', step=True, touches=TOUCH_CHANGE, card=_forget_card, label={'en': 'Delete for good', 'ko': '영구 삭제'})
 def delete_forever(call):
     board = _board(call)
     gone = _do_forget(board, call.args)
@@ -896,7 +896,7 @@ SETTING_SAY = {'language': ('language', '언어'), 'theme': ('theme', '테마'),
 
 
 @app.tool('settings', "tabcat's settings (synced to all the person's browsers): language, theme, motion, text size, board columns, the default group, closing tabs after saving, opening all as a tab group.",
-          kind='read', touches=TOUCH_READ)
+          kind='read', touches=TOUCH_READ, label={'en': 'Read settings', 'ko': '설정 보기'})
 def settings(call):
     doc = _doc(call)
     look = doc['look']
@@ -950,7 +950,7 @@ def _settings_card(board, args, lang):
                   'close_on_save': {'type': 'boolean', 'description': 'Close tabs once saved'},
                   'group_tabs': {'type': 'boolean', 'description': "Open a group's tabs all at once as a browser tab group"},
                   'default_group': {'type': 'string', 'description': "Where the extension saves: a group's or folder's id; '' for none"}},
-          optional=(*SETTINGS, 'default_group'), kind='change', step=True, touches=TOUCH_CHANGE, card=_settings_card)
+          optional=(*SETTINGS, 'default_group'), kind='change', step=True, touches=TOUCH_CHANGE, card=_settings_card, label={'en': 'Change settings', 'ko': '설정 바꾸기'})
 def change_settings(call):
     board = _board(call)
     f = _do_settings(board, call.args)
@@ -977,7 +977,7 @@ def _row(db, uid, device):
 
 
 @app.tool('browsers', "List the person's browsers whose open tabs tabcat shows (Your devices): each with its id, name, whether it's hidden from the open tabs panel, and how many tabs it has open.",
-          kind='read', touches={'en': 'the list of your browsers, in tabcat', 'ko': 'tabcat의 내 브라우저 목록'})
+          kind='read', touches={'en': 'the list of your browsers, in tabcat', 'ko': 'tabcat의 내 브라우저 목록'}, label={'en': 'List your browsers', 'ko': '내 브라우저 보기'})
 def browsers(call):
     return {'browsers': [{'id': d['device'], 'name': d['name'], 'hidden': d['hidden'], 'tabs': sum(len(w['tabs']) for w in d.get('windows') or [])}
                          for d in _devices(call.user['id'], call.core.db)]}
@@ -1036,7 +1036,7 @@ def _browsers_card(user, args, lang):
                   'forget': {'type': 'boolean', 'description': 'Out of the list'},
                   'order': {'type': 'array', 'items': {'type': 'string'}, 'description': 'Browsers (ids or names) in the order to show them; the rest after'}},
           optional=('browsers', 'name', 'hidden', 'forget', 'order'), kind='change', step=True, touches={'en': 'the list of your browsers, in tabcat (each change can be undone at once)', 'ko': 'tabcat의 내 브라우저 목록 (바꾼 것은 한 번에 되돌릴 수 있음)'},
-          card=_browsers_card)
+          card=_browsers_card, label={'en': 'Change the list of your browsers', 'ko': '내 브라우저 목록 바꾸기'})
 def change_browsers(call):
     out, order = _plan_browsers(call)
     db, uid = call.core.db, call.user['id']
