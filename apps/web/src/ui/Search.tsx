@@ -117,11 +117,11 @@ export function reveal(n: Node, anc: Node[]) {
   if (!ws) return
   const ui = getUi()
   setUi({ workspace: ws.id, ...(cat && { categories: { ...ui.categories, [ws.id]: cat.id } }) })
-  if (n.type !== 'group' && n.type !== 'folder') return
+  if (n.type !== 'group' && n.type !== 'folder' && n.type !== 'link') return
   const folded = anc.filter((a): a is Group | Folder => (a.type === 'group' || a.type === 'folder') && a.collapsed).map((a) => a.id)
   if (folded.length) void change((d) => { for (const id of folded) { const r = locate(d, id); if (r) (r.node as Group | Folder).collapsed = false } }, { by: 'view' })
   const sel = n.type === 'group' ? `.tc-group[data-id="${CSS.escape(n.id)}"]` : `.item[data-id="${CSS.escape(n.id)}"]`
-  const card = n.type === 'folder' && anc.find((a) => a.type === 'group')?.id
+  const card = n.type !== 'group' && anc.find((a) => a.type === 'group')?.id
   let tries = 0
   const look = () => {
     if (card) bringCard(card) // (out of sight, its rows may not be in the page)
@@ -146,11 +146,18 @@ function act(n: Node, anc: Node[], keys: { ctrlKey?: boolean; metaKey?: boolean;
 /* ---------- the dock ---------- */
 
 // Whether it's open, for the phone's Back (App: closes it first) (one dock at a time)
-let searching = false, shut: () => void = () => {}
+let searching = false, shut: () => void = () => {}, showFor: (text: string) => void = () => {}
 const heard = new Set<() => void>()
 const tellSearching = (on: boolean) => { if (on !== searching) { searching = on; heard.forEach((f) => f()) } }
 export const useSearching = () => useSyncExternalStore((f) => { heard.add(f); return () => void heard.delete(f) }, () => searching)
 export const closeSearch = () => shut()
+/** The dock opened with these words, its results shown (askcat's page_search: ui/views.ts) */
+export const showSearch = (text: string) => showFor(text)
+/** How many links and places these words find, as the dock would show them */
+export function searchCount(doc: Doc, text: string) {
+  const f = find(indexOf(doc), text.trim().toLowerCase())
+  return { links: f.links.length, places: f.containers.length }
+}
 
 /** On a phone: how much of the page the on-screen keyboard covers (the layout's bottom under it), and how tall what's left to see is.
  *  The dock stands on the keyboard, its results fitting above, so nothing has to scroll to show the field. */
@@ -213,7 +220,7 @@ export function SearchDock() {
     close()
     openCommand({ scope })
   }
-  useEffect(() => { shut = close; tellSearching(open) })
+  useEffect(() => { shut = close; showFor = (t) => { setOpen(true); setText(t) }; tellSearching(open) })
   useEffect(() => () => tellSearching(false), [])
   const openIt = () => { setOpen(true); input.current?.focus(); input.current?.select() }
 

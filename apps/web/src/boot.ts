@@ -13,6 +13,7 @@ import { tidyTrash } from './data/trash'
 import { accountHere, accountReady, keepOld, startSync } from './data/sync'
 import { watchTabGroups } from './data/tabgroups'
 import { startPageTools } from './data/pageTools'
+import { startViews } from './ui/views'
 import './data/history'
 
 const PRISTINE = 'pristine' // the starter doc, untouched: 1.x's may still take its place
@@ -65,6 +66,7 @@ export async function boot() {
   startSync()
   watchTabGroups()
   startPageTools()
+  startViews()
   void takeOutbox()
   ext.on('outbox', () => void takeOutbox())
   // (another account connected since this data was in step with the server: its data first, never the account before's shown; nor the
